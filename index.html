@@ -2752,6 +2752,12 @@ html[data-tema="chill"]{background-color:#E6D7B8;background-image:radial-gradien
         <div class="sec-title mt0" style="margin:0">📋 Teklifler</div>
         <div style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" onclick="firmaModal()" title="Teklif çıktısındaki firma bilgileri">🏢 Firma</button><button class="btn btn-primary btn-sm" onclick="openTeklifModal()">+ Teklif</button></div>
       </div>
+      <div class="isf-chips" id="teklif-kaynak-sec" style="display:flex;gap:6px;margin-bottom:12px;">
+        <button type="button" class="isf-chip on" data-k="biz" onclick="teklifKaynak('biz')">📋 Bizim teklifler</button>
+        <button type="button" class="isf-chip" data-k="web" onclick="teklifKaynak('web')">🌐 Web'den gelenler <span id="wtk-say" style="color:var(--red);font-weight:700;"></span></button>
+      </div>
+      <div id="teklif-web" hidden></div>
+      <div id="teklif-biz">
       <div style="display:flex;gap:8px;margin-bottom:10px;">
         <select id="teklif-filtre" onchange="renderTeklifler()" style="flex:1;padding:10px 12px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--bg2);color:var(--text);font-size:13px;outline:none;appearance:none;font-family:inherit;">
           <option value="">Tüm Durumlar</option>
@@ -2765,6 +2771,7 @@ html[data-tema="chill"]{background-color:#E6D7B8;background-image:radial-gradien
       <input type="text" id="teklif-ara" placeholder="Müşteri, teklif no ya da kalem ara…" oninput="renderTeklifler()" style="width:100%;padding:10px 12px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--bg2);color:var(--text);font-size:13px;outline:none;margin-bottom:10px;box-sizing:border-box;">
       <div id="teklif-ozet"></div>
       <div id="list-teklifler" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
     </div>
 
     <!-- FİYATLAR -->
@@ -5405,8 +5412,9 @@ async function pushPlanla(zorla){
 // bildirime / kısayola dokununca: ?arama=YYYY-MM-DD|bugun · ?sayfa=evrak · ?islem=ID
 function bildirimUrlIsle(href){
   let u;try{u=new URL(href,location.href);}catch(e){return;}const p=u.searchParams;
-  const arama=p.get('arama'),sayfa=p.get('sayfa'),islem=p.get('islem'),checkin=p.get('checkin'),randevu=p.get('randevu'),sabah=p.get('sabah'),ilac=p.get('ilac'),saglik=p.get('saglik');if(!arama&&!sayfa&&!islem&&!checkin&&!randevu&&!sabah&&!ilac&&!saglik)return;
+  const arama=p.get('arama'),sayfa=p.get('sayfa'),islem=p.get('islem'),checkin=p.get('checkin'),randevu=p.get('randevu'),sabah=p.get('sabah'),ilac=p.get('ilac'),saglik=p.get('saglik'),webteklif=p.get('webteklif');if(!arama&&!sayfa&&!islem&&!checkin&&!randevu&&!sabah&&!ilac&&!saglik&&!webteklif)return;
   try{if(location.search)history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
+  if(webteklif){try{goPage('teklifler');}catch(e){}setTimeout(()=>{try{teklifKaynak('web');wtkAc(+webteklif);}catch(e){}},300);return;}
   if(checkin){(async()=>{try{if(PS.checkinler==null&&!GF.ekZaman)await gfEkYukle(true);}catch(e){}ckModalAc();})();return;}
   if(sabah){(async()=>{try{if(await sglYukle())SGL.sabahAc();}catch(e){console.warn('sabah formu',e);}})();return;}
   if(saglik){(async()=>{try{if(await sglYukle()){if(!SGL.yuklendi)await SGL.yenile();if(saglik==='atak')SGL.atakAc();else if(saglik==='nabiz')SGL.nabizAc();else if(saglik==='su')SGL.suEkle(1);else SGL.git(saglik);}}catch(e){console.warn('sağlık',e);}})();return;}
@@ -14615,6 +14623,85 @@ async function wtSil(id){
   try{await sbFetch('web_talepler?id=eq.'+id,{method:'DELETE',prefer:'return=minimal'});WT.liste=WT.liste.filter(x=>x.id!==id);wtCiz();showToast('Silindi','green');}
   catch(e){showToast('Silinemedi','red');}
 }
+// ── Laminat parke Fiyat Hesapla sayfasından gelen teklifler (web_teklifler) ──
+const WTK={liste:[],zaman:0,kaynak:'biz'};
+const WTK_DURUM={yeni:['Yeni','var(--red)'],arandi:['Arandı','var(--blue)'],teklif:['Teklif verildi','var(--amber)'],kazanildi:['İş alındı','var(--green)'],olumsuz:['Olumsuz','var(--text3)']};
+async function wtkYukle(zorla){
+  if(!zorla&&Date.now()-WTK.zaman<60000){wtkCiz();return;}
+  try{const r=await sbFetch('web_teklifler?select=*&order=created_at.desc&limit=200');WTK.liste=Array.isArray(r)?r:[];WTK.zaman=Date.now();}catch(e){}
+  wtkCiz();
+}
+function teklifKaynak(k){
+  WTK.kaynak=k;document.querySelectorAll('#teklif-kaynak-sec .isf-chip').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  const biz=document.getElementById('teklif-biz'),web=document.getElementById('teklif-web');if(biz)biz.hidden=k!=='biz';if(web)web.hidden=k!=='web';
+  if(k==='web')wtkYukle();
+}
+function wtkTl(x){return Number(x||0).toLocaleString('tr-TR',{maximumFractionDigits:0})+' ₺';}
+function wtkImg(svg,stil){return svg?`<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" style="${stil||''}">`:'';}
+function wtkCiz(){
+  const yeni=WTK.liste.filter(t=>t.durum==='yeni').length;const sy=document.getElementById('wtk-say');if(sy)sy.textContent=yeni?'('+yeni+')':'';
+  const el=document.getElementById('teklif-web');if(!el)return;
+  if(!WTK.liste.length){el.innerHTML='<div class="card" style="padding:16px;font-size:13px;color:var(--text2);text-align:center;">Henüz web sitesinden teklif gelmedi.<br><span style="font-size:11px;color:var(--text3);">Laminat parke Fiyat Hesapla sayfasından "Teklifi WhatsApp\'tan Gönder" basıldığında buraya düşer.</span></div>';return;}
+  el.innerHTML='<div style="display:flex;flex-direction:column;gap:8px;">'+WTK.liste.map(t=>{
+    const z=new Date(t.created_at).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const d=WTK_DURUM[t.durum]||WTK_DURUM.yeni;const K=Array.isArray(t.kalemler)?t.kalemler:[];const C=Array.isArray(t.cizimler)?t.cizimler:[];
+    return `<button type="button" onclick="wtkAc(${+t.id})" class="card" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:12px;border-left:3px solid ${d[1]};${t.durum==='olumsuz'?'opacity:.6;':''}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;"><b style="font-size:14px;">${_esc(t.ad||'İsimsiz')}</b><span class="num" style="font-weight:700;font-size:16px;color:var(--green);">${wtkTl(t.toplam)}</span></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:2px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>${_esc(t.teklif_no||'#'+t.id)} · ${z}${t.reklam?' · reklamdan':''}</span><span style="color:${d[1]};font-weight:600;">${d[0]}</span></div>
+      <div style="font-size:12px;color:var(--text2);margin-top:6px;">${t.alan?_esc(String(t.alan).replace('.',','))+' m² · ':''}${_esc(K.map(k=>k.ad).join(', ')||'-')}</div>
+      ${C.length?`<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto;">${C.slice(0,4).map(c=>wtkImg(c.svg,'height:54px;border:1px solid var(--border);border-radius:6px;background:#fff;')).join('')}</div>`:''}
+      ${t.tel?`<div style="font-size:12px;margin-top:6px;">📞 ${_esc(t.tel)}</div>`:''}
+    </button>`;}).join('')+'</div>';
+}
+const WTK_ALAN=[['oda','Oda / bölüm'],['sekil','Döşeme şekli'],['silte','Şilte serimi'],['zemin','Parkenin altındaki zemin'],['mevcut','Sökülecek zemin'],['atik','Atık götürme'],['kapi','Kapı altı kesme'],['supurgelik_m','Süpürgelik (m)'],['suptur','Süpürgelik türü'],['urun','Ürün durumu'],['mekan','Mekân'],['esya','Eşya durumu'],['zaman','Zaman'],['renk','Ücretsiz renk denemesi'],['not','Not']];
+function wtkAc(id){
+  const t=WTK.liste.find(x=>+x.id===+id);
+  if(!t){(async()=>{try{const r=await sbFetch('web_teklifler?select=*&id=eq.'+(+id));if(Array.isArray(r)&&r[0]){WTK.liste.unshift(r[0]);wtkAc(id);}else showToast('Teklif bulunamadı','red');}catch(e){showToast('Teklif açılamadı','red');}})();return;}
+  let m=document.getElementById('modal-wtk');if(!m){m=document.createElement('div');m.className='modal-ov';m.id='modal-wtk';document.body.appendChild(m);}
+  const K=Array.isArray(t.kalemler)?t.kalemler:[],C=Array.isArray(t.cizimler)?t.cizimler:[],D=t.detay||{};
+  const z=new Date(t.created_at).toLocaleString('tr-TR',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const tel=String(t.tel||'').replace(/[^0-9+]/g,'');
+  const deger=v=>v===true?'Evet':v===false?'Hayır':String(v);
+  const satir=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dotted var(--border);font-size:13px;"><span style="color:var(--text2);">${a}</span><span style="text-align:right;font-weight:600;">${b}</span></div>`;
+  const kal=K.map(k=>satir(_esc(k.ad)+`<div style="font-size:11px;color:var(--text3);">${_esc([k.mik?String(k.mik).replace('.',',')+' '+(k.birim||''):'',k.alt].filter(Boolean).join(' · '))}</div>`,wtkTl(k.tutar))).join('');
+  const det=WTK_ALAN.filter(([k])=>D[k]!=null&&D[k]!==''&&D[k]!==false&&D[k]!==0).map(([k,a])=>satir(a,_esc(deger(D[k])))).join('');
+  m.innerHTML=`<div class="modal" style="max-width:560px;"><div class="modal-handle"></div>
+    <div class="modal-head"><h3>🧾 ${_esc(t.teklif_no||'Web teklifi')}</h3><button class="modal-close" onclick="closeModal('modal-wtk')">✕</button></div>
+    <div class="modal-body">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">${z} · Laminat parke Fiyat Hesapla${t.gelis?' · '+_esc(t.gelis):''}${t.reklam?' · reklamdan':''} · Kaynak: ${_esc(t.kaynak||'Google Ads')}</div>
+      <div style="font-size:16px;font-weight:700;">${_esc(t.ad||'İsimsiz')}</div>
+      ${tel?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;"><a class="btn btn-primary btn-sm" href="tel:${_esc(tel)}">📞 ${_esc(t.tel)}</a><a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://wa.me/${waNumara(tel)}">WhatsApp</a></div>`:'<div style="font-size:12px;color:var(--text3);margin:4px 0;">Telefon yazılmadı; müşteri WhatsApp\'tan yazdıysa numarası oradadır.</div>'}
+      <div style="margin-top:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);">Kalemler</div>
+      ${kal||'<div style="font-size:12px;color:var(--text3);">-</div>'}
+      ${t.liste&&+t.liste>+t.toplam?satir('Liste fiyatı','<s>'+wtkTl(t.liste)+'</s>'):''}
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface2);"><span style="font-weight:600;">${+t.liste>+t.toplam?'Fırsat fiyatı':'Toplam'}</span><span class="num" style="font-size:20px;font-weight:800;color:var(--green);">${wtkTl(t.toplam)}</span></div>
+      ${t.butce?satir('Müşterinin bütçesi',wtkTl(t.butce)):''}
+      ${C.length?`<div style="margin-top:14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);">Oda çizimleri</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px;">${C.map(c=>`<figure style="margin:0;padding:6px;border:1px solid var(--border);border-radius:var(--r-sm);background:#fff;">${wtkImg(c.svg,'width:100%;display:block;')}<figcaption style="font-size:11px;color:#334155;margin-top:4px;line-height:1.35;"><b>${_esc(c.ad)}</b> · ${_esc(String(c.alan||'').replace('.',','))} m²<br>${_esc(c.ozet||'')}${c.kapi!=null?' · '+(+c.kapi)+' kapı':''}</figcaption></figure>`).join('')}</div>`:''}
+      ${det?`<div style="margin-top:14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);">Müşterinin seçimleri</div>${det}`:''}
+      <div style="margin-top:14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);">Durum</div>
+      <div class="isf-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">${Object.entries(WTK_DURUM).map(([k,v])=>`<button type="button" class="isf-chip${t.durum===k?' on':''}" onclick="wtkDurum(${+t.id},'${k}')">${v[0]}</button>`).join('')}</div>
+      ${t.mesaj?`<details style="margin-top:14px;"><summary style="cursor:pointer;font-size:12px;color:var(--text2);">WhatsApp mesajının tamamı</summary><div style="white-space:pre-wrap;font-size:12px;margin-top:8px;padding:10px;border-radius:var(--r-sm);background:var(--surface2);">${_esc(t.mesaj)}</div></details>`:''}
+      <div style="display:flex;gap:8px;margin-top:16px;">
+        ${USER_ROL==='goruntule'?'':`<button type="button" class="btn btn-secondary" style="flex:1;" onclick="wtkRehber(${+t.id})">👤 Rehbere ekle</button><button type="button" class="btn btn-secondary" onclick="wtkSil(${+t.id})">Sil</button>`}
+      </div>
+    </div></div>`;
+  openModal('modal-wtk');
+}
+async function wtkDurum(id,durum){
+  try{await sbFetch('web_teklifler?id=eq.'+(+id),{method:'PATCH',body:JSON.stringify({durum}),prefer:'return=minimal'});const t=WTK.liste.find(x=>+x.id===+id);if(t)t.durum=durum;wtkCiz();wtkAc(id);showToast('Durum: '+(WTK_DURUM[durum]||[durum])[0],'green');}
+  catch(e){showToast('Güncellenemedi','red');}
+}
+async function wtkSil(id){
+  if(!confirm('Bu web teklifi silinsin mi?'))return;
+  try{await sbFetch('web_teklifler?id=eq.'+(+id),{method:'DELETE',prefer:'return=minimal'});WTK.liste=WTK.liste.filter(x=>+x.id!==+id);closeModal('modal-wtk');wtkCiz();showToast('Silindi','green');}
+  catch(e){showToast('Silinemedi','red');}
+}
+function wtkRehber(id){
+  const t=WTK.liste.find(x=>+x.id===+id);if(!t)return;closeModal('modal-wtk');openKisiModal('Müşteri');
+  setTimeout(()=>{const s=(i,v)=>{const e=document.getElementById(i);if(e)e.value=v;};s('mk-isim',t.ad||'');s('mk-tel',t.tel||'');s('mk-not','Web teklifi '+(t.teklif_no||'#'+t.id)+' · '+wtkTl(t.toplam)+' · laminat parke');
+    const k=document.getElementById('mk-kaynak');if(k){k.value='Google Ads';try{mkKaynakCiz();}catch(e){}}},60);
+}
 async function renderReklam(){
   rkDonemCiz();try{wtYukle();}catch(e){}
   if(!RK.yuklu||Date.now()-RK.yuklemeZamani>30*60*1000){const el=document.getElementById('rk-kpi');if(el&&!RK.yuklu)el.innerHTML='<div class="rk-iskelet">'+Array(8).fill('<div></div>').join('')+'</div>';await rkYukle(true);}
@@ -17008,6 +17095,7 @@ async function deleteProje(id){
 let teklifKalemSay=0;
 
 function renderTeklifler(){
+  try{wtkYukle();}catch(e){}
   const list=document.getElementById('list-teklifler');if(!list)return;
   const filtre=document.getElementById('teklif-filtre')?.value||'';
   const ara=(document.getElementById('teklif-ara')?.value||'').toLocaleLowerCase('tr').trim();
@@ -26206,6 +26294,8 @@ function bildirimZaman(b){const d=new Date(b.created_at);return d.toLocaleDateSt
 // Bildirimin ERP'de ait olduğu yer: {ad, git()} ya da null
 function bildirimHedef(b){
   const m=((b.konu||'')+' '+(b.baslik||'')+' '+(b.mesaj||'')).toLocaleLowerCase('tr-TR');
+  if(String(b.konu||'').startsWith('web-teklif:'))return {ad:'Web teklifi',git:()=>{closeModal('modal-bildirim-detay');goPage('teklifler');teklifKaynak('web');wtkAc(+String(b.konu).split(':')[1]);}};
+  if(b.konu==='web-parke')return {ad:'Web teklifleri',git:()=>{goPage('teklifler');teklifKaynak('web');}};
   if(b.konu==='web-talep')return {ad:'Web Talepleri',git:()=>{goPage('reklam');try{WT.hepsi=true;wtCiz();}catch(e){}setTimeout(()=>{const k=document.getElementById('wt-kart');if(k)k.scrollIntoView({behavior:'smooth',block:'start'});},400);}};
   if(/\bads\b|google ads|senkron|reklam/.test(m))return {ad:'Reklam sayfası',git:()=>goPage('reklam')};
   if(/fatura|sigorta|ödeme|evrak|vergi|📄|📅/.test(m)&&document.getElementById('page-evrak'))return {ad:'Evrak sayfası',git:()=>goPage('evrak')};
