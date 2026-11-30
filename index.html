@@ -14647,7 +14647,7 @@ function wtkCiz(){
     const d=WTK_DURUM[t.durum]||WTK_DURUM.yeni;const K=Array.isArray(t.kalemler)?t.kalemler:[];const C=Array.isArray(t.cizimler)?t.cizimler:[];
     return `<button type="button" onclick="wtkAc(${+t.id})" class="card" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;padding:12px;border-left:3px solid ${d[1]};${t.durum==='olumsuz'?'opacity:.6;':''}">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;"><b style="font-size:14px;">${_esc(t.ad||'İsimsiz')}</b><span class="num" style="font-weight:700;font-size:16px;color:var(--green);">${wtkTl(t.toplam)}</span></div>
-      <div style="font-size:11px;color:var(--text3);margin-top:2px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>${_esc(t.teklif_no||'#'+t.id)} · ${z}${t.reklam?' · reklamdan':''}</span><span style="color:${d[1]};font-weight:600;">${d[0]}</span></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:2px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>${_esc(t.teklif_no||'#'+t.id)} · ${z}${t.reklam?' · reklamdan':''} · ${t.gonderildi?'✅ WhatsApp\'tan gönderdi':'📱 Yalnızca numara bıraktı'}</span><span style="color:${d[1]};font-weight:600;">${d[0]}</span></div>
       <div style="font-size:12px;color:var(--text2);margin-top:6px;">${t.alan?_esc(String(t.alan).replace('.',','))+' m² · ':''}${_esc(K.map(k=>k.ad).join(', ')||'-')}</div>
       ${C.length?`<div style="display:flex;gap:6px;margin-top:8px;overflow-x:auto;">${C.slice(0,4).map(c=>wtkImg(c.svg,'height:54px;border:1px solid var(--border);border-radius:6px;background:#fff;')).join('')}</div>`:''}
       ${t.tel?`<div style="font-size:12px;margin-top:6px;">📞 ${_esc(t.tel)}</div>`:''}
@@ -14670,6 +14670,7 @@ function wtkAc(id){
     <div class="modal-body">
       <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">${z} · Laminat parke Fiyat Hesapla${t.gelis?' · '+_esc(t.gelis):''}${t.reklam?' · reklamdan':''} · Kaynak: ${_esc(t.kaynak||'Google Ads')}</div>
       <div style="font-size:16px;font-weight:700;">${_esc(t.ad||'İsimsiz')}</div>
+      <div style="font-size:12px;margin-top:2px;color:${t.gonderildi?'var(--green)':'var(--amber)'};">${t.gonderildi?'✅ Teklifi WhatsApp\'tan gönderdi':'📱 Numarasını yazdı, teklifi henüz göndermedi (aşağıdaki fiyat o anki hesap)'}</div>
       ${tel?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px;"><a class="btn btn-primary btn-sm" href="tel:${_esc(tel)}">📞 ${_esc(t.tel)}</a><a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://wa.me/${waNumara(tel)}">WhatsApp</a></div>`:'<div style="font-size:12px;color:var(--text3);margin:4px 0;">Telefon yazılmadı; müşteri WhatsApp\'tan yazdıysa numarası oradadır.</div>'}
       <div style="margin-top:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);">Kalemler</div>
       ${kal||'<div style="font-size:12px;color:var(--text3);">-</div>'}
