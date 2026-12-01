@@ -101,6 +101,30 @@ public class GTYerelPlugin extends Plugin {
         call.resolve();
     }
 
+    /** ERP girişte söyler: arama denetimi yalnız ERP sahibinin telefonunda açık. {acik:boolean} */
+    @PluginMethod
+    public void aramaDenetim(PluginCall call) {
+        android.content.Context c = getContext();
+        Boolean acik = call.getBoolean("acik");
+        if (acik == null) { call.reject("acik yok"); return; }
+        boolean onceAcik = Ayar.aramaAcik(c);
+        Ayar.aramaDurum(c, acik);
+        if (!acik) {
+            AramaNobetci.durdur(c);
+            c.getSharedPreferences("gt_arama", android.content.Context.MODE_PRIVATE).edit().remove("kuyruk").apply();
+            try { androidx.core.app.NotificationManagerCompat.from(c).cancel(4242); } catch (Exception ignored) {}
+        } else {
+            AramaNobetci.baslat(c);
+            if (!onceAcik) {
+                Activity a = getActivity();
+                if (a instanceof MainActivity) a.runOnUiThread(() -> ((MainActivity) a).izinleriIste(false));
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("durum", acik ? "acik" : "kapali");
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void widgetYenile(PluginCall call) {
         Veri.arkaplanda(getContext());
@@ -116,6 +140,7 @@ public class GTYerelPlugin extends Plugin {
         r.put("bildirim", Build.VERSION.SDK_INT < 33 || izin(Manifest.permission.POST_NOTIFICATIONS));
         r.put("ustte", Settings.canDrawOverlays(getContext()));
         r.put("cihaz", Ayar.cihaz(getContext()) != null);
+        r.put("aramaDenetim", Ayar.aramaDurum(getContext()) == null ? "" : Ayar.aramaDurum(getContext()));
         android.content.SharedPreferences ap = getContext().getSharedPreferences("gt_arama", android.content.Context.MODE_PRIVATE);
         r.put("aramaSonZaman", ap.getLong("sonOlay", 0));
         r.put("aramaSonuc", ap.getString("sonSonuc", ""));

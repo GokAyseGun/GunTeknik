@@ -49,6 +49,15 @@ public final class Ayar {
     public static long sonArama(Context c) { return p(c).getLong("sonArama", 0); }
     public static void sonArama(Context c, long id) { p(c).edit().putLong("sonArama", id).apply(); }
 
+    /**
+     * Telefon/arama denetimi bu telefonda açık mı? ERP girişte söyler: yalnız ERP sahibinin telefonunda açık.
+     * null = henüz bilinmiyor (eski kurulumlar açık kabul edilir; giriş yapılmadan zaten çalışmaz).
+     */
+    public static String aramaDurum(Context c) { return p(c).getString("aramaDenetim", null); }
+    public static void aramaDurum(Context c, boolean acik) { p(c).edit().putString("aramaDenetim", acik ? "acik" : "kapali").apply(); }
+    public static boolean aramaKapali(Context c) { return "kapali".equals(aramaDurum(c)); }
+    public static boolean aramaAcik(Context c) { return "acik".equals(aramaDurum(c)); }
+
     public static boolean bayrak(Context c, String ad) { return p(c).getBoolean(ad, false); }
     public static void bayrak(Context c, String ad, boolean v) { p(c).edit().putBoolean(ad, v).apply(); }
 }

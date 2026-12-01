@@ -107,24 +107,30 @@ public class MainActivity extends BridgeActivity {
     /** Telefon durumu, arama kaydı, rehber, bildirim; sonra "diğer uygulamaların üzerinde göster". */
     public void izinleriIste(boolean zorla) {
         List<String> L = new ArrayList<>();
-        String[] gerekli = Build.VERSION.SDK_INT >= 33
-            ? new String[]{Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS, Manifest.permission.POST_NOTIFICATIONS}
-            : new String[]{Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS};
+        boolean arama = Ayar.aramaAcik(this);   // telefon izinleri yalnız ERP sahibinin telefonunda
+        List<String> gerekli = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33) gerekli.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (arama) {
+            gerekli.add(Manifest.permission.READ_PHONE_STATE);
+            gerekli.add(Manifest.permission.READ_CALL_LOG);
+            gerekli.add(Manifest.permission.READ_CONTACTS);
+        }
         for (String p : gerekli) {
             if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) L.add(p);
         }
-        if (!L.isEmpty() && (zorla || !Ayar.bayrak(this, "izinSoruldu"))) {
-            Ayar.bayrak(this, "izinSoruldu", true);
+        String soruldu = arama ? "aramaIzinSoruldu" : "izinSoruldu";
+        if (!L.isEmpty() && (zorla || !Ayar.bayrak(this, soruldu))) {
+            Ayar.bayrak(this, soruldu, true);
             ActivityCompat.requestPermissions(this, L.toArray(new String[0]), IZIN_ISTEK);
             return;
         }
-        ustteKontrol(zorla);
+        if (arama) ustteKontrol(zorla);
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == IZIN_ISTEK) ustteKontrol(false);
+        if (requestCode == IZIN_ISTEK && Ayar.aramaAcik(this)) ustteKontrol(false);
     }
 
     private void ustteKontrol(boolean zorla) {

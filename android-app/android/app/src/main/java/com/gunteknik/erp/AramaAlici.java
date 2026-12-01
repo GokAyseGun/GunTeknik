@@ -38,6 +38,7 @@ public class AramaAlici extends BroadcastReceiver {
         if (!TelephonyManager.ACTION_PHONE_STATE_CHANGED.equals(i.getAction())) return;
         String durum = i.getStringExtra(TelephonyManager.EXTRA_STATE);
         final Context c = ctx.getApplicationContext();
+        if (Ayar.aramaKapali(c)) return;   // bu hesapta arama denetimi yok
         SharedPreferences p = c.getSharedPreferences("gt_arama", Context.MODE_PRIVATE);
         iz(c, "Telefon durumu alındı: " + durum);
         AramaNobetci.baslat(c);   // servis telefon tarafından durdurulduysa yeniden başlat

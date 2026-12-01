@@ -35,6 +35,7 @@ final class AramaTarama {
     }
 
     private static boolean hazir(Context c, boolean izYaz) {
+        if (Ayar.aramaKapali(c)) return false;   // arama denetimi yalnız ERP sahibinin telefonunda
         if (Ayar.cihaz(c) == null) { if (izYaz) AramaAlici.iz(c, "Cihaz kaydı yok — uygulamada ERP'ye giriş yap"); return false; }
         if (ContextCompat.checkSelfPermission(c, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
             if (izYaz) AramaAlici.iz(c, "Arama kaydı izni yok"); return false;

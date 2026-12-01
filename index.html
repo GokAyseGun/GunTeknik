@@ -5499,6 +5499,7 @@ async function andKaydol(){
   if(ANDROID.kayit)return ANDROID.kayit;
   ANDROID.kayit=(async()=>{
     try{
+      try{const s=await erpSahipKontrol();if(s!==null)await andYerel('aramaDenetim',{acik:s});}catch(e){}   // eski APK'da yöntem yok
       const f=await andYerel('fcmToken');
       const t=await sbFetch('rpc/cihaz_kaydet',{method:'POST',body:JSON.stringify({p_fcm:(f&&f.fcm)||null,p_ad:pushCihaz()+' · uygulama',p_token:(f&&f.cihaz)||null,p_surum:String((window.GT_ANDROID||{}).surumKodu||'')})});
       if(t){await andYerel('cihazKaydet',{token:String(t)});ANDROID.kayitli=true;}
@@ -5565,16 +5566,18 @@ async function andKartCiz(el){
   let iz=null;try{iz=await andYerel('izinDurum');}catch(e){}
   const d=await pushDurum();
   const s=(ok,ad)=>`<span style="color:${ok?'var(--green)':'var(--amber)'};white-space:nowrap">${ok?'●':'○'} ${ad}</span>`;
-  const eksik=iz&&!(iz.telefon&&iz.aramaKaydi&&iz.rehber&&iz.bildirim&&iz.ustte);
+  const aramaVar=(await erpSahipKontrol())!==false;   // telefon/arama denetimi yalnız ERP sahibinin telefonunda
+  const eksik=iz&&!(iz.bildirim&&(!aramaVar||(iz.telefon&&iz.aramaKaydi&&iz.rehber&&iz.ustte)));
   const sonA=iz&&iz.aramaSonZaman?new Date(iz.aramaSonZaman):null;
   const sonAStr=sonA?sonA.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   const yeniSurum=iz&&('aramaSonuc' in iz);
   el.innerHTML=`<div class="push-k-b">📲 Android uygulaması</div>
-    <div class="push-k-d" style="display:flex;flex-wrap:wrap;gap:4px 12px">${iz?[s(iz.cihaz,'Cihaz kayıtlı'),s(iz.bildirim,'Bildirim'),s(iz.telefon&&iz.aramaKaydi,'Arama algılama'),s(iz.rehber,'Rehber'),s(iz.ustte,'Arama penceresi'),...('pil' in iz?[s(iz.pil,'Pil kısıtlaması yok')]:[]),...('alarm' in iz?[s(iz.alarm,'Randevu alarmı')]:[])].join(''):'<span style="color:var(--text3)">Durum okunamadı</span>'}</div>
+    <div class="push-k-d" style="display:flex;flex-wrap:wrap;gap:4px 12px">${iz?[s(iz.cihaz,'Cihaz kayıtlı'),s(iz.bildirim,'Bildirim'),...(aramaVar?[s(iz.telefon&&iz.aramaKaydi,'Arama algılama'),s(iz.rehber,'Rehber'),s(iz.ustte,'Arama penceresi')]:[]),...('pil' in iz?[s(iz.pil,'Pil kısıtlaması yok')]:[]),...('alarm' in iz?[s(iz.alarm,'Randevu alarmı')]:[])].join(''):'<span style="color:var(--text3)">Durum okunamadı</span>'}</div>
     <div class="push-k-btn"><button class="btn btn-secondary btn-sm" onclick="pushTest()">📨 Deneme gönder</button><button class="btn ${eksik?'btn-primary':'btn-secondary'} btn-sm" onclick="andIzinIste()">🔐 İzinler</button><button class="btn btn-secondary btn-sm" onclick="andYenidenKaydet()">🔄 Yeniden kaydet</button><button class="btn btn-secondary btn-sm" onclick="andGuncelle()">⬆️ Güncelleme</button>${iz&&'pil' in iz?`<button class="btn ${iz.pil?'btn-secondary':'btn-primary'} btn-sm" onclick="andYerel('pilIzni').catch(()=>{})">🔋 Pil izni</button><button class="btn btn-secondary btn-sm" onclick="andYerel('uygulamaAyarlari').catch(()=>{})">⚙️ Uygulama ayarları</button><button class="btn btn-secondary btn-sm" onclick="andYerel('otomatikBaslat').catch(()=>showToast('Bu sürümde yok: önce ⬆️ Güncelleme','amber'))">🚀 Otomatik başlatma</button>`:''}<button class="btn btn-secondary btn-sm" onclick="andAlarmDene()">⏰ Alarm dene</button>${iz&&'alarm' in iz?`<button class="btn ${iz.alarm?'btn-secondary':'btn-primary'} btn-sm" onclick="andYerel('alarmIzni').catch(()=>{});setTimeout(()=>{try{pushKartCiz();}catch(e){}},6000)">⏰ Alarm ayarı</button>`:''}</div>
     ${iz&&'alarm' in iz?`<div class="push-k-n">⏰ <b>Randevu alarmları:</b> ${iz.alarmSayi?`${iz.alarmSayi} alarm kurulu (14 gün) · ilki ${new Date(iz.alarmIlkZ).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} — ${_esc(iz.alarmIlkB||'')}`:'Önümüzdeki 14 günde alarm yok.'} Her randevu seçilen hatırlatma kadar önce ve randevu saatinde alarm gibi çalar (saatsiz randevular 09:00'da).${iz.alarm?'':' <b style="color:var(--amber)">İzin eksik: ⏰ Alarm ayarı</b>.'}</div>`:''}
-    ${iz?`<div class="push-k-n">📞 <b>Son arama algılama:</b> ${yeniSurum?(sonA?`${sonAStr} — ${_esc(iz.aramaSonuc||'')}`:'Uygulama henüz hiç arama algılamadı.'):'Bu bilgi için uygulamayı güncelle (⬆️).'}${yeniSurum&&!sonA?' Telefon izni açıkken bu satır boş kalıyorsa telefon uygulamayı arka planda durduruyor: <b>🔋 Pil izni</b> ver, <b>⚙️ Uygulama ayarları</b>nda "Otomatik başlat / Arka planda çalış" iznini aç.':''}</div>`:''}
-    <div class="push-k-n">Bildirimler, ana ekran widget'ları ve arama sonrası pencere bu telefonda uygulama üzerinden çalışır · sessiz saatler <b>23:00–07:00</b>.${d?`<br>${d.android||0} Android · ${Math.max(0,(d.abone||0)-(d.android||0))} tarayıcı kayıtlı`:''}</div>
+    ${!aramaVar?`<div class="push-k-n">📵 Arama denetimi bu hesapta kapalı: görüşme sonrası pencere ve arama kaydı yalnız Gökay'ın telefonunda çalışır.${iz&&!('aramaDenetim' in iz)?' Kapatmanın telefonda da geçerli olması için uygulamayı güncelle (⬆️).':''}</div>`:''}
+    ${iz&&aramaVar?`<div class="push-k-n">📞 <b>Son arama algılama:</b> ${yeniSurum?(sonA?`${sonAStr} — ${_esc(iz.aramaSonuc||'')}`:'Uygulama henüz hiç arama algılamadı.'):'Bu bilgi için uygulamayı güncelle (⬆️).'}${yeniSurum&&!sonA?' Telefon izni açıkken bu satır boş kalıyorsa telefon uygulamayı arka planda durduruyor: <b>🔋 Pil izni</b> ver, <b>⚙️ Uygulama ayarları</b>nda "Otomatik başlat / Arka planda çalış" iznini aç.':''}</div>`:''}
+    <div class="push-k-n">Bildirimler, ana ekran widget'ları${aramaVar?' ve arama sonrası pencere':''} bu telefonda uygulama üzerinden çalışır · sessiz saatler <b>23:00–07:00</b>.${d?`<br>${d.android||0} Android · ${Math.max(0,(d.abone||0)-(d.android||0))} tarayıcı kayıtlı`:''}</div>
     <div class="push-k-n">Widget eklemek: ana ekranda boş yere uzun bas → <b>Widget'lar</b> → <b>Gün Teknik</b>. Bildirim gecikirse: Ayarlar → Uygulamalar → Gün Teknik → Pil → <b>Kısıtlamasız</b>.</div>`;
 }
 
@@ -10256,6 +10259,13 @@ function sglSahibiMi(){
   const s=SGL_SAHIP||(PS.ayar&&PS.ayar.saglik&&PS.ayar.saglik.sahip)||(PS.ayar&&PS.ayar.checkin&&PS.ayar.checkin.sahip);
   return !!s&&String(s)===String(CURRENT_USER.id);
 }
+// ERP sahibi (Gökay): evrak, arama denetimi, sağlık ve check-in bildirimleri yalnız ona. null = henüz bilinmiyor.
+function erpSahipMi(){
+  if(typeof CURRENT_USER==='undefined'||!CURRENT_USER||!CURRENT_USER.id)return null;
+  const s=SGL_SAHIP||(PS.ayar&&PS.ayar.checkin&&PS.ayar.checkin.sahip)||(PS.ayar&&PS.ayar.saglik&&PS.ayar.saglik.sahip);
+  return s?String(s)===String(CURRENT_USER.id):null;
+}
+async function erpSahipKontrol(){const b=erpSahipMi();if(b!==null)return b;await sglSahipOku();return erpSahipMi();}
 async function sglSahipOku(){
   if(SGL_SAHIP)return SGL_SAHIP;
   try{const r=await sbFetch('erp_ayarlar?anahtar=in.(saglik,checkin)&select=anahtar,deger');const m={};(r||[]).forEach(x=>m[x.anahtar]=x.deger||{});
@@ -15539,7 +15549,7 @@ function rkDashHtml(){
   let h=0,t=0,gs=0;(D?D.m:[]).forEach(r=>{if(r.tarih<ayBas)return;h+=+r.harcama||0;t+=+r.tiklama||0;gs+=+r.gosterim||0;});
   const elle=rkMan().filter(r=>r.tip==='ads_arama'&&String(r.tarih).slice(0,7)===ayBas.slice(0,7)).reduce((s,r)=>s+(parseInt(r.deger)||0),0);
   const bgD=rkGunDurum(localToday());const eks=USER_ROL!=='goruntule'?rkEksikGunler(2):[];
-  const eksH=eks.length?`<button type="button" class="db-rk-eksik" onclick="event.stopPropagation();rkAramaGirAc('${eks[0]}')">📞 ${eks.map(rkGunAd).join(', ')} için reklam araması girilmedi <b>→ sektörle gir</b></button>`:'';
+  const eksH=eks.length&&erpSahipMi()!==false?`<button type="button" class="db-rk-eksik" onclick="event.stopPropagation();rkAramaGirAc('${eks[0]}')">📞 ${eks.map(rkGunAd).join(', ')} için reklam araması girilmedi <b>→ sektörle gir</b></button>`:'';
   let uy='';try{const U=rkUyarilar().filter(u=>u.k!=='veri');if(U.length)uy=`<div class="db-rk-uyari">${U[0].m}${U.length>1?` <small>(+${U.length-1})</small>`:''}</div>`;}catch(e){}
   const dun=gfGunEkle(localToday(),-1);const eski=D&&D.son&&D.son<dun;
   return `<div class="db-k db-reklam r-hardal" onclick="goPage('reklam')"><div class="db-b">📈 Reklam <small>${ay}${eski?' · <span style="color:var(--red)">veri '+gfTrTarih(D.son)+'\'den beri yok</span>':''}</small></div>
@@ -15703,9 +15713,9 @@ function rkUyarilar(){
   return U;
 }
 function rkUyariBildir(){
-  try{const b=localToday();rkUyarilar().forEach(u=>{const key='rk_uyari_'+u.k;let son='';try{son=localStorage.getItem(key)||'';}catch(e){}if(son===b)return;try{localStorage.setItem(key,b);}catch(e){}
+  try{const b=localToday();const sahip=erpSahipMi();rkUyarilar().forEach(u=>{if(u.k==='cevapsiz'&&sahip!==true)return;const key='rk_uyari_'+u.k;let son='';try{son=localStorage.getItem(key)||'';}catch(e){}if(son===b)return;try{localStorage.setItem(key,b);}catch(e){}
     if(typeof aiBildirimGoster==='function')aiBildirimGoster(u.tip,u.m,9000);
-    if(u.k!=='veri')pushEkle({anahtar:'rk:'+u.k+':'+gfPeriyotAnahtar(b,'hafta'),baslik:'📈 Reklam uyarısı',govde:String(u.m).replace(/<[^>]+>/g,''),url:'./?sayfa=reklam',oncelik:5});});}catch(e){console.warn('reklam uyarı',e);}
+    if(u.k!=='veri')pushEkle({anahtar:'rk:'+u.k+':'+gfPeriyotAnahtar(b,'hafta'),baslik:'📈 Reklam uyarısı',govde:String(u.m).replace(/<[^>]+>/g,''),url:'./?sayfa=reklam',oncelik:5,hedef:u.k==='cevapsiz'?'sahip':undefined});});}catch(e){console.warn('reklam uyarı',e);}
 }
 
 // ---------- 6) Ana grafik metrikleri: elle arama, Ads iş geliri, 30 günlük reklam getirisi
@@ -16874,7 +16884,7 @@ async function yaklaşanUyariGoster(){
 
   // ── 3. Evrak ödemeleri (evrak sayfasının dönem hesabı) ──
   const evrakUyarilari=[];
-  try{if(typeof evUyariListesi==='function')evUyariListesi().forEach(x=>evrakUyarilari.push(x));}catch(e2){console.warn('Evrak bildirim:',e2);}
+  try{if(typeof evUyariListesi==='function'){const sahip=await erpSahipKontrol();evUyariListesi().forEach(x=>{if(sahip||x.vlId)evrakUyarilari.push(x);});}}catch(e2){console.warn('Evrak bildirim:',e2);}
 
   // ── Tüm uyarıları birleştir ──
   const islemGecmis=yaklasanIslemler.filter(i=>new Date(i.tarih)<now);
@@ -21043,7 +21053,7 @@ async function evBildirimEsitle(){
   try{
     if(M.length){const var_=await sbFetch('sistem_bildirimleri?select=mesaj&mesaj=like.'+encodeURIComponent('📄*')+'&limit=2000').catch(()=>null);if(!Array.isArray(var_))return;
       const S=new Set(var_.map(x=>x.mesaj));const yeni=M.filter(m=>!S.has(m));
-      if(yeni.length)await sbFetch('sistem_bildirimleri',{method:'POST',prefer:'return=minimal',body:JSON.stringify(yeni.map(m=>({baslik:m.slice(0,60),mesaj:m,tip:'uyari'})))});}
+      if(yeni.length)await sbFetch('sistem_bildirimleri',{method:'POST',prefer:'return=minimal',body:JSON.stringify(yeni.map(m=>({baslik:m.slice(0,60),mesaj:m,tip:'uyari',konu:'evrak'})))});}
     try{localStorage.setItem(anah,'1');}catch(e){}
   }catch(e){console.warn('evrak bildirim',e);}
 }
@@ -26447,7 +26457,9 @@ let _bildirimler=[];
 
 async function bildirimKontrol(){
   try{
-    const rows=await sbFetch('sistem_bildirimleri?okundu=eq.false&order=created_at.desc&limit=20')||[];
+    let rows=await sbFetch('sistem_bildirimleri?okundu=eq.false&order=created_at.desc&limit=40')||[];
+    if(!(await erpSahipKontrol()))rows=rows.filter(b=>!bildirimEvrakMi(b));
+    rows=rows.slice(0,20);
     _bildirimler=rows;
     const btn=document.getElementById('bildirim-btn');
     const badge=document.getElementById('bildirim-badge');
@@ -26478,6 +26490,7 @@ function bildirimListeGoster(){
     </button>`;
   }).join('');
 }
+function bildirimEvrakMi(b){return b.konu==='evrak'||/^📄/.test(String(b.mesaj||''))||/^📄/.test(String(b.baslik||''));}
 function bildirimRenk(b){return b.tip==='hata'?'var(--red)':b.tip==='uyari'?'var(--amber)':'var(--cy)';}
 function bildirimZaman(b){const d=new Date(b.created_at);return d.toLocaleDateString('tr-TR')+' '+d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});}
 // Bildirimin ERP'de ait olduğu yer: {ad, git()} ya da null

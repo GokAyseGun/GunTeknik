@@ -350,3 +350,12 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - Google Maps anahtarına `https://gokaysegun.github.io/*` yönlendiren kısıtlaması eklenmeli (ERP'deki anahtar, RefererNotAllowedMapError).
 - Depodan eski dosyalar silinebilir: `deprem.html`, `evrak.html`, eski Google Ads workflow'ları.
 - İsteğe bağlı: `google.maps.Marker` → `AdvancedMarkerElement` (Map ID gerekir).
+
+## 6aa. Sahibe özel bildirimler ve telefon denetimi (1 Aralık 2026)
+- Kural (Gökay): **evrak** bildirimleri/bilgileri, **arama denetimi**, **sağlık** ve **günlük check-in** yalnız ERP sahibine; telefon/arama denetimi yalnız onun telefonunda (aramaları yalnız o alıyor).
+- Sahip: `erp_sahip()` = `erp_ayarlar.checkin.sahip` (yoksa `saglik.sahip`). Yardımcılar: `_sahip_mi(p_token)` (cihaz yoksa oturum), `_arama_cihaz_izin(p_token)` (ERP oturumu ya da sahibin cihazı), `_push_hedef('sahip'|'ben')`.
+- Sunucu: `push_sunucu_kontrol` → `arama:`, `arama2:`, `gkacan:` ve evrak sistem bildirimleri (`konu='evrak'` ya da 📄) `hedef = sahip`. `push_planla` → `evrak:%` anahtarları her zaman sahibe; `push_ekle`/`push_planla` `hedef:'sahip'|'ben'` kabul eder. `push_test` yalnız deneyene.
+- Telefondan arama RPC'leri (`arama_kaydet/guncelle/sil/spam/kisi_bul`, `push_arama_yok`) yalnız sahibin cihaz anahtarıyla; ERP içinden elle giriş herkese açık.
+- `widget_veri`: sahip olmayan cihazda `snap.od` içinden `tur='evrak'` çıkarılır.
+- ERP: `erpSahipMi()` (null = bilinmiyor) / `erpSahipKontrol()`; zil listesi (`bildirimEvrakMi`) ve açılış "Yaklaşan Vadeler" penceresinde şirket evrakı yalnız sahibine (villa ödemeleri herkese); reklam "cevapsız arama" uyarısı yalnız sahibine; özet şeridindeki "arama girilmedi" düğmesi sahip dışında gizli; Android kartında arama satırları sahip dışında gizli.
+- Android (yeni APK): `Ayar.aramaDurum` (`acik`/`kapali`/null). ERP `andKaydol`'da `aramaDenetim({acik})` çağırır. Kapalıysa `AramaAlici`, `AramaTarama`, `AramaNobetci` çalışmaz, kuyruk temizlenir; telefon/arama kaydı/rehber izinleri ve "üstte göster" yalnız açıkken istenir (null iken yalnız bildirim izni).

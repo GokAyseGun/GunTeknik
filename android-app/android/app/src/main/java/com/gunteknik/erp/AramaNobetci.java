@@ -40,11 +40,17 @@ public class AramaNobetci extends Service {
     static void baslat(Context c) {
         try {
             if (ContextCompat.checkSelfPermission(c, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return;
-            if (Ayar.cihaz(c) == null) return;
+            if (Ayar.cihaz(c) == null || Ayar.aramaKapali(c)) return;
             Intent i = new Intent(c, AramaNobetci.class);
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
             else c.startService(i);
         } catch (Exception ignored) {}   // arka plandan başlatma kısıtı: bir sonraki fırsatta denenir
+    }
+
+    /** Arama denetimi kapatılınca servisi ve sessiz bildirimini kaldır. */
+    static void durdur(Context c) {
+        try { c.stopService(new Intent(c, AramaNobetci.class)); } catch (Exception ignored) {}
+        try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NO); } catch (Exception ignored) {}
     }
 
     @Override
@@ -56,6 +62,7 @@ public class AramaNobetci extends Service {
             stopSelf();
             return;
         }
+        if (Ayar.aramaKapali(this)) { stopSelf(); return; }
         dinle();
     }
 
