@@ -60,6 +60,7 @@ drop function public.yemek_bolum(text,text);
 -- Kayıtlı ürün: bölüm, tür ve alınacağı yer
 alter table public.yemek_depo rename column market to yer;
 alter table public.yemek_depo add column tur text check (length(tur) <= 60);
+alter table public.yemek_depo add column yildiz boolean not null default false;  -- sık kullanılan, listede üstte (evin ortak bilgisi)
 alter table public.yemek_depo drop constraint yemek_depo_bolum_check;
 alter table public.yemek_depo add constraint yemek_depo_bolum_check check (bolum in ('buzdolabi','dondurucu','kiler','ev'));
 
