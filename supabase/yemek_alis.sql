@@ -198,3 +198,18 @@ grant execute on function public.yemek_sepete(bigint,jsonb), public.yemek_alis_t
 
 -- Malzeme listesinden ürün kaydederken önerilecek bölüm ve tür (yemek_besin.json sürüm 2)
 alter table public.yemek_besin add column bolum text, add column tur text;
+
+-- Toplu ürün silme: kayda tek satır düşer
+create or replace function public.yemek_depo_sil(p_idler jsonb) returns integer language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not coalesce(erp_uye(), false) then raise exception 'Yetkin yok'; end if;
+  perform set_config('yemek.sessiz', '1', true);
+  delete from yemek_depo where id in (select x::bigint from jsonb_array_elements_text(p_idler) x);
+  get diagnostics n = row_count;
+  perform set_config('yemek.sessiz', '', true);
+  if n > 0 then perform yemek_kayit_yaz('depo', n || ' ürün depodan silindi'); end if;
+  return n;
+end $$;
+revoke all on function public.yemek_depo_sil(jsonb) from public, anon;
+grant execute on function public.yemek_depo_sil(jsonb) to authenticated;
