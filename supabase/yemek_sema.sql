@@ -1,3 +1,4 @@
+-- Sıra: önce bu dosya, sonra yemek_ev.sql (depo, ortak liste, üyeler; yemek_dolap ve yemek_tarif.begeni orada kaldırılır).
 -- Yemek modülü şeması (Sağlık sayfası → Yemek). Yalnız şema; kişisel veri burada YOK — depo herkese açık.
 -- Her tablo "sadece sahibi" kurallı. Besin değerleri USDA FoodData Central SR Legacy'den (TempoLife derlemesi, CC-BY-4.0).
 -- Hesap kuralı: tüm gramlar ÇİĞ ve yenebilir kısım içindir; kalori ve besin toplamını yapay zekâ değil bu fonksiyonlar hesaplar.

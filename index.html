@@ -2463,6 +2463,8 @@ html[data-tema="chill"]{background-color:#E6D7B8;background-image:radial-gradien
 
     <!-- SAĞLIK (yalnız sağlık sahibinin hesabında görünür; içerik saglik.js) -->
     <div class="page" id="page-saglik"></div>
+    <!-- YEMEK (üç hesapta da; içerik yemek.js, sahip ve üye görünümü ayrı) -->
+    <div class="page" id="page-yemek"></div>
 
     <!-- VİLLA & OTEL -->
     <div class="page" id="page-villa">
@@ -2866,6 +2868,10 @@ html[data-tema="chill"]{background-color:#E6D7B8;background-image:radial-gradien
     <div class="nav-item" id="nav-saglik" style="display:none" onclick="goPage('saglik',this)">
       <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/></svg></span>
       <span>Sağlık</span>
+    </div>
+    <div class="nav-item" id="nav-yemek" onclick="goPage('yemek',this)">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v7a2.5 2.5 0 0 0 5 0V3"/><path d="M7.5 3v18"/><path d="M17 21v-7"/><path d="M17 14c-2.2 0-3.5-2.4-3.5-5.5S15 3 17 3s3.5 2.4 3.5 5.5S19.2 14 17 14z"/></svg></span>
+      <span>Yemek</span>
     </div>
     <div class="nav-item" onclick="goPage('islemler',this)">
       <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
@@ -4839,7 +4845,10 @@ async function esUygula(){
   if(!ES.bekleyen.size)return;
   if(document.hidden)return; // görünür olunca uygulanır
   if(esFormAcik()){clearTimeout(ES.zam);ES.zam=setTimeout(esUygula,2500);return;} // açık formu bozma
-  const t=[...ES.bekleyen];ES.bekleyen.clear();
+  const t0=[...ES.bekleyen];ES.bekleyen.clear();
+  // yemek tabloları ERP verisini yeniden yükletmez, yalnız yemek sayfasını tazeler
+  const ym=t0.filter(x=>x.startsWith('yemek_')),t=t0.filter(x=>!x.startsWith('yemek_'));
+  if(ym.length){try{if(window.YMK&&YMK.disDegisim)YMK.disDegisim(ym);}catch(e){console.warn('yemek eşitleme',e);}if(!t.length)return;}
   const db=t.some(x=>!ES_AYRI.has(x));
   try{
     const onceTeklif=new Map((DB.teklifler||[]).map(x=>[x.id,x.durum]));
@@ -5469,12 +5478,13 @@ function bildirimUrlIsle(href){
   if(webteklif){try{goPage('teklifler');}catch(e){}setTimeout(()=>{try{teklifKaynak('web');wtkAc(+webteklif);}catch(e){}},300);return;}
   if(checkin){(async()=>{try{if(PS.checkinler==null&&!GF.ekZaman)await gfEkYukle(true);}catch(e){}ckModalAc();})();return;}
   if(sabah){(async()=>{try{if(await sglYukle())SGL.sabahAc();}catch(e){console.warn('sabah formu',e);}})();return;}
+  if(saglik==='yemek'){try{goPage('yemek');}catch(e){}return;}
   if(saglik){(async()=>{try{if(await sglYukle()){if(!SGL.yuklendi)await SGL.yenile();if(saglik==='atak')SGL.atakAc();else if(saglik==='nabiz')SGL.nabizAc();else if(saglik==='su')SGL.suEkle(1);else SGL.git(saglik);}}catch(e){console.warn('sağlık',e);}})();return;}
   if(ilac){(async()=>{try{if(await sglYukle()){if(!SGL.yuklendi)await SGL.yenile();SGL.ilacHizli(ilac==='sabah'?'sabah':'aksam');}}catch(e){console.warn('ilaç',e);}})();return;}
   if(arama){rkAramaGirAc(arama==='bugun'?localToday():arama);return;}
   if(randevu){try{goPage('takvim');}catch(e){}setTimeout(()=>{try{ustRandevuEkle();}catch(e){}},350);return;}
   if(islem){try{showIslemDetay(Number(islem));}catch(e){}return;}
-  if(sayfa&&document.getElementById('page-'+sayfa)){try{goPage(sayfa);}catch(e){}}
+  if(sayfa&&document.getElementById('page-'+sayfa)){try{goPage(sayfa);}catch(e){}const bolum=p.get('bolum');if(sayfa==='yemek'&&bolum)ymYukle().then(ok=>{if(ok)YMK.git(bolum);});}
 }
 function pushBaslat(){
   if(PUSH.basladi)return;PUSH.basladi=true;
@@ -6941,7 +6951,7 @@ function observeStagger(){
 }
 
 // ============================================================ SAYFA
-const PAGE_TITLES={dashboard:'📊 Genel Özet',islemler:'💳 İşlemler',takvim:'📅 Takvim & Ajanda',evrak:'📄 Evrak Takibi',rehber:'👥 Rehber',cari:'🏦 Açık Hesaplar',personel:'👷 Personel',stok:'📦 Stok & Malzeme',irsaliye:'🖨️ Fiş',vergi:'🏛️ Vergi',projeler:'🏗️ Projeler',teklifler:'📋 Teklifler',fiyatlar:'💰 Fiyat Listesi',sablonlar:'📑 Şablonlar',tavsiyeler:'💡 Tavsiyeler',reklam:'📈 Reklam Performansı',bet:'🎲 Bet',villa:'🏡 Villa & Otel',saglik:'❤️ Sağlık'};
+const PAGE_TITLES={dashboard:'📊 Genel Özet',islemler:'💳 İşlemler',takvim:'📅 Takvim & Ajanda',evrak:'📄 Evrak Takibi',rehber:'👥 Rehber',cari:'🏦 Açık Hesaplar',personel:'👷 Personel',stok:'📦 Stok & Malzeme',irsaliye:'🖨️ Fiş',vergi:'🏛️ Vergi',projeler:'🏗️ Projeler',teklifler:'📋 Teklifler',fiyatlar:'💰 Fiyat Listesi',sablonlar:'📑 Şablonlar',tavsiyeler:'💡 Tavsiyeler',reklam:'📈 Reklam Performansı',bet:'🎲 Bet',villa:'🏡 Villa & Otel',saglik:'❤️ Sağlık',yemek:'🍽️ Yemek'};
 
 let _goPageBusy=false;
 function goPage(id,navEl){
@@ -7160,6 +7170,7 @@ function renderAll(){
     const _activePageId=document.querySelector('.page.active')?.id;
     if(_activePageId==='page-dashboard'){renderVadeUyari();renderDashVade();renderDashBugun();renderDashGrafik();}
     if(_activePageId==='page-saglik'){try{sglCiz();}catch(er){console.warn('sağlık',er);}}
+    if(_activePageId==='page-yemek'){try{ymCiz();}catch(er){console.warn('yemek',er);}}
   setTimeout(()=>{
     initRipple();
     const activePage=document.querySelector('.page.active');
@@ -10276,7 +10287,7 @@ function sglYukle(){
   if(window.SGL&&SGL.baslat)return Promise.resolve(true);
   if(_sglYuk)return _sglYuk;
   _sglYuk=(async()=>{await sglSahipOku();if(!sglSahibiMi())return false;
-    await perfScriptYukle('saglik.js?v=16');return !!(window.SGL&&SGL.baslat);})().catch(e=>{console.warn('saglik.js',e);_sglYuk=null;return false;});
+    await perfScriptYukle('saglik.js?v=17');return !!(window.SGL&&SGL.baslat);})().catch(e=>{console.warn('saglik.js',e);_sglYuk=null;return false;});
   return _sglYuk;
 }
 async function sglBaslat(){
@@ -10285,6 +10296,11 @@ async function sglBaslat(){
   try{await SGL.baslat();}catch(e){console.warn('sağlık',e);}
 }
 function sglCiz(){if(window.SGL&&SGL.ciz)SGL.ciz();else sglYukle().then(ok=>{if(ok)SGL.ciz();else{const p=document.getElementById('page-saglik');if(p)p.innerHTML='<div style="padding:40px;text-align:center;color:var(--text3)">Bu sayfa yalnızca sahibinin hesabında açılır.</div>';}});}
+// ============================================================ YEMEK (yemek.js; üç hesapta açılır, ne görüneceğini sunucu yetkisi belirler)
+var _ymYuk=null;
+function ymYukle(){if(window.YMK&&YMK.ciz)return Promise.resolve(true);if(!_ymYuk)_ymYuk=perfScriptYukle('yemek.js?v=4').then(()=>true).catch(e=>{console.warn('yemek.js',e);_ymYuk=null;return false;});return _ymYuk;}
+function ymCiz(){if(window.YMK&&YMK.ciz){YMK.ciz();return;}const p=document.getElementById('page-yemek');if(p&&!p.innerHTML)p.innerHTML='<div style="padding:60px 20px;text-align:center;color:var(--text2)">Yemek bölümü açılıyor…</div>';
+  ymYukle().then(ok=>{if(ok)YMK.ciz();else if(p)p.innerHTML='<div style="padding:60px 20px;text-align:center;color:var(--text2)">Yemek bölümü yüklenemedi.<br><button class="btn btn-secondary" style="margin-top:12px" onclick="this.parentNode.remove();ymCiz()">Tekrar dene</button></div>';});}
 function ckBaslat(){
   setTimeout(ckKontrol,2600);
   if(CK.izliyor)return;CK.izliyor=true;
