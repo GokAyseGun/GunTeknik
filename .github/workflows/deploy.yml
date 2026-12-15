@@ -19,12 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.d1.outputs.page_url || steps.d2.outputs.page_url || steps.d3.outputs.page_url || steps.d4.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Pages
+        continue-on-error: true   # düz dosya yayınında şart değil; GitHub geçici hata verirse yayını durdurmasın
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
@@ -32,6 +33,28 @@ jobs:
         with:
           path: '.'
 
+      # GitHub'ın geçici arızalarına karşı aralıklı 4 deneme
       - name: Deploy to GitHub Pages
-        id: deployment
+        id: d1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d1.outcome == 'failure'
+        run: sleep 30
+      - name: Deploy (2. deneme)
+        id: d2
+        if: steps.d1.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d2.outcome == 'failure'
+        run: sleep 90
+      - name: Deploy (3. deneme)
+        id: d3
+        if: steps.d2.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.d3.outcome == 'failure'
+        run: sleep 240
+      - name: Deploy (4. deneme)
+        id: d4
+        if: steps.d3.outcome == 'failure'
         uses: actions/deploy-pages@v4
