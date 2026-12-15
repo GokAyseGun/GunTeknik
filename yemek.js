@@ -40,29 +40,29 @@ const AMAC=[['ver','Yağ kaybı'],['koru','Kiloyu koru'],['al','Kas kazan']];
 const OGLE=[['ev','Evde'],['gotur','Yanımda götürürüm'],['lokanta','Lokantada yerim']];
 const MARKET=['BİM','A101','ŞOK','Migros','CarrefourSA','Pazar','Kasap','Balıkçı'];
 const BOLUM=[['buzdolabi','Buzdolabı','🧊'],['dondurucu','Dondurucu','❄️'],['kiler','Kiler','🥫'],['ev','Ev ve Temizlik','🧽']],bolAd=k=>(BOLUM.find(b=>b[0]===k)||[0,k])[1];
-// Ürün türleri (bölüme göre) ve alınacak yerler
-const TURLER={buzdolabi:['Süt ve yoğurt','Krema ve kaymak','Peynir','Yumurta','Tereyağı ve margarin','Zeytin','Sebze','Yeşillik','Meyve','Kırmızı et','Tavuk ve hindi','Balık','Şarküteri','Soslar','Turşu ve salamura','Meze ve hazır yemek','Reçel ve bal','Hamur ve yufka','Sütlü tatlı','Şerbetli tatlı','Pasta ve kek','Helva ve lokum','İçecek','Diğer'],
-  dondurucu:['Kırmızı et','Tavuk ve hindi','Balık ve deniz ürünleri','Köfte ve kaplamalı','Pizza, pide ve börek','Patates','Hazır yemek','Hamur işi','Sebze','Meyve','Ekmek','Dondurma','Diğer'],
-  kiler:['Bakliyat','Pirinç ve bulgur','Makarna ve erişte','Un ve pasta malzemesi','Şeker','Bal ve reçel','Yağlar','Salça','Soslar ve sirke','Baharat','Konserve','Çorba ve hazır karışım','Patates, soğan, sarımsak','Ekmek','Kahvaltılık gevrek','Kuruyemiş','Kuru meyve','Bisküvi ve kraker','Kek','Çikolata ve şekerleme','Cips ve çerez','Şerbetli tatlı','Helva ve lokum','Toz tatlı ve karışım','Çay ve kahve','İçecek','Takviye','Diğer'],
-  ev:['Bulaşık','Çamaşır','Yüzey ve genel temizlik','Banyo ve tuvalet','Kağıt ürünleri','Çöp poşeti','Folyo ve saklama','Kişisel bakım','Saç ve duş','Ağız bakımı','Ampul ve pil','İlk yardım','Evcil hayvan','Diğer']};
+// Ürün türleri (bölüme göre, alfabetik, Diğer sonda) ve alınacak yerler
+const TURLER={buzdolabi:['Hazır Yemek','İçecek','Konserve','Meyve','Sebze','Soslar','Süt ve Süt Ürünleri','Şarküteri','Tatlı','Yeşillik','Diğer'],
+  dondurucu:['Hazır Yemek','Meyve','Sebze','Şarküteri','Tatlı','Diğer'],
+  kiler:['Atıştırmalık','Bakliyat','Ekmek','İçecek','Kahvaltılık','Konserve','Kuruyemiş','Soslar','Şeker','Takviye','Tatlı','Un ve Pasta Malzemeleri','Yağlar','Yemeklik','Diğer'],
+  ev:['Ağız bakımı','Ampul ve pil','Banyo ve tuvalet','Bulaşık','Çamaşır','Çöp poşeti','Evcil hayvan','Folyo ve saklama','İlk yardım','Kağıt ürünleri','Kişisel bakım','Saç ve duş','Yüzey ve genel temizlik','Diğer']};
 // Besin değeri olmayan ürünler için öneriler: bölüm|tür|adlar
 const EVU=['ev|Bulaşık|Bulaşık deterjanı (elde),Bulaşık makinesi tableti,Bulaşık makinesi tozu,Bulaşık makinesi parlatıcısı,Bulaşık makinesi tuzu,Bulaşık makinesi temizleyicisi,Bulaşık süngeri,Bulaşık teli,Bulaşık eldiveni','ev|Çamaşır|Çamaşır deterjanı (sıvı),Çamaşır deterjanı (toz),Çamaşır kapsülü,Yumuşatıcı,Leke çıkarıcı,Renk koruyucu mendil,Kireç önleyici,Çamaşır makinesi temizleyicisi,Çamaşır mandalı',
   'ev|Yüzey ve genel temizlik|Çamaşır suyu,Yüzey temizleyici,Yağ çözücü,Cam temizleyici,Ahşap temizleyici,Krem temizleyici,Arap sabunu,Temizlik bezi,Mikrofiber bez,Mop yedeği,Elektrikli süpürge torbası,Oda kokusu,Böcek ilacı,Fırın temizleyici,Lavabo açıcı','ev|Banyo ve tuvalet|Tuvalet temizleyici,Tuvalet bloğu,Kireç çözücü,Banyo temizleyici,Tuz ruhu','ev|Kağıt ürünleri|Tuvalet kağıdı,Kağıt havlu,Peçete,Islak mendil,Kutu mendil,Cep mendili,Yüzey temizlik havlusu','ev|Çöp poşeti|Çöp poşeti (küçük),Çöp poşeti (orta),Çöp poşeti (büyük),Çöp poşeti (battal)',
   'ev|Folyo ve saklama|Alüminyum folyo,Streç film,Pişirme kağıdı,Buzdolabı poşeti,Kilitli poşet,Saklama kabı,Fırın torbası,Kürdan,Mangal kömürü,Kibrit,Çakmak,Mum','ev|Kişisel bakım|Sıvı sabun,Kalıp sabun,Deodorant,Tıraş köpüğü,Tıraş bıçağı,El kremi,Vücut losyonu,Yüz temizleyici,Güneş kremi,Hijyenik ped,Günlük ped,Pamuk,Kulak çubuğu,Kolonya,Makyaj temizleme pamuğu','ev|Saç ve duş|Şampuan,Saç kremi,Duş jeli,Duş lifi,Saç boyası,Saç jölesi','ev|Ağız bakımı|Diş macunu,Diş fırçası,Diş ipi,Ağız bakım suyu',
-  'ev|Ampul ve pil|Ampul,Kalem pil (AA),İnce pil (AAA),Düğme pil','ev|İlk yardım|Yara bandı,Sargı bezi,Oksijenli su,Batikon,Maske','ev|Evcil hayvan|Kedi maması,Köpek maması,Kedi kumu,Kuş yemi','kiler|Baharat|Tuz,Kaya tuzu','dondurucu|Diğer|Buz'].flatMap(x=>{const [bolum,tur,a]=x.split('|');return a.split(',').map(ad=>({ad,bolum,tur}));});
+  'ev|Ampul ve pil|Ampul,Kalem pil (AA),İnce pil (AAA),Düğme pil','ev|İlk yardım|Yara bandı,Sargı bezi,Oksijenli su,Batikon,Maske','ev|Evcil hayvan|Kedi maması,Köpek maması,Kedi kumu,Kuş yemi','kiler|Yemeklik|Tuz,Kaya tuzu','dondurucu|Diğer|Buz'].flatMap(x=>{const [bolum,tur,a]=x.split('|');return a.split(',').map(ad=>({ad,bolum,tur}));});
 const YERLER=['BİM','A101','ŞOK','Migros','Manav','Diğer'];
 // Malzeme listesinden seçilen ürüne bölüm, tür ve yer önerir
 function oneri(b){const a=b.ad,r=b.reyon,mk=YERLER.includes(b.fiyat_market)?b.fiyat_market:'';if(b.bolum&&b.tur)return {bolum:b.bolum,tur:b.tur,yer:['Sebze','Meyve'].includes(r)&&b.bolum!=='dondurucu'?'Manav':mk};
   const h=(...k)=>k.some(x=>a.includes(x));const o=(bolum,tur,yer)=>({bolum,tur,yer:yer||(YERLER.includes(b.fiyat_market)?b.fiyat_market:'')});
-  if(h('dondurulmuş'))return o('dondurucu','Sebze');if(r==='Baharat')return o('kiler','Baharat');if(r==='Takviye')return o('kiler','Takviye','Diğer');if(r==='İçecek')return o('kiler','Çay ve kahve');
-  if(r==='Ekmek')return h('Yufka')?o('buzdolabi','Hamur ve yufka'):o('kiler','Ekmek');
-  if(r==='Süt ve kahvaltılık')return h('zeytin')?o('buzdolabi','Zeytin'):h('peynir','Labne')?o('buzdolabi','Peynir'):h('Yumurta')?o('buzdolabi','Yumurta'):h('Tereyağı')?o('buzdolabi','Tereyağı ve margarin'):h('Bal','Tahin','ezmesi')?o('kiler','Bal ve reçel'):o('buzdolabi','Süt ve yoğurt');
-  if(r==='Et ve balık')return h('Ton balığı')?o('kiler','Konserve'):h('Tavuk','Hindi')?o('buzdolabi','Tavuk ve hindi'):h('Dana','Kuzu')?o('buzdolabi','Kırmızı et'):o('buzdolabi','Balık');
-  if(r==='Sebze')return h('Soğan','Patates','Sarımsak','Tatlı patates')&&!h('Taze')?o('kiler','Patates, soğan, sarımsak','Manav'):h('turşusu','yaprağı')?o('buzdolabi','Turşu ve salamura'):h('Marul','Roka','Maydanoz','Dereotu','nane','Semizotu','Taze soğan')?o('buzdolabi','Yeşillik','Manav'):o('buzdolabi','Sebze','Manav');
-  if(r==='Meyve')return h('suyu')?o('kiler','Soslar ve sirke'):o('buzdolabi','Meyve','Manav');
-  if(r==='Bakliyat ve tahıl')return h('konserve')?o('kiler','Konserve'):h('Bulgur','irinç','Kinoa','Karabuğday')?o('kiler','Pirinç ve bulgur'):h('Makarna','Erişte')?o('kiler','Makarna ve erişte'):h('Un','İrmik','unu')?o('kiler','Un ve pasta malzemesi'):h('Yulaf')?o('kiler','Kahvaltılık gevrek'):o('kiler','Bakliyat');
-  if(r==='Kuruyemiş')return h('çikolata')?o('kiler','Çikolata ve şekerleme'):h('Kuru ','Hurma')?o('kiler','Kuru meyve'):o('kiler','Kuruyemiş');
-  return h('yağı')?o('kiler','Yağlar'):h('salçası')?o('kiler','Salça'):h('konservesi')?o('kiler','Konserve'):h('şeker')&&!h('Kakao')?o('kiler','Şeker'):h('Nişasta','Kakao')?o('kiler','Un ve pasta malzemesi'):h('Pekmez')?o('kiler','Bal ve reçel'):h('sirkesi','Hardal')?o('kiler','Soslar ve sirke'):o('kiler','Diğer');}
+  if(h('dondurulmuş'))return o('dondurucu','Sebze');if(r==='Baharat')return o('kiler','Yemeklik');if(r==='Takviye')return o('kiler','Takviye','Diğer');if(r==='İçecek')return o('kiler','İçecek');
+  if(r==='Ekmek')return h('Yufka')?o('buzdolabi','Diğer'):o('kiler','Ekmek');
+  if(r==='Süt ve kahvaltılık')return h('zeytin')?o('buzdolabi','Şarküteri'):h('Yumurta')?o('buzdolabi','Diğer'):h('Bal','Tahin','ezmesi')?o('kiler','Kahvaltılık'):o('buzdolabi','Süt ve Süt Ürünleri');
+  if(r==='Et ve balık')return h('Ton balığı')?o('kiler','Konserve'):o('buzdolabi','Şarküteri');
+  if(r==='Sebze')return h('Soğan','Patates','Sarımsak','Tatlı patates')&&!h('Taze')?o('kiler','Yemeklik','Manav'):h('turşusu','yaprağı')?o('buzdolabi','Konserve'):h('Marul','Roka','Maydanoz','Dereotu','nane','Semizotu','Taze soğan')?o('buzdolabi','Yeşillik','Manav'):o('buzdolabi','Sebze','Manav');
+  if(r==='Meyve')return h('suyu')?o('kiler','Soslar'):o('buzdolabi','Meyve','Manav');
+  if(r==='Bakliyat ve tahıl')return h('konserve')?o('kiler','Konserve'):h('Bulgur','irinç','Kinoa','Karabuğday')?o('kiler','Bakliyat'):h('Makarna','Erişte')?o('kiler','Yemeklik'):h('Un','İrmik','unu')?o('kiler','Un ve Pasta Malzemeleri'):h('Yulaf')?o('kiler','Kahvaltılık'):o('kiler','Bakliyat');
+  if(r==='Kuruyemiş')return h('çikolata')?o('kiler','Atıştırmalık'):o('kiler','Kuruyemiş');
+  return h('yağı')?o('kiler','Yağlar'):h('salçası','Tavuk suyu')?o('kiler','Yemeklik'):h('konservesi')?o('kiler','Konserve'):h('şeker')&&!h('Kakao')?o('kiler','Şeker'):h('Nişasta','Kakao')?o('kiler','Un ve Pasta Malzemeleri'):h('Pekmez')?o('kiler','Kahvaltılık'):h('sirkesi','Hardal')?o('kiler','Soslar'):o('kiler','Diğer');}
 const ACIL=[[0,'Normal'],[1,'Yakında'],[2,'Acil']];
 const EKIP=['Ocak','Fırın','Airfryer','Düdüklü tencere','Mikrodalga','Blender','Izgara / mangal'];
 // Dışarıda yenenler için kaba tahmin: [ad, kcal, protein, karbonhidrat, yağ]
@@ -83,7 +83,7 @@ const okuL=L=>Promise.all(L.map(oku));
 async function yukle(zorla){if(Y.yukleniyor)return Y.yukleniyor;if(Y.yuklendi&&!zorla)return;
   Y.yukleniyor=(async()=>{try{await sglSahipOku();}catch(e){}Y.sahip=!!sglSahibiMi();await okuL(hepsi());if(Y.sahip&&(!Y.v.besin.length||(Number(ayar().besinSurum)||0)<BESIN_S)){try{await besinKur();}catch(e){console.warn('malzeme listesi',e);if(!Y.v.besin.length)throw e;}}Y.yuklendi=true;haftaSec();})().finally(()=>{Y.yukleniyor=null;});return Y.yukleniyor;}
 // Malzeme listesinin sürümü artınca yalnız eksik olanlar eklenir; fiyatlara ve elle değişen paketlere dokunulmaz
-const BESIN_S=2;
+const BESIN_S=3;
 async function besinKur(){const L=await (await fetch('yemek_besin.json?v='+BESIN_S)).json(),V=new Set(Y.v.besin.map(b=>kucuk(b.ad))),E=L.filter(b=>!V.has(kucuk(b.ad)));
   for(let i=0;i<E.length;i+=200)await sbFetch('yemek_besin?on_conflict=kullanici_id,ad',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body:JSON.stringify(E.slice(i,i+200))});
   if(E.length)await oku('besin');await ayarYaz({besinSurum:BESIN_S});
@@ -308,7 +308,7 @@ Y.haftaGec=b=>{Y.bas=b;Y.gun=null;haftaSec();ciz();};
 const acikListe=()=>(Y.v.alis||[]).find(l=>l.durum==='acik')||null,alisU=id=>(Y.v.alis_urun||[]).filter(u=>u.liste_id===id),acikUrun=()=>{const l=acikListe();return l?alisU(l.id):[];};
 const sepette=depoId=>acikUrun().find(u=>u.depo_id===depoId)||null,depoBul=id=>(Y.v.depo||[]).find(d=>d.id===id)||null;
 const trUzun=z=>new Date(z).toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'}),listeAd=l=>trUzun(l.degisme)+', '+saat(l.degisme);
-const sira=(L,x)=>{const i=L.indexOf(x);return i<0?999:i;},TUM_TUR=[...new Set(BOLUM.flatMap(b=>TURLER[b[0]]))];
+const sira=(L,x)=>{const i=L.indexOf(x);return i<0?999:i;},TUM_TUR=[...new Set(BOLUM.flatMap(b=>TURLER[b[0]]))].sort((a,b)=>(a==='Diğer')-(b==='Diğer')||a.localeCompare(b,'tr'));
 // Ürünleri önce alınacak yere, sonra türe göre gruplar: [[yer,[[tür,[ürün]]]]]
 function yerTur(L){const Yr=[...new Set(L.map(u=>u.yer))].sort((a,b)=>sira(YERLER,a)-sira(YERLER,b)||a.localeCompare(b,'tr'));return Yr.map(y=>{const K=L.filter(u=>u.yer===y),T=[...new Set(K.map(u=>u.tur||'Diğer'))].sort((a,b)=>(a==='Diğer')-(b==='Diğer')||sira(TUM_TUR,a)-sira(TUM_TUR,b));
   return [y,T.map(t=>[t,K.filter(u=>(u.tur||'Diğer')===t).sort((a,b)=>b.aciliyet-a.aciliyet||a.ad.localeCompare(b.ad,'tr'))])];});}
