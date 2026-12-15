@@ -10298,7 +10298,7 @@ async function sglBaslat(){
 function sglCiz(){if(window.SGL&&SGL.ciz)SGL.ciz();else sglYukle().then(ok=>{if(ok)SGL.ciz();else{const p=document.getElementById('page-saglik');if(p)p.innerHTML='<div style="padding:40px;text-align:center;color:var(--text3)">Bu sayfa yalnızca sahibinin hesabında açılır.</div>';}});}
 // ============================================================ YEMEK (yemek.js; üç hesapta açılır, ne görüneceğini sunucu yetkisi belirler)
 var _ymYuk=null;
-function ymYukle(){if(window.YMK&&YMK.ciz)return Promise.resolve(true);if(!_ymYuk)_ymYuk=perfScriptYukle('yemek.js?v=6').then(()=>true).catch(e=>{console.warn('yemek.js',e);_ymYuk=null;return false;});return _ymYuk;}
+function ymYukle(){if(window.YMK&&YMK.ciz)return Promise.resolve(true);if(!_ymYuk)_ymYuk=perfScriptYukle('yemek.js?v=7').then(()=>true).catch(e=>{console.warn('yemek.js',e);_ymYuk=null;return false;});return _ymYuk;}
 function ymCiz(){if(window.YMK&&YMK.ciz){YMK.ciz();return;}const p=document.getElementById('page-yemek');if(p&&!p.innerHTML)p.innerHTML='<div style="padding:60px 20px;text-align:center;color:var(--text2)">Yemek bölümü açılıyor…</div>';
   ymYukle().then(ok=>{if(ok)YMK.ciz();else if(p)p.innerHTML='<div style="padding:60px 20px;text-align:center;color:var(--text2)">Yemek bölümü yüklenemedi.<br><button class="btn btn-secondary" style="margin-top:12px" onclick="this.parentNode.remove();ymCiz()">Tekrar dene</button></div>';});}
 function ckBaslat(){

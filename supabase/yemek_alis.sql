@@ -194,3 +194,6 @@ revoke all on public.yemek_talimat from anon, authenticated;
 
 revoke all on function public.yemek_sepete(bigint,jsonb), public.yemek_alis_tamamla(bigint), public.yemek_alis_ac(bigint), public.yemek_alis_urun_once(), public.yemek_alis_urun_sonra() from public, anon, authenticated;
 grant execute on function public.yemek_sepete(bigint,jsonb), public.yemek_alis_tamamla(bigint), public.yemek_alis_ac(bigint) to authenticated, service_role;
+
+-- Malzeme listesinden ürün kaydederken önerilecek bölüm ve tür (yemek_besin.json sürüm 2)
+alter table public.yemek_besin add column bolum text, add column tur text;

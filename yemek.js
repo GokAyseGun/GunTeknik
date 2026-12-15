@@ -39,13 +39,19 @@ const OGLE=[['ev','Evde'],['gotur','Yanımda götürürüm'],['lokanta','Lokanta
 const MARKET=['BİM','A101','ŞOK','Migros','CarrefourSA','Pazar','Kasap','Balıkçı'];
 const BOLUM=[['buzdolabi','Buzdolabı','🧊'],['dondurucu','Dondurucu','❄️'],['kiler','Kiler','🥫'],['ev','Ev ve Temizlik','🧽']],bolAd=k=>(BOLUM.find(b=>b[0]===k)||[0,k])[1];
 // Ürün türleri (bölüme göre) ve alınacak yerler
-const TURLER={buzdolabi:['Süt ve yoğurt','Peynir','Yumurta','Tereyağı ve margarin','Zeytin','Sebze','Yeşillik','Meyve','Kırmızı et','Tavuk ve hindi','Balık','Şarküteri','Soslar','Turşu ve salamura','Meze ve hazır yemek','Reçel ve bal','Hamur ve yufka','İçecek','Diğer'],
-  dondurucu:['Kırmızı et','Tavuk ve hindi','Balık ve deniz ürünleri','Sebze','Meyve','Hamur işi','Hazır yemek','Dondurma','Ekmek','Diğer'],
-  kiler:['Bakliyat','Pirinç ve bulgur','Makarna ve erişte','Un ve pasta malzemesi','Şeker','Bal ve reçel','Yağlar','Salça','Soslar ve sirke','Baharat','Konserve','Kuruyemiş','Kuru meyve','Ekmek','Kahvaltılık gevrek','Atıştırmalık','Çay ve kahve','İçecek','Patates, soğan, sarımsak','Takviye','Diğer'],
+const TURLER={buzdolabi:['Süt ve yoğurt','Krema ve kaymak','Peynir','Yumurta','Tereyağı ve margarin','Zeytin','Sebze','Yeşillik','Meyve','Kırmızı et','Tavuk ve hindi','Balık','Şarküteri','Soslar','Turşu ve salamura','Meze ve hazır yemek','Reçel ve bal','Hamur ve yufka','Sütlü tatlı','Şerbetli tatlı','Pasta ve kek','Helva ve lokum','İçecek','Diğer'],
+  dondurucu:['Kırmızı et','Tavuk ve hindi','Balık ve deniz ürünleri','Köfte ve kaplamalı','Pizza, pide ve börek','Patates','Hazır yemek','Hamur işi','Sebze','Meyve','Ekmek','Dondurma','Diğer'],
+  kiler:['Bakliyat','Pirinç ve bulgur','Makarna ve erişte','Un ve pasta malzemesi','Şeker','Bal ve reçel','Yağlar','Salça','Soslar ve sirke','Baharat','Konserve','Çorba ve hazır karışım','Patates, soğan, sarımsak','Ekmek','Kahvaltılık gevrek','Kuruyemiş','Kuru meyve','Bisküvi ve kraker','Kek','Çikolata ve şekerleme','Cips ve çerez','Şerbetli tatlı','Helva ve lokum','Toz tatlı ve karışım','Çay ve kahve','İçecek','Takviye','Diğer'],
   ev:['Bulaşık','Çamaşır','Yüzey ve genel temizlik','Banyo ve tuvalet','Kağıt ürünleri','Çöp poşeti','Folyo ve saklama','Kişisel bakım','Saç ve duş','Ağız bakımı','Ampul ve pil','İlk yardım','Evcil hayvan','Diğer']};
+// Besin değeri olmayan ürünler için öneriler: bölüm|tür|adlar
+const EVU=['ev|Bulaşık|Bulaşık deterjanı (elde),Bulaşık makinesi tableti,Bulaşık makinesi tozu,Bulaşık makinesi parlatıcısı,Bulaşık makinesi tuzu,Bulaşık makinesi temizleyicisi,Bulaşık süngeri,Bulaşık teli,Bulaşık eldiveni','ev|Çamaşır|Çamaşır deterjanı (sıvı),Çamaşır deterjanı (toz),Çamaşır kapsülü,Yumuşatıcı,Leke çıkarıcı,Renk koruyucu mendil,Kireç önleyici,Çamaşır makinesi temizleyicisi,Çamaşır mandalı',
+  'ev|Yüzey ve genel temizlik|Çamaşır suyu,Yüzey temizleyici,Yağ çözücü,Cam temizleyici,Ahşap temizleyici,Krem temizleyici,Arap sabunu,Temizlik bezi,Mikrofiber bez,Mop yedeği,Elektrikli süpürge torbası,Oda kokusu,Böcek ilacı,Fırın temizleyici,Lavabo açıcı','ev|Banyo ve tuvalet|Tuvalet temizleyici,Tuvalet bloğu,Kireç çözücü,Banyo temizleyici,Tuz ruhu','ev|Kağıt ürünleri|Tuvalet kağıdı,Kağıt havlu,Peçete,Islak mendil,Kutu mendil,Cep mendili,Yüzey temizlik havlusu','ev|Çöp poşeti|Çöp poşeti (küçük),Çöp poşeti (orta),Çöp poşeti (büyük),Çöp poşeti (battal)',
+  'ev|Folyo ve saklama|Alüminyum folyo,Streç film,Pişirme kağıdı,Buzdolabı poşeti,Kilitli poşet,Saklama kabı,Fırın torbası,Kürdan,Mangal kömürü,Kibrit,Çakmak,Mum','ev|Kişisel bakım|Sıvı sabun,Kalıp sabun,Deodorant,Tıraş köpüğü,Tıraş bıçağı,El kremi,Vücut losyonu,Yüz temizleyici,Güneş kremi,Hijyenik ped,Günlük ped,Pamuk,Kulak çubuğu,Kolonya,Makyaj temizleme pamuğu','ev|Saç ve duş|Şampuan,Saç kremi,Duş jeli,Duş lifi,Saç boyası,Saç jölesi','ev|Ağız bakımı|Diş macunu,Diş fırçası,Diş ipi,Ağız bakım suyu',
+  'ev|Ampul ve pil|Ampul,Kalem pil (AA),İnce pil (AAA),Düğme pil','ev|İlk yardım|Yara bandı,Sargı bezi,Oksijenli su,Batikon,Maske','ev|Evcil hayvan|Kedi maması,Köpek maması,Kedi kumu,Kuş yemi','kiler|Baharat|Tuz,Kaya tuzu','dondurucu|Diğer|Buz'].flatMap(x=>{const [bolum,tur,a]=x.split('|');return a.split(',').map(ad=>({ad,bolum,tur}));});
 const YERLER=['BİM','A101','ŞOK','Migros','Manav','Diğer'];
 // Malzeme listesinden seçilen ürüne bölüm, tür ve yer önerir
-function oneri(b){const a=b.ad,r=b.reyon,h=(...k)=>k.some(x=>a.includes(x));const o=(bolum,tur,yer)=>({bolum,tur,yer:yer||(YERLER.includes(b.fiyat_market)?b.fiyat_market:'')});
+function oneri(b){const a=b.ad,r=b.reyon,mk=YERLER.includes(b.fiyat_market)?b.fiyat_market:'';if(b.bolum&&b.tur)return {bolum:b.bolum,tur:b.tur,yer:['Sebze','Meyve'].includes(r)&&b.bolum!=='dondurucu'?'Manav':mk};
+  const h=(...k)=>k.some(x=>a.includes(x));const o=(bolum,tur,yer)=>({bolum,tur,yer:yer||(YERLER.includes(b.fiyat_market)?b.fiyat_market:'')});
   if(h('dondurulmuş'))return o('dondurucu','Sebze');if(r==='Baharat')return o('kiler','Baharat');if(r==='Takviye')return o('kiler','Takviye','Diğer');if(r==='İçecek')return o('kiler','Çay ve kahve');
   if(r==='Ekmek')return h('Yufka')?o('buzdolabi','Hamur ve yufka'):o('kiler','Ekmek');
   if(r==='Süt ve kahvaltılık')return h('zeytin')?o('buzdolabi','Zeytin'):h('peynir','Labne')?o('buzdolabi','Peynir'):h('Yumurta')?o('buzdolabi','Yumurta'):h('Tereyağı')?o('buzdolabi','Tereyağı ve margarin'):h('Bal','Tahin','ezmesi')?o('kiler','Bal ve reçel'):o('buzdolabi','Süt ve yoğurt');
@@ -53,7 +59,7 @@ function oneri(b){const a=b.ad,r=b.reyon,h=(...k)=>k.some(x=>a.includes(x));cons
   if(r==='Sebze')return h('Soğan','Patates','Sarımsak','Tatlı patates')&&!h('Taze')?o('kiler','Patates, soğan, sarımsak','Manav'):h('turşusu','yaprağı')?o('buzdolabi','Turşu ve salamura'):h('Marul','Roka','Maydanoz','Dereotu','nane','Semizotu','Taze soğan')?o('buzdolabi','Yeşillik','Manav'):o('buzdolabi','Sebze','Manav');
   if(r==='Meyve')return h('suyu')?o('kiler','Soslar ve sirke'):o('buzdolabi','Meyve','Manav');
   if(r==='Bakliyat ve tahıl')return h('konserve')?o('kiler','Konserve'):h('Bulgur','irinç','Kinoa','Karabuğday')?o('kiler','Pirinç ve bulgur'):h('Makarna','Erişte')?o('kiler','Makarna ve erişte'):h('Un','İrmik','unu')?o('kiler','Un ve pasta malzemesi'):h('Yulaf')?o('kiler','Kahvaltılık gevrek'):o('kiler','Bakliyat');
-  if(r==='Kuruyemiş')return h('çikolata')?o('kiler','Atıştırmalık'):h('Kuru ','Hurma')?o('kiler','Kuru meyve'):o('kiler','Kuruyemiş');
+  if(r==='Kuruyemiş')return h('çikolata')?o('kiler','Çikolata ve şekerleme'):h('Kuru ','Hurma')?o('kiler','Kuru meyve'):o('kiler','Kuruyemiş');
   return h('yağı')?o('kiler','Yağlar'):h('salçası')?o('kiler','Salça'):h('konservesi')?o('kiler','Konserve'):h('şeker')&&!h('Kakao')?o('kiler','Şeker'):h('Nişasta','Kakao')?o('kiler','Un ve pasta malzemesi'):h('Pekmez')?o('kiler','Bal ve reçel'):h('sirkesi','Hardal')?o('kiler','Soslar ve sirke'):o('kiler','Diğer');}
 const ACIL=[[0,'Normal'],[1,'Yakında'],[2,'Acil']];
 const EKIP=['Ocak','Fırın','Airfryer','Düdüklü tencere','Mikrodalga','Blender','Izgara / mangal'];
@@ -64,7 +70,7 @@ const TUR={hafta:'Haftalık menü',degistir:'Yemek değişikliği',soru:'Soru',t
 const kaynakAd=k=>k==='gercek'?'':k==='yaklasik'?'yaklaşık':'tahmini';
 
 // ───────────────────────────────────────── veri
-const TAB={besin:'yemek_besin?select=*&order=ad.asc',tarif:'yemek_tarif?select=*&order=id.desc',depo:'yemek_depo?select=*&order=ad.asc',alis:'yemek_alis?select=*&order=id.desc&limit=100',alis_urun:'yemek_alis_urun?select=*&order=id.asc',canim:'yemek_canim?select=*&order=zaman.desc&limit=200',begeni:'yemek_begeni?select=*'};
+const TAB={besin:'yemek_besin?select=id,ad,reyon,bolum,tur,kcal,protein,karb,yag,lif,seker,doymus,tuz,adet_g,paket_g,net,raf_gun,fiyat,fiyat_kaynak,fiyat_tarih,fiyat_market,fiyat_notu,kaynak_ad&order=ad.asc',tarif:'yemek_tarif?select=*&order=id.desc',depo:'yemek_depo?select=*&order=ad.asc',alis:'yemek_alis?select=*&order=id.desc&limit=100',alis_urun:'yemek_alis_urun?select=*&order=id.asc',canim:'yemek_canim?select=*&order=zaman.desc&limit=200',begeni:'yemek_begeni?select=*'};
 const TAB_SAHIP={ayar:'yemek_ayar?select=*',istek:'yemek_istek?select=*&order=zaman.desc&limit=40',hafta:'yemek_hafta?select=*&order=bas.desc&limit=12',plan:'yemek_plan?select=*&order=tarih.asc',
   olcum:'saglik_olcum?tur=eq.kilo&select=tur,deger,zaman&order=zaman.asc',sgl:'saglik_ayar?select=veri',kayit:'yemek_kayit?select=*&order=zaman.desc&limit=150'};
 async function oku(k){if(k==='uye'){const u=await sbFetch('rpc/yemek_uye_veri',{method:'POST',body:'{}'});if(!u||!u.haftalar)throw new Error('Menü okunamadı');Y.v.uye=u;Y.v.hafta=u.haftalar;Y.v.plan=u.plan;return;}
@@ -73,9 +79,12 @@ async function oku(k){if(k==='uye'){const u=await sbFetch('rpc/yemek_uye_veri',{
 const hepsi=()=>[...Object.keys(TAB),...(Y.sahip?Object.keys(TAB_SAHIP):['uye'])];
 const okuL=L=>Promise.all(L.map(oku));
 async function yukle(zorla){if(Y.yukleniyor)return Y.yukleniyor;if(Y.yuklendi&&!zorla)return;
-  Y.yukleniyor=(async()=>{try{await sglSahipOku();}catch(e){}Y.sahip=!!sglSahibiMi();await okuL(hepsi());if(Y.sahip&&!Y.v.besin.length)await besinKur();Y.yuklendi=true;haftaSec();})().finally(()=>{Y.yukleniyor=null;});return Y.yukleniyor;}
-async function besinKur(){const L=await (await fetch('yemek_besin.json?v=1')).json();
-  await sbFetch('yemek_besin?on_conflict=kullanici_id,ad',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body:JSON.stringify(L)});await oku('besin');}
+  Y.yukleniyor=(async()=>{try{await sglSahipOku();}catch(e){}Y.sahip=!!sglSahibiMi();await okuL(hepsi());if(Y.sahip&&(!Y.v.besin.length||(Number(ayar().besinSurum)||0)<BESIN_S)){try{await besinKur();}catch(e){console.warn('malzeme listesi',e);if(!Y.v.besin.length)throw e;}}Y.yuklendi=true;haftaSec();})().finally(()=>{Y.yukleniyor=null;});return Y.yukleniyor;}
+// Malzeme listesinin sürümü artınca yalnız eksik olanlar eklenir; fiyatlara ve elle değişen paketlere dokunulmaz
+const BESIN_S=2;
+async function besinKur(){const L=await (await fetch('yemek_besin.json?v='+BESIN_S)).json(),V=new Set(Y.v.besin.map(b=>kucuk(b.ad))),E=L.filter(b=>!V.has(kucuk(b.ad)));
+  for(let i=0;i<E.length;i+=200)await sbFetch('yemek_besin?on_conflict=kullanici_id,ad',{method:'POST',prefer:'resolution=ignore-duplicates,return=minimal',body:JSON.stringify(E.slice(i,i+200))});
+  if(E.length)await oku('besin');await ayarYaz({besinSurum:BESIN_S});}
 function haftaSec(){const g=bugun(),H=Y.v.hafta||[];const s=H.find(h=>h.bas<=g&&gEkle(h.bas,6)>=g)||H.filter(h=>h.bas>g).sort((a,b)=>a.bas<b.bas?-1:1)[0]||H[0]||null;
   if(!Y.bas||!H.some(h=>h.bas===Y.bas))Y.bas=s?s.bas:null;if(Y.bas&&(!Y.gun||Y.gun<Y.bas||Y.gun>gEkle(Y.bas,6)))Y.gun=g>=Y.bas&&g<=gEkle(Y.bas,6)?g:Y.bas;}
 const bIdx=()=>{if(Y._b!==Y.v.besin){Y._b=Y.v.besin;Y._bm=new Map((Y.v.besin||[]).map(b=>[Number(b.id),b]));}return Y._bm;};
@@ -243,7 +252,7 @@ Y.git=k=>{Y.alt=k;Y.ara='';Y.alisId=null;Y.alisYer='';ciz();try{document.querySe
 // Başka cihazdan değişiklik gelince yalnız değişen tabloları tazeler
 const BEK=new Set();let bekZ=null;
 Y.disDegisim=L=>{L.forEach(t=>BEK.add(t));clearTimeout(bekZ);bekZ=setTimeout(async()=>{if(!Y.yuklendi){BEK.clear();return;}if(pencereAcik()||yaziyor()){Y.disDegisim([]);return;}
-  const k=new Set([...BEK].map(t=>t.replace('yemek_','')));BEK.clear();const o=[...k].filter(x=>TAB[x]);if(k.has('plan')||k.has('tarif'))o.push('besin','tarif',...(Y.sahip?['plan','hafta']:['uye']));
+  const k=new Set([...BEK].map(t=>t.replace('yemek_','')));BEK.clear();const o=[...k].filter(x=>TAB[x]);if(k.has('plan')||k.has('tarif'))o.push('tarif',...(Y.sahip?['plan','hafta']:['uye']));
   try{await okuL(o);haftaSec();if(aktif())ciz();}catch(e){console.warn('yemek eşitleme',e);}},600);};
 const acikIstek=()=>(Y.v.istek||[]).find(q=>q.durum==='gonderildi'||q.durum==='isleniyor');
 function bekleyenHtml(){const q=acikIstek();if(!q)return '';const dk=Math.max(0,Math.round((Date.now()-new Date(q.gonderildi||q.zaman).getTime())/60000));
@@ -364,8 +373,10 @@ Y.urunAc=o=>{const d=o.id?depoBul(o.id):null,b=o.besin?besin(o.besin):null,n=b?o
     ${d?'':`<div class="sg-f"><label>Evde</label><div class="sg-chips" id="ym-u-du">${[['var','Var'],['azaldi','Az'],['yok','Yok']].map(([k,a])=>`<button type="button" class="ym-b ${v.durum===k?'on':''}" data-v="${k}" onclick="YMK.tekSec(this)">${a}</button>`).join('')}</div></div>`}${alan('Marka','ym-u-ma',v.marka,'text','İsteğe bağlı')}`,
     d?`<button class="btn btn-secondary" onclick="YMK.urunSil(${d.id})">Sil</button><button class="btn btn-primary" onclick="YMK.urunKaydet()">Kaydet</button>`:o.sepet?`<button class="btn btn-secondary" onclick="closeModal('ym-m-ur')">Vazgeç</button><button class="btn btn-primary" onclick="YMK.urunKaydet()">Kaydet, listeye ekle</button>`:`<button class="btn btn-secondary" onclick="YMK.urunKaydet(true)">Kaydet, yenisini ekle</button><button class="btn btn-primary" onclick="YMK.urunKaydet()">Kaydet</button>`);Y.turDoldur(v.tur);if(!d&&!b)Y.urunOner();};
 Y.turDoldur=sec0=>{const e=document.getElementById('ym-u-tu'),b=secili('ym-u-bo'),v=sec0===undefined?e.value:sec0,T=TURLER[b]||[];e.innerHTML='<option value="">Tür seç</option>'+[...new Set([...T,...(sec0&&!T.includes(sec0)?[sec0]:[])])].map(t=>`<option ${t===v?'selected':''}>${esc(t)}</option>`).join('');};
-Y.urunOner=()=>{const q=kucuk(deg('ym-u-ad')),e=document.getElementById('ym-u-on');if(!Y.ue.id)Y.ue.besin=null;const L=q.length<2||Y.ue.id?[]:(Y.v.besin||[]).filter(b=>kucuk(b.ad).includes(q)).sort((a,b)=>kucuk(b.ad).startsWith(q)-kucuk(a.ad).startsWith(q)).slice(0,5);e.innerHTML=L.map(b=>`<button type="button" onclick="YMK.urunSec(${b.id})">${esc(b.ad)}</button>`).join('');};
-Y.urunSec=id=>{const b=besin(id),n=oneri(b);document.getElementById('ym-u-ad').value=b.ad.replace(/ \(USDA.*/,'');Y.ue.besin=id;document.getElementById('ym-u-on').innerHTML='';const s=(k,v)=>{const x=[...document.querySelectorAll('#'+k+' button')].find(q=>q.dataset.v===v);if(x)Y.tekSec(x);};s('ym-u-bo',n.bolum);if(n.yer)s('ym-u-yr',n.yer);Y.turDoldur(n.tur);};
+// Yazılan bütün kelimeler adda geçmeli; baştan uyanlar ve kısa adlar önce
+Y.urunOner=()=>{const q=kucuk(deg('ym-u-ad')),e=document.getElementById('ym-u-on');if(!Y.ue.id)Y.ue.besin=null;if(q.length<2||Y.ue.id){e.innerHTML='';return;}const W=q.split(/\s+/),p=a=>{const k=kucuk(a);return k.startsWith(q)?0:k.split(/[\s(]+/).some(x=>x.startsWith(W[0]))?1:2;};
+  const L=[...(Y.v.besin||[]).map(b=>[b.ad,b.id]),...EVU.map((x,i)=>[x.ad,-1-i])].filter(x=>{const k=kucuk(x[0]);return W.every(w=>k.includes(w));}).sort((a,b)=>p(a[0])-p(b[0])||a[0].length-b[0].length).slice(0,14);e.innerHTML=L.map(x=>`<button type="button" class="ym-b" onclick="YMK.urunSec(${x[1]})">${esc(x[0])}</button>`).join('');};
+Y.urunSec=id=>{const x=id<0?EVU[-1-id]:besin(id),n=id<0?x:oneri(x);document.getElementById('ym-u-ad').value=x.ad.replace(/ \(USDA.*/,'');Y.ue.besin=id<0?null:id;document.getElementById('ym-u-on').innerHTML='';const s=(k,v)=>{const b=[...document.querySelectorAll('#'+k+' button')].find(q=>q.dataset.v===v);if(b)Y.tekSec(b);};s('ym-u-bo',n.bolum);if(n.yer)s('ym-u-yr',n.yer);Y.turDoldur(n.tur);};
 Y.urunKaydet=yeni=>tekIs(async()=>{let ad=deg('ym-u-ad').trim();if(ad)ad=ad[0].toLocaleUpperCase('tr')+ad.slice(1);const bolum=secili('ym-u-bo'),tur=deg('ym-u-tu'),yer=secili('ym-u-yr'),e=Y.ue;if(!ad){toast('Ürün adını yaz','amber');return;}if(!tur){toast('Türünü seç','amber');return;}if(!yer){toast('Nereden alındığını seç','amber');return;}
   const v=(Y.v.depo||[]).find(x=>x.id!==e.id&&x.bolum===bolum&&kucuk(x.ad)===kucuk(ad));if(v){toast(ad+' bu bölümde zaten kayıtlı','amber');return;}const p={ad,bolum,tur,yer,marka:deg('ym-u-ma').trim()||null},d=e.id?depoBul(e.id):null;let id=e.id;
   if(d){if(kucuk(d.ad)!==kucuk(ad))p.besin_id=null;}else{p.besin_id=e.besin;p.durum=secili('ym-u-du')||'var';}
@@ -540,5 +551,5 @@ Y.al=async sessiz=>{const once=acikIstek();try{await oku('istek');const q=once&&
 // İstek sürerken ve sayfa görünürken 20 sn'de bir bakar; yazı yazılırken veya pencere açıkken ekranı yenilemez
 function yoklaPlanla(){clearTimeout(Y.pz);if(!acikIstek())return;Y.pz=setTimeout(()=>{if(document.visibilityState==='visible'&&aktif()&&!yaziyor()&&!pencereAcik())Y.al(true);else yoklaPlanla();},20000);}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Y.yuklendi&&acikIstek()&&!yaziyor()&&!pencereAcik())Y.al(true);});
-Y._t={oneri,TURLER,alisMetin,makro,hedefHesap,ihtiyac,gunTop,planMakro,kisiKcal,kisilerHedef,kisiTutar};
+Y._t={oneri,EVU,TURLER,alisMetin,makro,hedefHesap,ihtiyac,gunTop,planMakro,kisiKcal,kisilerHedef,kisiTutar};
 })();
