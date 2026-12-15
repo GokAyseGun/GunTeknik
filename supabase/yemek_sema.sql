@@ -82,6 +82,9 @@ create table public.yemek_plan (
   porsiyon numeric not null default 1 check (porsiyon >= 0),   -- sahibinin yiyeceği porsiyon
   pisir numeric not null default 0 check (pisir >= 0),         -- bu öğünde pişecek toplam porsiyon (0 = önceden pişen yenir)
   durum text not null default 'planli' check (durum in ('planli','yendi','atlandi','disarida')),
+  kisi_pors jsonb,                                             -- diğer kişilerin porsiyonları {"kisi_id": 0.75, "misafir": 2}; null = yemek_sofra doldurur
+  tencere int,                                                 -- aynı numara = aynı tencereden yenir (pisir'i yemek_sofra hesaplar)
+  pisti boolean not null default false,                        -- pişti, malzemesi dolaptan düşüldü
   elle jsonb,                                                  -- dışarıda: {"ad","kcal","protein","karb","yag","lif"}
   notu text,
   created_at timestamptz not null default now(),
@@ -160,21 +163,58 @@ returns table(besin_id bigint, ad text, reyon text, net_g numeric, brut_g numeri
   fiyat numeric, fiyat_kaynak text, kullanilan_tl numeric, kasa_tl numeric)
 language sql stable set search_path = public as $$
   with i as (
-    select (x->>'b')::bigint b, sum((x->>'g')::numeric / t.porsiyon * p.pisir) g
+    select (x->>'b')::bigint b, sum((x->>'g')::numeric / t.porsiyon * p.pisir) g, coalesce(sum((x->>'g')::numeric / t.porsiyon * p.pisir) filter (where not p.pisti),0) k
     from yemek_plan p join yemek_tarif t on t.id = p.tarif_id cross join lateral jsonb_array_elements(t.malzemeler) x
-    where p.kullanici_id = p_uid and p.hafta = p_bas and p.pisir > 0 and p.durum not in ('disarida','atlandi') group by 1),
+    where p.kullanici_id = p_uid and p.hafta = p_bas and p.pisir > 0 group by 1),
   a as (
-    select b.*, i.g net_ihtiyac, i.g/b.net brut, coalesce(d.gram,0) dolap, greatest(i.g/b.net - coalesce(d.gram,0), 0) al
+    select b.*, i.g net_ihtiyac, i.g/b.net brut, coalesce(d.gram,0) dolap, greatest(i.k/b.net - coalesce(d.gram,0), 0) al
     from i join yemek_besin b on b.id = i.b left join yemek_dolap d on d.besin_id = b.id and d.kullanici_id = p_uid)
   select a.id, a.ad, a.reyon, round(net_ihtiyac), round(brut), round(dolap), round(al), a.paket_g,
-    case when a.paket_g > 0 then ceil(al/a.paket_g - 0.02)::int end, a.fiyat, a.fiyat_kaynak,
+    case when a.paket_g > 0 then greatest(0, ceil(al/a.paket_g - 0.02))::int end, a.fiyat, a.fiyat_kaynak,
     round(case when a.paket_g > 0 then brut/a.paket_g*a.fiyat end, 2),
-    round(case when a.paket_g > 0 then ceil(al/a.paket_g - 0.02)*a.fiyat end, 2)
+    round(case when a.paket_g > 0 then greatest(0, ceil(al/a.paket_g - 0.02))*a.fiyat end, 2)
   from a order by a.reyon, a.ad
 $$;
 
-revoke all on function public.yemek_makro(jsonb,numeric), public.yemek_kontrol(uuid,date), public.yemek_alisveris(uuid,date) from public, anon;
-grant execute on function public.yemek_makro(jsonb,numeric), public.yemek_kontrol(uuid,date), public.yemek_alisveris(uuid,date) to authenticated, service_role;
+-- Sofra: kisi_pors boşsa yemek_hafta.hedef.kisiler'deki orana göre doldurur, sonra her tencerenin toplamını ilk yenen öğüne (pisir) yazar
+create function public.yemek_sofra(p_uid uuid, p_bas date) returns int
+language plpgsql volatile set search_path = public as $$
+declare n int;
+begin
+  update yemek_plan p set kisi_pors = coalesce((
+      select jsonb_object_agg(k->>'id', greatest(0.25, least(3, round(p.porsiyon * (k->>'oran')::numeric * 4) / 4)))
+      from yemek_hafta h cross join lateral jsonb_array_elements(coalesce(h.hedef->'kisiler','[]'::jsonb)) k
+      where h.kullanici_id = p_uid and h.bas = p_bas and k->'ogunler' ? p.ogun), '{}'::jsonb)
+  where p.kullanici_id = p_uid and p.hafta = p_bas and p.kisi_pors is null;
+
+  with r as (
+    select p.id, p.tarif_id, coalesce(p.tencere, -p.id) pot, p.pisti, p.tarih, array_position(array['kahvalti','ogle','ara','aksam'], p.ogun) sira,
+      case when p.durum in ('planli','yendi') then p.porsiyon else 0 end
+        + coalesce((select sum(v::numeric) from jsonb_each_text(p.kisi_pors) e(k,v)), 0) pay
+    from yemek_plan p where p.kullanici_id = p_uid and p.hafta = p_bas and p.tarif_id is not null),
+  g as (
+    select tarif_id, pot, sum(pay) toplam, (array_agg(id order by tarih, sira) filter (where pay > 0))[1] ilk
+    from r group by tarif_id, pot having not bool_or(pisti)),
+  y as (select r.id, case when r.id = g.ilk then g.toplam else 0 end yeni from r join g using (tarif_id, pot))
+  update yemek_plan p set pisir = y.yeni from y where p.id = y.id and p.pisir is distinct from y.yeni;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Evdeki diğer kişilerin gün gün evde yediği ve hedefi
+create function public.yemek_kisi_kontrol(p_uid uuid, p_bas date)
+returns table(tarih date, kisi_id text, ad text, kcal numeric, protein numeric, hedef_kcal numeric, uygun boolean)
+language sql stable set search_path = public as $$
+  with k as (select x->>'id' id, x->>'ad' ad, (x->>'ev_kcal')::numeric ev from yemek_hafta h cross join lateral jsonb_array_elements(coalesce(h.hedef->'kisiler','[]'::jsonb)) x
+             where h.kullanici_id = p_uid and h.bas = p_bas)
+  select p.tarih, k.id, k.ad, round(sum(m.kcal * coalesce((p.kisi_pors->>k.id)::numeric,0))), round(sum(m.protein * coalesce((p.kisi_pors->>k.id)::numeric,0))), k.ev,
+    abs(sum(m.kcal * coalesce((p.kisi_pors->>k.id)::numeric,0)) - k.ev) <= k.ev * 0.15
+  from yemek_plan p join yemek_tarif t on t.id = p.tarif_id cross join lateral yemek_makro(t.malzemeler, t.porsiyon) m cross join k
+  where p.kullanici_id = p_uid and p.hafta = p_bas group by p.tarih, k.id, k.ad, k.ev order by p.tarih, k.ad
+$$;
+
+revoke all on function public.yemek_makro(jsonb,numeric), public.yemek_kontrol(uuid,date), public.yemek_alisveris(uuid,date), public.yemek_sofra(uuid,date), public.yemek_kisi_kontrol(uuid,date) from public, anon;
+grant execute on function public.yemek_makro(jsonb,numeric), public.yemek_kontrol(uuid,date), public.yemek_alisveris(uuid,date), public.yemek_sofra(uuid,date), public.yemek_kisi_kontrol(uuid,date) to authenticated, service_role;
 
 -- İstek bitince yalnız sahibine bildirim (kilit ekranında kişisel ayrıntı yok)
 create function public.yemek_istek_bildir() returns trigger language plpgsql security definer set search_path = public as $$
