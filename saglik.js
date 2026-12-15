@@ -375,12 +375,12 @@ function stilEkle(){if(document.getElementById('sg-stil'))return;const st=docume
 `;document.head.appendChild(st);}
 
 // ───────────────────────────────────────── çizim
-const SEKMELER=[['ozet','Özet'],['aktivite','Aktivite'],['vucut','Vücut ve uyku'],['kalp','Kalp ve tansiyon'],['ruh','Ruh hali'],['ilac','İlaçlar'],['tahlil','Tahliller ve doktor'],['claude','Claude']];
+const SEKMELER=[['ozet','Özet'],['yemek','Yemek'],['aktivite','Aktivite'],['vucut','Vücut ve uyku'],['kalp','Kalp ve tansiyon'],['ruh','Ruh hali'],['ilac','İlaçlar'],['tahlil','Tahliller ve doktor'],['claude','Claude']];
 function kapsayici(){return document.getElementById('page-saglik');}
 async function ciz(){
   const el=kapsayici();if(!el)return;stilEkle();
   if(!S.yuklendi){el.innerHTML='<div class="sg-bos" style="padding:60px 0">Sağlık verileri yükleniyor…</div>';try{await yukle();}catch(e){el.innerHTML='<div class="sg-bos">Yüklenemedi: '+esc(e.message||e)+'</div>';return;}}
-  S.gr={};const ic={ozet:ozetHtml,aktivite:aktiviteHtml,vucut:vucutHtml,kalp:kalpHtml,ruh:ruhHtml,ilac:ilacHtml,tahlil:tahlilHtml,claude:claudeHtml}[S.sekme]||ozetHtml;
+  S.gr={};const ic={ozet:ozetHtml,aktivite:aktiviteHtml,vucut:vucutHtml,kalp:kalpHtml,ruh:ruhHtml,ilac:ilacHtml,tahlil:tahlilHtml,claude:claudeHtml,yemek:yemekHtml}[S.sekme]||ozetHtml;
   let govde='';try{govde=ic();}catch(e){console.error('sağlık çizim',e);govde='<div class="sg-bos">Bu bölüm çizilemedi: '+esc(e.message)+'</div>';}
   const kaydir=el.querySelector('.sg-sekmeler')?.scrollLeft||0;
   el.innerHTML=`<div class="sg-ust"><div class="sg-sekmeler">${SEKMELER.map(([k,a])=>`<button class="${S.sekme===k?'on':''}" onclick="SGL.git('${k}')">${a}</button>`).join('')}</div><button class="sg-arti" onclick="SGL.hizliMenu()" aria-label="Hızlı kayıt">＋</button></div><div class="sg-ic">${govde}</div>`;
@@ -389,6 +389,10 @@ async function ciz(){
   const sk=el.querySelector('.sg-sekmeler');if(sk){sk.scrollLeft=kaydir;const on=sk.querySelector('.on');if(on&&(on.offsetLeft<sk.scrollLeft||on.offsetLeft+on.offsetWidth>sk.scrollLeft+sk.clientWidth))sk.scrollLeft=on.offsetLeft-20;}
 }
 S.ciz=ciz;
+// Yemek sekmesi ayrı dosyada (yemek.js); ilk açılışta yüklenir
+let _ymYuk=null;
+function yemekHtml(){if(window.YMK)return YMK.html();if(!_ymYuk)_ymYuk=perfScriptYukle('yemek.js?v=1').then(()=>{if(S.sekme==='yemek')ciz();}).catch(e=>{_ymYuk=null;console.warn('yemek.js',e);const el=document.getElementById('ym-yuk');if(el)el.innerHTML='Yemek bölümü yüklenemedi. <button class="sg-btn" onclick="SGL.ciz()">Tekrar dene</button>';});
+  return '<div class="sg-bos" id="ym-yuk" style="padding:50px 0">Yemek bölümü açılıyor…</div>';}
 S.git=(k,ek)=>{S.sekme=k;if(ek)Object.assign(S,ek);ciz();try{document.querySelector('.content')?.scrollTo(0,0);}catch(e){}};
 
 // ───────────────────────────────────────── 2. tur grafikler: kıyas, takvim, şerit, puan, kalori dengesi
@@ -1258,4 +1262,5 @@ S.baslat=async()=>{stilEkle();try{await yukle();hatirlatPlanla(true);}catch(e){c
   setInterval(()=>{if(document.visibilityState==='visible')sabahKontrol();},5*60*1000);
   if(document.getElementById('page-saglik')?.classList.contains('active'))ciz();};
 S.yenile=async()=>{await yukle(true);ciz();};
+S.yrd={esc,n1,sayi,bugun,gEkle,gFark,gTs,zGun,trT,trK,trGun,saat,top,toast,pencere,kapat,deg,md,panoya,ayar};
 })();
