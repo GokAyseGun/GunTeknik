@@ -22,6 +22,7 @@ create table public.yemek_besin (
   fiyat numeric check (fiyat is null or fiyat >= 0),           -- paket fiyatı (TL)
   fiyat_kaynak text check (fiyat_kaynak in ('gercek','tahmin')),
   fiyat_tarih date,
+  fiyat_market text,                                           -- fiyatın görüldüğü market
   kaynak text not null default 'usda',                         -- usda | etiket | claude
   kaynak_ad text,
   created_at timestamptz not null default now(),
@@ -42,6 +43,7 @@ create table public.yemek_tarif (
   saklama_gun int not null default 1,
   begeni int not null default 0 check (begeni between -1 and 1),
   kaynak text not null default 'claude',
+  kaynaklar jsonb not null default '[]'::jsonb,               -- yararlanılan tarif sayfaları [{"ad","url"}]
   created_at timestamptz not null default now()
 );
 create index yemek_tarif_k on public.yemek_tarif(kullanici_id);

@@ -391,7 +391,7 @@ async function ciz(){
 S.ciz=ciz;
 // Yemek sekmesi ayrı dosyada (yemek.js); ilk açılışta yüklenir
 let _ymYuk=null;
-function yemekHtml(){if(window.YMK)return YMK.html();if(!_ymYuk)_ymYuk=perfScriptYukle('yemek.js?v=2').then(()=>{if(S.sekme==='yemek')ciz();}).catch(e=>{_ymYuk=null;console.warn('yemek.js',e);const el=document.getElementById('ym-yuk');if(el)el.innerHTML='Yemek bölümü yüklenemedi. <button class="sg-btn" onclick="SGL.ciz()">Tekrar dene</button>';});
+function yemekHtml(){if(window.YMK)return YMK.html();if(!_ymYuk)_ymYuk=perfScriptYukle('yemek.js?v=3').then(()=>{if(S.sekme==='yemek')ciz();}).catch(e=>{_ymYuk=null;console.warn('yemek.js',e);const el=document.getElementById('ym-yuk');if(el)el.innerHTML='Yemek bölümü yüklenemedi. <button class="sg-btn" onclick="SGL.ciz()">Tekrar dene</button>';});
   return '<div class="sg-bos" id="ym-yuk" style="padding:50px 0">Yemek bölümü açılıyor…</div>';}
 S.git=(k,ek)=>{S.sekme=k;if(ek)Object.assign(S,ek);ciz();try{document.querySelector('.content')?.scrollTo(0,0);}catch(e){}};
 
