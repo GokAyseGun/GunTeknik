@@ -25,8 +25,8 @@ const top=a=>a.reduce((s,x)=>s+(Number(x)||0),0);
 const toast=(m,t)=>{try{showToast(m,t||'blue');}catch(e){console.log(m);}};
 const dtYerel=d=>{d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());};
 const RENK={mg:'var(--mg)',cy:'var(--cy)',yesil:'var(--green)',kirmizi:'var(--red)',amber:'var(--amber)',mor:'var(--purple)',gri:'var(--text3)'};
-const TUR_AD={yuruyus:'🚶 Yürüyüş',kosu:'🏃 Koşu',bisiklet:'🚴 Bisiklet',trekking:'🥾 Trekking',ev:'🏋️ Ev antrenmanı',diger:'✨ Diğer'};
-const TUR_RENK={yuruyus:'#00E5FF',kosu:'#E8197A',bisiklet:'#FFAB00',trekking:'#00E676',ev:'#7C4DFF',diger:'#909090'};
+const TUR_AD={yuruyus:'🚶 Yürüyüş',kosu:'🏃 Koşu',bisiklet:'🚴 Bisiklet',trekking:'🥾 Trekking',ev:'🏋️ Ev antrenmanı',pilates:'🧘 Pilates',diger:'✨ Diğer'};
+const TUR_RENK={yuruyus:'#00E5FF',kosu:'#E8197A',bisiklet:'#FFAB00',trekking:'#00E676',ev:'#7C4DFF',pilates:'#B388FF',diger:'#909090'};
 const DIS_TURLER=['yuruyus','kosu','bisiklet','trekking'];
 
 // ───────────────────────────────────────── ayarlar
@@ -122,9 +122,11 @@ const krizIlac=()=>(S.v.ilac||[]).find(i=>i.tur==='gerektiginde'&&i.aktif)||null
 const krizG=g=>{const k=krizIlac();return k?(S.v.alim||[]).filter(a=>a.ilac_id===k.id&&a.tarih===g&&a.dilim==='kriz'&&a.alindi):[];};
 function ilacUyum(gunL){let p=0,a=0;gunL.forEach(g=>ilacPlan(g).forEach(x=>{p++;const r=alimBul(x.ilac.id,g,x.dilim);if(r&&r.alindi)a++;}));return p?a/p:null;}
 function isaretIlac(){const id=ayar().isaretIlac;const p=id&&(S.v.ilac||[]).find(i=>i.id===id);return p&&p.baslangic?p:null;}
+/** İşaret ilacının başlangıcı + aynı ilacın sonraki doz geçişleri (ör. doz artışı) grafik çizgisi olarak */
+function ilacCizgileri(){const pi=isaretIlac();if(!pi)return [];const ad=pi.ad.split(' ')[0];const L=[{t:gTs(pi.baslangic),ad:ad+' başladı'}];(S.v.ilac||[]).filter(i=>i.id!==pi.id&&i.baslangic&&i.baslangic>pi.baslangic&&i.ad.split(' ')[0]===ad).sort((a,b)=>a.baslangic<b.baslangic?-1:1).forEach(i=>L.push({t:gTs(i.baslangic),ad:i.ad.replace(ad,'').trim()||i.ad,renk:'var(--mg)'}));return L;}
 function sigaraGun(){const s=ayar().sigara;return s.birakis?gFark(s.birakis,bugun()):null;}
 function haftaBas(g){const d=new Date(gTs(g));const w=(d.getDay()+6)%7;return gEkle(g,-w);}
-function evHaftalar(n){const L=[];let h=haftaBas(bugun());for(let i=0;i<n;i++){const son=gEkle(h,6);const gunS=new Set(aktiviteler().filter(a=>a.tur==='ev'&&zGun(a.baslangic)>=h&&zGun(a.baslangic)<=son).map(a=>zGun(a.baslangic)));L.unshift({bas:h,gun:gunS.size});h=gEkle(h,-7);}return L;}
+function evHaftalar(n){const L=[];let h=haftaBas(bugun());for(let i=0;i<n;i++){const son=gEkle(h,6);const gunS=new Set(aktiviteler().filter(a=>(a.tur==='ev'||a.tur==='pilates')&&zGun(a.baslangic)>=h&&zGun(a.baslangic)<=son).map(a=>zGun(a.baslangic)));L.unshift({bas:h,gun:gunS.size});h=gEkle(h,-7);}return L;}
 function evSeri(){const H=evHaftalar(52);const hedef=ayar().hedef.spor;let s=0;for(let i=H.length-1;i>=0;i--){if(i===H.length-1&&H[i].gun<hedef)continue;if(H[i].gun>=hedef)s++;else break;}return s;}
 function formSeri(){let s=0;let g=sabahG(bugun())?bugun():gEkle(bugun(),-1);while(sabahG(g)){s++;g=gEkle(g,-1);}return s;}
 function ilacSeri(){let s=0;let g=gEkle(bugun(),-1);for(let i=0;i<400;i++){const P=ilacPlan(g);if(!P.length)break;if(P.every(x=>{const r=alimBul(x.ilac.id,g,x.dilim);return r&&r.alindi;})){s++;g=gEkle(g,-1);}else break;}
@@ -455,7 +457,7 @@ S.seritGun=g=>{S.sgun=g;ciz();};
 function haftaPuan(h){const H=ayar().hedef;const son=gEkle(h,6)>bugun()?bugun():gEkle(h,6);const G=[];for(let g=h;g<=son;g=gEkle(g,1))G.push(g);const kap=x=>Math.max(0,Math.min(1,x));
   const P={};const uy=ort(G.map(uykuSaatG));if(uy!=null)P.uyku=kap(uy/H.uyku);
   const ad=ort(G.map(adimG));if(ad!=null)P.adim=kap(ad/H.adim);
-  const spor=new Set(aktiviteler().filter(a=>zGun(a.baslangic)>=h&&zGun(a.baslangic)<=son&&(a.tur==='ev'||(a.sure_sn||0)>=1200)).map(a=>zGun(a.baslangic))).size;P.spor=kap(spor/(H.spor*G.length/7));
+  const spor=new Set(aktiviteler().filter(a=>zGun(a.baslangic)>=h&&zGun(a.baslangic)<=son&&(a.tur==='ev'||a.tur==='pilates'||(a.sure_sn||0)>=1200)).map(a=>zGun(a.baslangic))).size;P.spor=kap(spor/(H.spor*G.length/7));
   const il=ilacUyum(G);if(il!=null)P.ilac=il;
   const at=top(G.map(g=>atakG(g).length));const kayit=G.some(g=>sabahG(g)||ckG(g)||atakG(g).length);if(kayit)P.atak=1/(1+at/G.length);
   const su=G.map(suG);if(su.some(v=>v>0))P.su=kap(ort(su)/H.su);
@@ -630,7 +632,7 @@ function kalpHtml(){let h=aralikSec();const bas=ARALIK_BAS(),bit=ARALIK_BIT();co
   const NM=olcumler('nabiz').filter(o=>new Date(o.zaman).getTime()>=bas&&o.baglam!=='dinlenme');const nm=NM.map(o=>[new Date(o.zaman).getTime(),Number(o.deger),nabizRenk(o.baglam)]);
   const pi=isaretIlac();const NDT=tumG.map(g=>[g,dinlenikG(g)]);
   const ndOz=NDT.length>=10?(()=>{const a=ort(NDT.slice(0,7).map(x=>x[1])),b=ort(NDT.slice(-7).map(x=>x[1]));return `İlk 7 kayıt ort. <b>${n1(a,0)}</b> → son 7 gün ort. <b>${n1(b,0)}</b> bpm <b style="color:${b<a?'var(--green)':b>a?'var(--amber)':'var(--text3)'}">(${b<=a?'':'+'}${n1(b-a,1)})</b>. Kilo verdikçe ve kondisyon arttıkça dinlenik nabız düşer; kalp sağlığının en iyi göstergelerinden biri.`;})():'Dinlenik nabzı "＋ Nabız" ile "Dinlenme" seçerek gir; eğilim için en az 10 gün gerekir.';
-  h+=`<div class="sg-bolum"><h4>❤️ Nabız <button class="sg-btn" onclick="SGL.nabizAc()">＋ Nabız</button></h4>${grafikCizgi({seriler:[{ad:'Dinlenik',renk:'var(--red)',n:nd,trend:7},{ad:'Diğer anlar',renk:'var(--mg)',n:nm,cizgi:false},{ad:'Tansiyonda',renk:'var(--text3)',n:nt,cizgi:false,gizli:!nt.length}],bant:[60,100],yakin:true,dikey:pi?[{t:gTs(pi.baslangic),ad:pi.ad.split(' ')[0]+' başladı'}]:[],bas,bit,birim:'bpm',lejantEk:NABIZ_AN.slice(1).map(x=>[x[2],'● '+x[1]]),bos:'Nabzı "＋ Nabız" ile gir.',altYazi:ndOz})}
+  h+=`<div class="sg-bolum"><h4>❤️ Nabız <button class="sg-btn" onclick="SGL.nabizAc()">＋ Nabız</button></h4>${grafikCizgi({seriler:[{ad:'Dinlenik',renk:'var(--red)',n:nd,trend:7},{ad:'Diğer anlar',renk:'var(--mg)',n:nm,cizgi:false},{ad:'Tansiyonda',renk:'var(--text3)',n:nt,cizgi:false,gizli:!nt.length}],bant:[60,100],yakin:true,dikey:ilacCizgileri(),bas,bit,birim:'bpm',lejantEk:NABIZ_AN.slice(1).map(x=>[x[2],'● '+x[1]]),bos:'Nabzı "＋ Nabız" ile gir.',altYazi:ndOz})}
     <div class="sg-ozetler" style="margin-top:8px">${NABIZ_AN.map(([k,ad,rk])=>{const L=olcumler('nabiz').filter(o=>o.baglam===k&&new Date(o.zaman).getTime()>=bas);return `<div class="sg-oz"><span>${ad}</span><b style="color:${rk}">${L.length?n1(ort(L.map(o=>+o.deger)),0):'—'}</b><small> ${L.length?L.length+' ölçüm':''}</small></div>`;}).join('')}</div>
     <div class="sg-liste" style="margin-top:8px">${olcumler('nabiz').slice(-8).reverse().map(o=>`<div class="sg-sat"><div class="ana"><b style="color:${nabizRenk(o.baglam)}">${nabizAd(o.baglam)}</b><small>${trT(zGun(o.zaman))} ${saat(o.zaman)}${o.notu?' · '+esc(o.notu):''}${o.kaynak==='widget'?' · widget':''}</small></div><div class="sag">${n1(o.deger,0)} bpm</div><button class="sg-x" onclick="SGL.silOlcum(${o.id})">🗑</button></div>`).join('')}</div></div>`;
   const son=olcumler('tansiyon').slice(-20).reverse();
@@ -638,7 +640,7 @@ function kalpHtml(){let h=aralikSec();const bas=ARALIK_BAS(),bit=ARALIK_BIT();co
   return h;}
 
 // ── Ruh hali ve ataklar
-function ruhHtml(){let h=aralikSec();const bas=ARALIK_BAS(),bit=ARALIK_BIT();const pi=isaretIlac(),pb=pi&&pi.baslangic;const dik=pb?[{t:gTs(pb),ad:pi.ad.split(' ')[0]+' başladı'}]:[];
+function ruhHtml(){let h=aralikSec();const bas=ARALIK_BAS(),bit=ARALIK_BIT();const pi=isaretIlac(),pb=pi&&pi.baslangic;const dik=ilacCizgileri();
   const ck=(S.v.ck||[]).filter(c=>c.ruh>0&&gTs(c.tarih)>=bas);
   // günün şeridi
   const SG=gunler(21);if(!S.sgun)S.sgun=bugun();
@@ -697,8 +699,8 @@ function ilacHtml(){const g=bugun();let h=`<div style="display:flex;justify-cont
   const satir=x=>{const r=alimBul(x.ilac.id,g,x.dilim);return `<div class="sg-ilac"><button class="sg-tik ${r?(r.alindi?'ok':'no'):''}" onclick="SGL.ilacTik(${x.ilac.id},'${x.dilim}')">${r?(r.alindi?'✓':'✕'):''}</button><div class="ad">${esc(x.ilac.ad)}${x.ilac.doz?' <span class="sg-ek">'+esc(x.ilac.doz)+'</span>':''}<small>${r&&r.alindi?'alındı '+saat(r.zaman):''}${r&&r.secim?' · '+esc(r.secim):''}${x.ilac.notu?' · '+esc(x.ilac.notu):''}</small></div></div>`;};
   h+=`<div class="sg-bolum"><h4>💊 Bugün <small>${trT(g)}</small></h4>${['sabah','ogle','aksam'].filter(d=>grp(d).length).map(d=>`<div class="sg-fb">${d==='sabah'?'☀️ Sabah':d==='ogle'?'🕛 Öğle':'🌙 Akşam'}</div>${grp(d).map(satir).join('')}`).join('')||bosGrafik('Aktif ilaç yok.')}</div>`;
   const k=krizIlac();if(k){const bg=krizG(g);const kal=k.bitis?gFark(g,k.bitis):null;
-    h+=`<div class="sg-bolum"><h4>⚠️ ${esc(k.ad)} <small>sadece büyük krizde · günde en fazla ${k.max_gunluk||2}</small></h4><div style="display:flex;align-items:center;gap:12px"><div class="sg-buyuk" style="color:${bg.length>=(k.max_gunluk||2)?'var(--red)':'var(--text)'}">${bg.length}/${k.max_gunluk||2}<small>bugün</small></div><button class="sg-btn ${bg.length>=(k.max_gunluk||2)?'':'ana'}" onclick="SGL.krizEkle()">＋ Aldım</button>${bg.length?`<button class="sg-btn" onclick="SGL.krizGeri()">↶</button>`:''}</div>
-      <div class="sg-not">${kal!=null?(kal>=0?'Kullanım süresi: '+kal+' gün kaldı ('+trT(k.bitis)+')':'Doktorun verdiği süre '+trT(k.bitis)+'\'de doldu, yeniden sormadan kullanma.'):''}</div>
+    h+=`<div class="sg-bolum"><h4>⚠️ ${esc(k.ad)} <small>büyük krizde · günde en fazla ${k.max_gunluk||2} · en az 2 saat arayla</small></h4><div style="display:flex;align-items:center;gap:12px"><div class="sg-buyuk" style="color:${bg.length>=(k.max_gunluk||2)?'var(--red)':'var(--text)'}">${bg.length}/${k.max_gunluk||2}<small>bugün</small></div><button class="sg-btn ${bg.length>=(k.max_gunluk||2)?'':'ana'}" onclick="SGL.krizEkle()">＋ Aldım</button>${bg.length?`<button class="sg-btn" onclick="SGL.krizGeri()">↶</button>`:''}</div>
+      <div class="sg-not">${(()=>{const u=krizAraUyari();return u?'<b style="color:var(--red)">'+esc(u)+'</b><br>':'';})()}${kal!=null?(kal>=0?'Kullanım süresi: '+kal+' gün kaldı ('+trT(k.bitis)+')':'Doktorun verdiği süre '+trT(k.bitis)+'\'de doldu, yeniden sormadan kullanma.'):''}</div>
       <div class="sg-not">Son 7 gün: ${top(gunler(7).map(x=>krizG(x).length))} tablet · son 30 gün: ${top(gunler(30).map(x=>krizG(x).length))} tablet</div></div>`;}
   // takvim görünümü
   const G=gunler(28);const duz=(S.v.ilac||[]).filter(i=>i.aktif&&i.tur!=='gerektiginde');const sat=[];duz.forEach(i=>(i.zamanlar||[]).forEach(d=>sat.push([i,d])));
@@ -833,7 +835,7 @@ S.atakAc=(id)=>{const a=id?(S.v.atak||[]).find(x=>x.id===id):null;S.P.at={siddet
     <div class="sg-f"><label>O sırada</label><div class="sg-chips" id="at-dur">${DURUM.map(x=>`<button type="button" class="${S.C.at.dur.includes(x)?'on':''}" data-x="${esc(x)}" onclick="SGL.chipTek('at','dur',this)">${esc(x)}</button>`).join('')}</div></div>
     <div class="sg-f-ik"><div class="sg-f"><label>TA büyük</label><input id="sg-a-tb" type="number" inputmode="numeric" value="${a&&a.tansiyon_b||''}"></div><div class="sg-f"><label>TA küçük</label><input id="sg-a-tk" type="number" inputmode="numeric" value="${a&&a.tansiyon_k||''}"></div><div class="sg-f"><label>Nabız</label><input id="sg-a-n" type="number" inputmode="numeric" value="${a&&a.nabiz||''}"></div></div>
     <div class="sg-f"><label>Ne iyi geldi?</label>${chipsHtml('at','iyi',IYI,S.C.at.iyi)}</div>
-    ${k&&!a?`<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px"><input type="checkbox" id="sg-a-kriz" ${kriz>=(k.max_gunluk||2)?'disabled':''}> ${esc(k.ad)} aldım <span class="sg-ek">bugün ${kriz}/${k.max_gunluk||2}</span></label>`:''}
+    ${k&&!a?`<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:12px"><input type="checkbox" id="sg-a-kriz" ${kriz>=(k.max_gunluk||2)||krizAraUyari()?'disabled':''}> ${esc(k.ad)} aldım <span class="sg-ek">bugün ${kriz}/${k.max_gunluk||2}${krizSonDk()!=null&&krizSonDk()<KRIZ_ARA_DK?' · 2 saat dolmadı':''}</span></label>`:''}
     <div class="sg-f"><label>Not</label><textarea id="sg-a-not" rows="2">${esc(a&&a.notu||'')}</textarea></div><div class="sg-not">Hızlıysan sadece zamanı ve şiddeti gir, gerisini sonra düzenleyebilirsin. Aynı saatte bir aktivite varsa kendiliğinden eşleşir.</div>`,
     `${a?`<button class="btn btn-secondary" style="flex:1" onclick="SGL.atakSil(${a.id})">Sil</button>`:''}<button class="btn btn-primary" style="flex:2" onclick="SGL.atakKaydet(${a?a.id:'null'})">Kaydet</button>`);};
 S.atakKaydet=async id=>{const z=new Date(deg('sg-a-z')||Date.now());const C=S.C.at||{};const krizAl=!!document.getElementById('sg-a-kriz')?.checked;
@@ -857,8 +859,12 @@ S.takviyeAc=(ilacId,dilim,g)=>{const A=ayar();S.C.tk={s:[]};pencere('sg-m-tk','�
 S.takviyeKaydet=async(ilacId,dilim,g,alindi)=>{const L=(S.C.tk.s||[]).slice();const d=deg('sg-tk-d').trim();if(d)L.push(d);if(alindi&&!L.length){toast('Takviyeyi seç ya da "Bugün yok" de','amber');return;}
   kaydetVeCiz(async()=>{await alimYaz(ilacId,g,dilim,alindi,alindi?L.join(', '):null);if(d){const A=ayar();if(!A.takviyeler.includes(d))await ayarKaydet({takviyeler:A.takviyeler.concat([d])});}},'Kaydedildi','sg-m-tk');};
 async function alimYaz(ilacId,g,dilim,alindi,secim){const r=alimBul(ilacId,g,dilim);const p={alindi,secim:secim||null,zaman:new Date().toISOString()};if(r)return guncelle('alim','saglik_ilac_alim',r.id,p);return ekle('alim','saglik_ilac_alim',Object.assign({ilac_id:ilacId,tarih:g,dilim},p));}
-async function krizKaydet(z){const k=krizIlac();if(!k)return;const g=zGun(z||Date.now());if(krizG(g).length>=(k.max_gunluk||2))throw new Error('Günlük sınır ('+(k.max_gunluk||2)+') doldu');await ekle('alim','saglik_ilac_alim',{ilac_id:k.id,tarih:g,dilim:'kriz',alindi:true,zaman:new Date(z||Date.now()).toISOString()});}
-S.krizEkle=()=>{const k=krizIlac();if(!k)return;const n=krizG(bugun()).length,mx=k.max_gunluk||2;if(n>=mx){toast('Bugün '+mx+' tablet sınırına ulaştın. Daha fazla alma; gerekirse doktoruna danış.','red');return;}
+const KRIZ_ARA_DK=120;
+/** Son kriz ilacından bu yana geçen dakika (yoksa null) */
+function krizSonDk(t){const k=krizIlac();if(!k)return null;t=t||Date.now();const L=(S.v.alim||[]).filter(a=>a.ilac_id===k.id&&a.dilim==='kriz'&&a.alindi&&a.zaman).map(a=>new Date(a.zaman).getTime()).filter(x=>x<=t);return L.length?Math.round((t-Math.max(...L))/60000):null;}
+function krizAraUyari(t){const d=krizSonDk(t);if(d==null||d>=KRIZ_ARA_DK)return null;const kal=KRIZ_ARA_DK-d;return 'Son tabletten bu yana '+d+' dk geçti. En az 2 saat ara ver: '+Math.floor(kal/60)+' sa '+(kal%60)+' dk sonra alabilirsin.';}
+async function krizKaydet(z){const k=krizIlac();if(!k)return;const g=zGun(z||Date.now());if(krizG(g).length>=(k.max_gunluk||2))throw new Error('Günlük sınır ('+(k.max_gunluk||2)+') doldu');const u=krizAraUyari(new Date(z||Date.now()).getTime());if(u)throw new Error(u);await ekle('alim','saglik_ilac_alim',{ilac_id:k.id,tarih:g,dilim:'kriz',alindi:true,zaman:new Date(z||Date.now()).toISOString()});}
+S.krizEkle=()=>{const k=krizIlac();if(!k)return;const n=krizG(bugun()).length,mx=k.max_gunluk||2;if(n>=mx){toast('Bugün '+mx+' tablet sınırına ulaştın. Daha fazla alma; gerekirse doktoruna danış.','red');return;}const au=krizAraUyari();if(au){toast(au,'red');return;}
   if(k.bitis&&k.bitis<bugun()&&!confirm('Doktorun verdiği kullanım süresi '+trT(k.bitis)+'\'de doldu. Yine de kaydedilsin mi?'))return;
   if(!confirm(k.ad+' aldığını kaydedeyim mi? (bugün '+(n+1)+'/'+mx+')'))return;kaydetVeCiz(()=>krizKaydet(),'Kaydedildi · bugün '+(n+1)+'/'+mx);};
 S.krizGeri=()=>{const L=krizG(bugun());const r=L[L.length-1];if(r&&confirm('Son kriz ilacı kaydı geri alınsın mı?'))kaydetVeCiz(()=>sil('alim','saglik_ilac_alim',r.id),'Geri alındı');};
@@ -892,13 +898,13 @@ S.adimKaydet=()=>{const g=deg('sg-ad-g')||bugun(),n=sayi(deg('sg-ad-n'));if(n==n
   kaydetVeCiz(()=>upsert('gunluk','saglik_gunluk',row,'kullanici_id,tarih',x=>x.tarih),'Kaydedildi','sg-m-adim');};
 
 // Aktivite (elle) ve ev antrenmanı
-S.aktiviteAc=()=>{S.C.ak={t:['yuruyus']};pencere('sg-m-ak','🗺️ Aktivite',`<div class="sg-f"><label>Tür</label><div class="sg-chips" id="ak-t">${DIS_TURLER.concat(['diger']).map(k=>`<button type="button" class="${S.C.ak.t.includes(k)?'on':''}" data-x="${k}" onclick="SGL.chipTek('ak','t',this)">${TUR_AD[k]}</button>`).join('')}</div></div>
+S.aktiviteAc=()=>{S.C.ak={t:['yuruyus']};pencere('sg-m-ak','🗺️ Aktivite',`<div class="sg-f"><label>Tür</label><div class="sg-chips" id="ak-t">${DIS_TURLER.concat(['pilates','diger']).map(k=>`<button type="button" class="${S.C.ak.t.includes(k)?'on':''}" data-x="${k}" onclick="SGL.chipTek('ak','t',this)">${TUR_AD[k]}</button>`).join('')}</div></div>
   <div class="sg-f"><label>Başlangıç</label><input id="sg-ak-z" type="datetime-local" value="${dtYerel(new Date(Date.now()-3600e3))}"></div><div class="sg-f-ik"><div class="sg-f"><label>Süre dk</label><input id="sg-ak-s" type="number" inputmode="numeric"></div><div class="sg-f"><label>Km</label><input id="sg-ak-m" type="text" inputmode="decimal"></div><div class="sg-f"><label>kcal</label><input id="sg-ak-k" type="number" inputmode="numeric"></div></div>
   <div class="sg-f-iki"><div class="sg-f"><label>Ort. nabız</label><input id="sg-ak-n" type="number" inputmode="numeric"></div><div class="sg-f"><label>İrtifa kazancı m</label><input id="sg-ak-i" type="number" inputmode="numeric"></div></div><div class="sg-f"><label>Not</label><input id="sg-ak-not"></div>
   <div class="sg-not">Strava bağlanınca bunlar rota ve haritayla otomatik gelir; aynı aktivite iki kez sayılmaz.</div>`,`<button class="btn btn-primary btn-full" onclick="SGL.aktiviteKaydet()">Kaydet</button>`);};
 S.aktiviteKaydet=()=>{const z=new Date(deg('sg-ak-z')||Date.now());const s=sayi(deg('sg-ak-s'));const row={tur:(S.C.ak.t||['yuruyus'])[0],baslangic:z.toISOString(),sure_sn:s?Math.round(s*60):null,bitis:s?new Date(z.getTime()+s*60000).toISOString():null,mesafe_m:sayi(deg('sg-ak-m'))?sayi(deg('sg-ak-m'))*1000:null,kcal:sayi(deg('sg-ak-k')),nabiz_ort:sayi(deg('sg-ak-n')),irtifa_m:sayi(deg('sg-ak-i')),notu:deg('sg-ak-not')||null};
   kaydetVeCiz(async()=>{await ekle('aktivite','saglik_aktivite',row);S.v.aktivite.sort((a,b)=>a.baslangic<b.baslangic?-1:1);S.gun=zGun(row.baslangic);},'Kaydedildi','sg-m-ak');};
-const HAREKET=['Şınav','Squat','Mekik','Plank','Lunge','Burpee','Dumbbell curl','Omuz press','Barfiks','Dips','Jumping jack','İp atlama','Bisiklet (sabit)','Esneme'];
+const HAREKET=['Pilates (mat)','Şınav','Squat','Mekik','Plank','Lunge','Burpee','Dumbbell curl','Omuz press','Barfiks','Dips','Jumping jack','İp atlama','Bisiklet (sabit)','Esneme'];
 S.evAc=()=>{const son=aktiviteler().filter(a=>a.tur==='ev').slice(-1)[0];S.ev=(son&&son.hareketler||[]).map(x=>Object.assign({},x));if(!S.ev.length)S.ev=[{ad:'Şınav',set:3,tekrar:10}];
   pencere('sg-m-ev','🏋️ Ev antrenmanı',`<div class="sg-f-iki"><div class="sg-f"><label>Başlangıç</label><input id="sg-ev-z" type="datetime-local" value="${dtYerel(new Date(Date.now()-2700e3))}"></div><div class="sg-f"><label>Süre dk</label><input id="sg-ev-s" type="number" inputmode="numeric" placeholder="45"></div></div>
     <div class="sg-f"><label>Hareketler <small>(son antrenmandan kopyalandı)</small></label><div id="sg-ev-l"></div><div class="sg-chips" style="margin-top:6px">${HAREKET.map(x=>`<button type="button" onclick="SGL.evEkle('${x}')">＋ ${x}</button>`).join('')}</div></div>
