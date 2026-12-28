@@ -280,17 +280,19 @@
     const kamYon = q => { const s = Math.floor(q / 10), k = q - s * 10; return (s + (k < 1 ? -.5 + .5 * yum(k) : k > 9 ? .5 * yum(k - 9) : 0)) * R90; };
     const FOV = .60, tamUzak = () => { const a = tuval.width / tuval.height, t = Math.tan(FOV / 2); return 6.62 / (t * Math.min(a, 1)) + .3; };
     const genel = yon => ({ hx: 0, hz: 0, hy: 0, yon, egim: 1.50, uzak: tamUzak(), fov: FOV });
+    // Süreler (ms): genel haritanın görünmesi, bir kare, kayarak gidiş, varınca bekleme
+    const SURE = { genel: 1000, kare: 760, kay: 4000, var: 2000 };
     // d: { piyonlar:[{ m, poz, kodes }], kim, yeni:{ poz, kodes }, kay: kayarak, geri: geri geri, yakin: kamera zaten yakında, zar:[a, b], evler }
     function oyun(d) {
       const A = dizi(d.piyonlar, d.kim), sonra = d.piyonlar.map((p, i) => i === d.kim ? { ...p, ...d.yeni } : p), B = dizi(sonra, d.kim), E = evler(d.evler), ilk = d.piyonlar[d.kim].poz, son = d.yeni.poz, geri = d.geri ? -1 : 1, N = d.kay ? 1 : (geri * (son - ilk) + 40) % 40 || 40;
-      const bek = d.yakin ? 350 : 1000, git = d.kay ? 2000 : cl(N * 380, 1100, N > 12 ? 6500 : 4600), dur = 650, gec = d.yakin ? 0 : Math.min(450, git * .2), sure = bek + git + dur, y0 = kamYon(ilk), a0 = A[d.kim], b0 = B[d.kim];
+      const bek = d.yakin ? 350 : SURE.genel, git = d.kay ? SURE.kay : cl(N * SURE.kare, 2200, N > 12 ? 13000 : 9200), dur = d.ara ? 700 : SURE.var, gec = d.yakin ? 0 : Math.min(700, git * .2), sure = bek + git + dur, y0 = kamYon(ilk), a0 = A[d.kim], b0 = B[d.kim];
       const yb = Math.floor(ilk / 10) * R90, Z3 = zarlar(d.zar, yb), durak = i => i <= 0 ? a0 : i >= N ? b0 : yer((ilk + geri * i + 40) % 40, 0, 1);
       function kare(t) {
         const o0 = genel(yb), u = cl((t - bek) / git), q = u * N, i = Math.min(N - 1, Math.floor(q)), f = q - i, P = d.piyonlar.map((p, j) => { const k = yum(u * 1.6), a = A[j], b = B[j]; return { m: p.m, x: kar(a.x, b.x, k), y: 0, z: kar(a.z, b.z, k), yon: a.a, olcek: OLC[p.m] * kar(a.k, b.k, k) }; }), ben = P[d.kim];
         let kx, kz, ky;
         if (d.kay) { const k = yum(u); ben.x = kar(a0.x, b0.x, k); ben.z = kar(a0.z, b0.z, k); ben.y = .32 * Math.sin(Math.PI * k) ; let da = b0.a - a0.a; da -= Math.round(da / (4 * R90)) * 4 * R90; ben.yon = a0.a + da * k; kx = ben.x; kz = ben.z; let dy = kamYon(son) - y0; dy -= Math.round(dy / (4 * R90)) * 4 * R90; ky = y0 + dy * k; }
         else {
-          const h = yum(cl(f * 1.12 - .06)), a = durak(i), b = durak(i + 1); ben.x = kar(a.x, b.x, h); ben.z = kar(a.z, b.z, h); let da = b.a - a.a; da -= Math.round(da / (4 * R90)) * 4 * R90; ben.yon = a.a + da * h;
+          const h = yum((f - .12) / .72), a = durak(i), b = durak(i + 1); ben.x = kar(a.x, b.x, h); ben.z = kar(a.z, b.z, h); let da = b.a - a.a; da -= Math.round(da / (4 * R90)) * 4 * R90; ben.yon = a.a + da * h;
           ben.y = u > 0 && u < 1 ? .52 * 4 * h * (1 - h) : 0; ben.egil = u > 0 && u < 1 ? .30 * Math.sin(2 * Math.PI * h) * -geri : 0;
           // kamera piyonu zıplamadan, akıcı izler
           const v = cl(q, 0, N), j = Math.min(N - 1, Math.floor(v)), c = durak(j), e = durak(j + 1); kx = kar(c.x, e.x, v - j); kz = kar(c.z, e.z, v - j); ky = kamYon(ilk + geri * v); }
@@ -302,7 +304,7 @@
         const at = .55 + .45 * Math.sin(t / 130), hk = 1 - yum((t - bek + 100) / 250), kose = son % 10 === 0, hs = son === 10 ? 0 : yum((t - bek - git + 60) / 260), [hx, hz] = dondur(kose ? 5.3 : yerX(son % 10), 5.3, Math.floor(son / 10) * R90);
         ciz(c, P.concat(E, d.yakin || t >= (d.zarGec || 0) ? Z3 : []), { halka: [ben.x, ben.z, .62 + .10 * at, .95 * hk], hedef: [hx, hz, kose ? .8 : .5, hs], hedefA: [.8, Math.floor(son / 10) * R90] });
       }
-      return { sure, kare, vurus: d.kay ? [bek + git] : Array.from({ length: N }, (_, i) => bek + (i + .95) * git / N) };
+      return { sure, kare, vurus: d.kay ? [bek + git * .97] : Array.from({ length: N }, (_, i) => bek + (i + .82) * git / N) };
     }
     return { ciz, oyun, gl, zarBoy: ZB, zarYer: [[-.80, -.10], [.84, .16]], uzak: tamUzak, FOV };
   }

@@ -323,7 +323,7 @@
       for (let j = 0; j < L.length && !gecildi && TH === h; j++) {
         const [x, y] = L[j], son = j === L.length - 1, iceri = son && y === 10 && !!b.p[b.k][2]; yaz.textContent = '';
         yerler = yerler.map((q, i) => i === kim ? { ...q, poz: x, kodes: j ? 0 : kodes } : q);
-        const oy = h.s.oyun({ piyonlar: yerler, kim, yeni: { poz: y, kodes: iceri ? 1 : 0 }, kay: iceri, geri: (y - x + 40) % 40 === 37, yakin: j > 0, evler, zar: zarMi(z) ? z : null, zarGec: kes.length ? 400 : 0 });
+        const oy = h.s.oyun({ piyonlar: yerler, kim, yeni: { poz: y, kodes: iceri ? 1 : 0 }, kay: iceri, geri: (y - x + 40) % 40 === 37, yakin: j > 0, ara: !son, evler, zar: zarMi(z) ? z : null, zarGec: kes.length ? 400 : 0 });
         const t0 = performance.now(); let v = 0, once = t0, yazildi = false;
         for (;;) {
           const s = performance.now(), t = s - t0; if (gecildi || TH !== h) break; h.s.oyun && oy.kare(Math.min(t, oy.sure));
@@ -331,11 +331,10 @@
           if (!yazildi && v === oy.vurus.length) { yazildi = true; const g = KARE[y].grup && GRUP[KARE[y].grup]; yaz.innerHTML = konum(iceri ? 'Kodes' : KARE[y].ad, g ? g.renk : '#C6DBC9'); }
           if (t >= oy.sure) break;
           if (s - once < 400) { olc += s - once; say++; } once = s;
-          if (say === 12) { if (olc / say > 34 && thOlcek > .45) { thOlcek *= .75; boyut(); } olc = say = 0; }
+          if (say === 12) { if (olc / say > 34 && thOlcek > .45) { thOlcek *= .75; boyut(); oy.kare(Math.min(t, oy.sure)); } olc = say = 0; }
           await kareBekle();
         }
       }
-      if (!gecildi) await bekle(250);
     } catch (e) { console.warn('harita', e); }
     return () => el.remove();
   }
@@ -348,7 +347,7 @@
       yayin();
       // Zar ayrı telefondaysa burada animasyon yok; sonuç oradaki zar durunca görünür
       if (!zarli) { AR = null; if (zarBagli()) { donme = true; ciz(); await bekle(1900); donme = false; } ciz(); return; }
-      await zarAnim(S.zar, 1000, sessiz);
+      await zarAnim(S.zar, S.asama === 'hamle' && S.yol.length > 1 ? ZAR_BEKLE : 1000, sessiz);
       AR = null; const b = harOz(), L = S.asama === 'hamle' && bacak(once, b), k = L && await harita(once, b, L, S.zar, S.o[S.sira].ad, true);
       if (k) await haritadanCik(k);
       else if (document.startViewTransition && !az && S.asama === 'hamle') await gecis(); else ciz();
@@ -656,7 +655,8 @@
       <div class="orta">${Y.length > 1 ? `<ol class="yol">${Y.map(y => `<li style="--c:${renkAl(y[1], '#fff')}">${yaziAl(y[0], 40)}</li>`).join('')}</ol>` : ''}${kutuH}</div>
       ${zarMi(d.son) ? `<footer class="zarAlt">${mini(d.son[0], 'vt1')}${mini(d.son[1], 'vt2')}<b class="vtt">${d.son[0] + d.son[1]}</b></footer>` : ''}</main>`;
   }
-  async function tDondur(z) { T.mesgul = true; try { await zarAnim(z, 900); } finally { T.mesgul = false; } }
+  const ZAR_BEKLE = 2000; // zar durduktan sonra harita açılana kadar
+  async function tDondur(z, yurur) { T.mesgul = true; try { await zarAnim(z, yurur ? ZAR_BEKLE : 900); } finally { T.mesgul = false; } }
   async function tIsle(d) {
     if (T.mesgul) { T.gelen = d; return; }
     const o = T.d;
@@ -664,7 +664,7 @@
     const benimdi = !!T.benim; T.benim = null;
     if (o && JSON.stringify(o) === JSON.stringify(d) && T.cizili) return;
     // Zar kasadan atıldıysa burada da dönsün
-    if (!benimdi && T.cizili && atilir(o) && o.oyun === d.oyun && ((d.say - o.say) | 0) > 0 && zarMi(d.son)) await tDondur(d.son);
+    if (!benimdi && T.cizili && atilir(o) && o.oyun === d.oyun && ((d.say - o.say) | 0) > 0 && zarMi(d.son)) await tDondur(d.son, o.kip === 'zar');
     if (T.gelen) { d = T.gelen; T.gelen = null; }
     const ha = o && T.cizili && o.oyun === d.oyun && harAl(o.h), hb = ha && harAl(d.h), L = hb && bacak(ha, hb);
     if (L) {
@@ -691,7 +691,7 @@
     const a = d.anahtar; T.benim = a; let n = 0;
     BAG.gonder('at', { a });
     const tt = setInterval(() => { if (T.benim !== a || T.gelen && T.gelen.anahtar !== a) return clearInterval(tt); if (++n > 12) { clearInterval(tt); T.benim = null; T.cizili = false; return; } BAG.gonder('at', { a }); }, 1000);
-    await tDondur(d.z);
+    await tDondur(d.z, d.kip === 'zar');
     if (T.gelen) { const y = T.gelen; T.gelen = null; tIsle(y); }
   }
   let sonYenile = 0;
