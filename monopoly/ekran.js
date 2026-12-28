@@ -758,6 +758,7 @@
     yeni() { S = null; H = []; AR = null; kaydet(); ciz(); scrollTo(0, 0); }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (!b || b.disabled || donuyor) return; const f = IS[b.dataset.is]; if (f) f(b.dataset); });
+  document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset.ad !== undefined) masaCiz();
