@@ -11,7 +11,7 @@
     ws = w; hazir = cevapsiz = false;
     w.onopen = () => {
       ref = 0; yolla(konu, 'phx_join', { config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [], private: false } });
-      clearInterval(kalp); kalp = setInterval(() => { if (cevapsiz) return w.close(); cevapsiz = true; yolla('phoenix', 'heartbeat', {}); }, 15000);
+      clearInterval(kalp); kalp = setInterval(() => { if (cevapsiz) return w.close(); cevapsiz = true; yolla('phoenix', 'heartbeat', {}); }, 10000);
     };
     w.onmessage = m => {
       let d; try { d = JSON.parse(m.data); } catch (e) { return; }
@@ -21,7 +21,7 @@
       else if (d.event === 'broadcast' && d.payload) alici(String(d.payload.event), d.payload.payload || {});
       else if (d.event === 'phx_close' || d.event === 'phx_error') w.close();
     };
-    w.onclose = () => { if (ws !== w) return; ws = null; hazir = false; clearInterval(kalp); clearTimeout(tekrar); if (konu) tekrar = setTimeout(baglan, Math.min(1000 * 2 ** deneme++, 15000)); };
+    w.onclose = () => { if (ws !== w) return; ws = null; hazir = false; clearInterval(kalp); clearTimeout(tekrar); if (konu) tekrar = setTimeout(baglan, Math.min(1000 * 2 ** deneme++, 5000)); };
     w.onerror = () => { try { w.close(); } catch (e) {} };
   }
   function kapat() { konu = null; clearTimeout(tekrar); clearInterval(kalp); const w = ws; ws = null; hazir = false; if (w) try { w.close(); } catch (e) {} }
@@ -29,5 +29,6 @@
   const uyandir = () => { if (konu && !ws) { deneme = 0; baglan(); } };
   addEventListener('online', uyandir);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') uyandir(); });
-  g.BAG = { ac, kapat, hazir: () => hazir, gonder: (tip, veri) => { if (hazir) yolla(konu, 'broadcast', { type: 'broadcast', event: tip, payload: veri || {} }); } };
+  const yenile = () => { if (!konu) return; clearTimeout(tekrar); clearInterval(kalp); const w = ws; ws = null; hazir = false; deneme = 0; if (w) try { w.close(); } catch (e) {} baglan(); };
+  g.BAG = { ac, kapat, yenile, hazir: () => hazir, gonder: (tip, veri) => { if (hazir) yolla(konu, 'broadcast', { type: 'broadcast', event: tip, payload: veri || {} }); } };
 })(window);
