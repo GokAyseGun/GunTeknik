@@ -7,7 +7,7 @@
   const az = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const bekle = ms => new Promise(r => setTimeout(r, ms));
 
-  let S = null, H = [], P = null, AR = null, donuyor = false;
+  let S = null, Z = null, H = [], P = null, AR = null, donuyor = false;
   const ayar = Object.assign({ ses: true, adlar: [], para: 1500 }, K.oku('mono_ayar', {}));
   const kaydet = () => K.yaz('mono_oyun', S ? { S, H: H.slice(-12) } : null);
   const ayarKaydet = () => K.yaz('mono_ayar', ayar);
@@ -52,7 +52,7 @@
     try { ac = ac || new AudioContext(); [1180, 1570].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .08; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .26); }); } catch (e) {}
   }
   let kilit = null;
-  async function uyanik() { try { if (S && S.asama !== 'bitti' && navigator.wakeLock && document.visibilityState === 'visible' && (!kilit || kilit.released)) kilit = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  async function uyanik() { try { if ((Z || S && S.asama !== 'bitti') && navigator.wakeLock && document.visibilityState === 'visible' && (!kilit || kilit.released)) kilit = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
   // ── Hamleyi uygula
   function yap(fn, ses) {
@@ -73,8 +73,8 @@
   function ciz() {
     document.body.classList.toggle('hardal', !S || S.asama !== 'hamle');
     document.querySelector('meta[name=theme-color]').content = !S || S.asama !== 'hamle' ? '#E0AE2E' : '#E4EEF6';
-    uyg.innerHTML = !S ? giris() : S.asama === 'bitti' ? sonuc() : S.asama === 'hamle' ? hamle() : zarEkrani();
-    if (!S) masaCiz();
+    uyg.innerHTML = Z ? zarKismi() : !S ? giris() : S.asama === 'bitti' ? sonuc() : S.asama === 'hamle' ? hamle() : zarEkrani();
+    if (Z) zarYerles(); else if (!S) masaCiz();
     if (P) panelCiz();
     uyanik();
   }
@@ -87,6 +87,8 @@
       <ol class="isimler">${Array.from({ length: 6 }, (_, i) => `<li><span class="pul" style="background:${RENK[i]}" aria-hidden="true">${i + 1}</span><input data-ad="${i}" value="${kacis(L[i] || '')}" maxlength="14" placeholder="${i ? 'Soldaki komşusu' : 'İlk oyuncu'}" aria-label="${i + 1}. oyuncunun adı" autocomplete="off" autocapitalize="words" enterkeyhint="next"></li>`).join('')}</ol>
       <label class="ayar">Başlangıç parası <input class="alan1" id="para" inputmode="numeric" value="${ayar.para}" maxlength="5"></label>
       <button class="dugme" data-is="basla">Başlayanı zarla seç</button>
+      <button class="dugme ikinci" style="margin-top:10px" data-is="z-basla">Zar</button>
+      <p class="not" style="margin-top:8px">Zar kısmında sadece sırayla zar atılır, para ve tapu tutulmaz.</p>
       <button class="bag" data-is="p-gecmis">Geçmiş oyunlar</button></main>`;
   }
   const girisAdlar = () => [...uyg.querySelectorAll('[data-ad]')].map(x => x.value.trim().replace(/\s+/g, ' '));
@@ -98,13 +100,59 @@
       return `<div class="koltuk" style="left:${50 + Math.cos(u) * 38}%;top:${50 + Math.sin(u) * 38}%"><span class="pul" style="background:${RENK[s]}">${kacis(basHarf(a))}</span><span>${kacis(a)}</span></div>`;
     }).join('');
   }
-  function basla() {
-    const L = girisAdlar().filter(Boolean), para = parseInt($('#para').value.replace(/\D/g, ''), 10);
+  function adlariAl() {
+    const L = girisAdlar().filter(Boolean);
     if (L.length < 2) return soyle('En az iki isim yaz');
     if (new Set(L.map(x => x.toLocaleLowerCase('tr-TR'))).size < L.length) return soyle('Aynı isim iki kez yazılmış');
+    return L;
+  }
+  function basla() {
+    const L = adlariAl(), para = parseInt($('#para').value.replace(/\D/g, ''), 10);
+    if (!L) return;
     if (!(para >= 100 && para <= 50000)) return soyle('Başlangıç parası 100 ile 50.000 arasında olsun');
     ayar.adlar = L; ayar.para = para; ayarKaydet();
     S = M.yeni(L, para, [...crypto.getRandomValues(new Uint32Array(4))], crypto.randomUUID()); H = []; kaydet(); ciz(); scrollTo(0, 0);
+  }
+
+  // ── Zar kısmı: sadece sırayla zar. Z = {o: [{ad, renk}], sira, cift: üst üste çift sayısı, zar, bitti: bu kişinin atışı tamam}
+  const zKaydet = () => K.yaz('mono_zar', Z);
+  const zPul = o => `<span class="pul kucuk" style="background:${RENK[o.renk]}" aria-hidden="true">${kacis(basHarf(o.ad))}</span>`;
+  function zarKismi() {
+    const p = Z.o[Z.sira], tek = Z.o.length === 1;
+    const durum = !Z.zar ? 'Zar atıyor' : Z.cift === 3 ? 'Üst üste üçüncü çift, kodese gidiyor' : Z.cift === 2 ? 'İkinci çift, zara tekrar dokun' : Z.cift === 1 ? 'Çift geldi, zara tekrar dokun' : 'Atışı tamam';
+    return `<main class="ekran zarK"><div class="ustcubuk"><button class="bag koyu" data-is="z-cik">Ana sayfa</button><button class="bag koyu" data-is="z-ses">Ses: ${ayar.ses ? 'açık' : 'kapalı'}</button></div>
+      <header class="kimde" aria-live="polite"><h1>${kacis(p.ad)}</h1><p class="${Z.cift === 3 ? 'kodesUyari' : ''}">${durum}</p></header>
+      <button class="alan" data-is="z-at" aria-label="Zar at">${kup(1, (Z.zar || [6, 5])[0])}${kup(2, (Z.zar || [6, 5])[1])}<span class="toplam" id="toplam"></span><span class="ipucu">${Z.zar ? '' : 'Zara dokun'}</span></button>
+      <ul class="kisiler">${Z.o.map((o, i) => `<li class="${i === Z.sira ? 'simdi' : ''}">${zPul(o)}<span>${kacis(o.ad)}</span>${tek ? '' : `<button data-is="z-sil" data-v="${i}" aria-label="${kacis(o.ad)} oyundan çıktı">${IK.kapat}</button>`}</li>`).join('')}</ul>
+      <button class="dugme sonra" data-is="z-sonraki">Sıra: ${kacis(Z.o[(Z.sira + 1) % Z.o.length].ad)}</button></main>`;
+  }
+  // Atılmış zar ekranda dururken: zarlar köşelerde, toplam ortada
+  function zarYerles() {
+    if (!Z.zar) return;
+    const [x, y] = zarYeri(uyg.querySelector('.alan')), t = $('#toplam');
+    $('#kup1').style.translate = `${-x}px ${-y}px`; $('#kup2').style.translate = `${x}px ${y}px`;
+    t.textContent = Z.zar[0] + Z.zar[1]; t.style.animation = 'none'; t.classList.add('var');
+  }
+  function guvenliZar() { const b = new Uint8Array(1); do crypto.getRandomValues(b); while (b[0] >= 252); return b[0] % 6 + 1; }
+  async function zAt() {
+    if (donuyor) return;
+    if (Z.bitti) return soyle('Sıradaki kişi için alttaki butona bas');
+    donuyor = true;
+    try {
+      const z = [guvenliZar(), guvenliZar()], cift = z[0] === z[1];
+      Z.zar = z; Z.cift = cift ? Z.cift + 1 : 0; Z.bitti = !cift || Z.cift === 3; zKaydet();
+      $('#toplam').classList.remove('var'); $('#toplam').style.animation = '';
+      sesZar(); await zarAnim(z, 1150, 350); ciz();
+    } finally { donuyor = false; }
+  }
+  function zSira(i) { Z.sira = i % Z.o.length; Z.zar = null; Z.cift = 0; Z.bitti = false; zKaydet(); ciz(); }
+  function zSil(i) {
+    const o = Z.o[i];
+    ac_('onay', { bas: 'Oyuncuyu çıkar', soru: `${kacis(o.ad)} listeden silinecek, zar sırası gelmeyecek.`, evet: 'Listeden sil', kotu: 1, fn() {
+      Z.o.splice(i, 1);
+      if (i === Z.sira) return zSira(i);
+      if (i < Z.sira) Z.sira--; zKaydet(); ciz();
+    } });
   }
 
   // ── Zar ekranı
@@ -124,11 +172,12 @@
       ${p.kodes ? `<section class="kodesKutu"><p><b>Çift atarsan çıkarsın.</b> ${p.deneme + 1}. deneme${p.deneme === 2 ? `, tutmazsa ${tl(KEFALET)} ödeyip çıkarsın` : ''}.</p><div class="${p.kart.length ? 'sira2' : ''}"><button class="dugme ikinci dar" style="width:100%" data-is="kefalet" ${p.para < KEFALET ? 'disabled' : ''}>${tl(KEFALET)} öde, çık</button>${p.kart.length ? '<button class="dugme ikinci dar" data-is="cikisKarti">Çıkış kartını kullan</button>' : ''}</div></section>` : ''}
       <div class="sira2"><button class="dugme ikinci dar" data-is="p-tapu">Ev, otel, ipotek</button><button class="dugme ikinci dar" data-is="p-takas">Takas</button></div></main>`;
   }
-  async function zarAnim(z, sure) {
+  const zarYeri = al => [Math.min(al.clientWidth * .27, 120), Math.min(al.clientHeight * .3, 150)];
+  async function zarAnim(z, sure, dur = 1000) {
     const al = uyg.querySelector('.alan'); if (!al) return;
     al.querySelector('.ipucu').textContent = '';
     al.querySelectorAll('.kup').forEach((k, i) => { k.outerHTML = kup(i + 1, z[i]); });
-    const en = al.clientWidth, boy = al.clientHeight, x = Math.min(en * .27, 120), y = Math.min(boy * .31, 150);
+    const [x, y] = zarYeri(al);
     const ks = [$('#kup1'), $('#kup2')]; ks[0].style.translate = `${-x}px ${-y}px`; ks[1].style.translate = `${x}px ${y}px`;
     if (!az) ks.forEach((k, i) => {
       const s = i ? 1 : -1, [rx, ry] = DUZ[z[i]], tur = 720 + 360 * Math.floor(Math.random() * 2);
@@ -138,7 +187,7 @@
     await bekle(az ? 60 : sure);
     const t = $('#toplam'); t.textContent = z[0] + z[1]; t.classList.add('var');
     ks[0].classList.add('vt1'); ks[1].classList.add('vt2'); t.classList.add('vtt');
-    await bekle(1000);
+    await bekle(az ? 60 : dur);
   }
   async function zarAt(fn) {
     if (donuyor) return; donuyor = true;
@@ -300,6 +349,9 @@
   const git = (fn, ses) => { if (yap(fn, ses)) { ciz(); return true; } return false; };
   async function gecmisAc() { ac_('gecmis', { L: null }); const r = await K.liste(); if (P && P.ad === 'gecmis') { Object.assign(P, r); panelCiz(); } }
   const IS = {
+    'z-basla'() { const L = adlariAl(); if (!L) return; ayar.adlar = L; ayarKaydet(); Z = { o: L.map((ad, renk) => ({ ad, renk })) }; zSira(0); scrollTo(0, 0); },
+    'z-at': zAt, 'z-sonraki': () => zSira(Z.sira + 1), 'z-sil': d => zSil(+d.v), 'z-ses'() { ayar.ses = !ayar.ses; ayarKaydet(); ciz(); },
+    'z-cik': () => ac_('onay', { bas: 'Ana sayfa', soru: 'Zar kısmı kapanacak. İsimler ana sayfada yazılı kalır.', evet: 'Ana sayfaya dön', fn() { Z = null; zKaydet(); ciz(); } }),
     basla, zar: () => zarAt(() => M.zarAt(S)), baslat: () => git(() => M.baslat(S)),
     geri() { if (!H.length || donuyor) return; S = JSON.parse(H.pop()); AR = null; kaydet(); ciz(); soyle('Son işlem geri alındı'); },
     kefalet: () => git(() => M.kefalet(S), 1), cikisKarti: () => git(() => M.cikisKarti(S)),
@@ -346,6 +398,7 @@
   addEventListener('online', () => K.gonder());
 
   const k = K.oku('mono_oyun', null); if (k && k.S) { S = M.guncelle(k.S); H = (k.H || []).map(h => JSON.stringify(M.guncelle(JSON.parse(h)))); }
+  if (!S) { const z = K.oku('mono_zar', null); if (z && z.o && z.o.length) Z = z; }
   ciz(); K.gonder().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
