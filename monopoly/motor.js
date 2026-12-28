@@ -46,6 +46,8 @@
   const kalan = S => S.o.map((_, i) => i).filter(i => !S.o[i].iflas);
   const ipotekDeger = poz => KARE[poz].fiyat / 2;
   const ipotekFaiz = poz => Math.ceil(KARE[poz].fiyat / 20);
+  // Devralırken yüzde 10'u ödeyen, aynı hamlede kaldırırsa faizi ikinci kez ödemez
+  const kaldirBedel = (S, poz) => S.m[poz].fz === S.hamle ? ipotekDeger(poz) : ipotekBedel(poz);
   const ipotekBedel = poz => ipotekDeger(poz) + ipotekFaiz(poz);
   function yaz(S, m) { S.olay.push(m); S.log.push(m); if (S.log.length > 150) S.log.splice(0, S.log.length - 150); }
   // Şu an para bulması / işlem yapması gereken kişi
@@ -121,8 +123,8 @@
       if (!m) S.is.unshift({ tip: 'al', poz });
       else if (m.s === S.sira) yaz(S, 'Kendi yerinde, ödeme yok.');
       else if (m.ip) yaz(S, `${k.ad} ipotekli, kira yok.`);
-      else if (op.on) S.is.unshift({ tip: 'kamuZar', poz });
-      else S.is.unshift({ tip: 'ode', kim: S.sira, poz, neden: 'Kira', kalem: [{ kime: m.s, tutar: kira(S, poz, S.zar[0] + S.zar[1], op.kat) }] });
+      else if (k.tip === 'kamu') S.is.unshift({ tip: 'kamuZar', poz, kat: op.on || tamSet(S, m.s, 'kamu') ? 10 : 4 });
+      else S.is.unshift({ tip: 'ode', kim: S.sira, poz, neden: 'Kira', kalem: [{ kime: m.s, tutar: kira(S, poz, 0, op.kat) }] });
     } else if (k.tip === 'vergi') S.is.unshift({ tip: 'ode', kim: S.sira, poz, neden: k.ad, kalem: [{ kime: 'otopark', tutar: k.tutar }] });
     else if (k.tip === 'kart') S.is.unshift({ tip: 'kart', deste: k.deste, no: S.deste[k.deste].shift() });
     else if (k.tip === 'kodeseGir') kodese(S);
@@ -171,8 +173,8 @@
   }
   function kamuZar(S) {
     const i = S.is[0]; if (!i || i.tip !== 'kamuZar') return 'Zar gerekmiyor';
-    const a = sayi(S, 6) + 1, b = sayi(S, 6) + 1; S.zar = [a, b]; S.is.shift();
-    S.is.unshift({ tip: 'ode', kim: S.sira, poz: i.poz, neden: 'Kira, zarın 10 katı', kalem: [{ kime: kimin(S, i.poz), tutar: (a + b) * 10 }] });
+    const a = sayi(S, 6) + 1, b = sayi(S, 6) + 1; S.is.shift();
+    S.is.unshift({ tip: 'ode', kim: S.sira, poz: i.poz, neden: 'Kira', zar: [a, b], kat: i.kat, kalem: [{ kime: kimin(S, i.poz), tutar: (a + b) * i.kat }] });
     return null;
   }
 
@@ -195,7 +197,7 @@
     else {
       const p = S.o[kim];
       if (!p || p.iflas) return 'Kazananı seç';
-      if (!(Number.isInteger(fiyat) && fiyat > 0)) return 'Fiyatı gir';
+      if (!(Number.isInteger(fiyat) && fiyat >= 10)) return 'Teklifler en az ₺10 ile başlar';
       if (p.para < fiyat) return `${nin(p.ad)} parası ${tl(p.para)}`;
       p.para -= fiyat; S.m[i.poz] = { s: kim, ev: 0, ip: false };
       yaz(S, `${ad} açık artırmada ${tl(fiyat)} ile ${nin(p.ad)} oldu.`);
@@ -234,7 +236,7 @@
     if (kim === S.sira) { S.tekrar = false; S.is = S.is.filter(x => x.tip === 'artirma'); }
     if (tek !== null) {
       const al = S.o[tek]; al.para += p.para; al.kart.push(...p.kart); let faiz = 0;
-      for (const x of tapu) { S.m[x].s = tek; if (S.m[x].ip) faiz += ipotekFaiz(x); }
+      for (const x of tapu) { S.m[x].s = tek; if (S.m[x].ip) { faiz += ipotekFaiz(x); S.m[x].fz = S.hamle; } }
       yaz(S, `${p.ad} iflas etti. Parası ve tapuları ${ye(al.ad)} geçti.`);
       if (kalan(S).length > 1) faizAl(S, tek, faiz);
     } else {
@@ -262,8 +264,9 @@
 
   // ── Ev, otel, ipotek. *Engel fonksiyonları neden yapılamayacağını söyler (yapılabiliyorsa null)
   function koyEngel(S, poz) {
-    const k = KARE[poz], m = S.m[poz], i = aktif(S);
-    if (!m || m.s !== i || k.tip !== 'arsa') return 'Buraya yapı kurulmaz';
+    const k = KARE[poz], m = S.m[poz];
+    if (!m || k.tip !== 'arsa') return 'Buraya yapı kurulmaz';
+    const i = m.s;
     const G = grupKare(k.grup);
     if (!tamSet(S, i, k.grup)) return 'Renk takımı tamam değil';
     if (G.some(p => S.m[p].ip)) return 'Takımda ipotekli arsa var';
@@ -280,8 +283,8 @@
     yaz(S, `${p.ad}, ${KARE[poz].ad} arsasına ${m.ev === 5 ? 'otel' : m.ev + '. evi'} koydu.`); return null;
   }
   function sokEngel(S, poz) {
-    const k = KARE[poz], m = S.m[poz], i = aktif(S);
-    if (!m || m.s !== i || !m.ev) return 'Satılacak yapı yok';
+    const k = KARE[poz], m = S.m[poz];
+    if (!m || !m.ev) return 'Satılacak yapı yok';
     if (grupKare(k.grup).some(p => S.m[p].ev > m.ev)) return 'Önce takımda daha çok yapı olan arsadan';
     if (m.ev === 5 && yapi(S).ev < 4) return 'Bankada 4 ev yok, takımı birlikte boşalt';
     return null;
@@ -291,20 +294,20 @@
     const m = S.m[poz], p = S.o[m.s], t = KARE[poz].ev / 2; const otel = m.ev === 5; m.ev--; p.para += t;
     yaz(S, `${p.ad}, ${KARE[poz].ad} arsasından ${otel ? 'oteli' : 'bir evi'} ${tl(t)} karşılığı geri verdi.`); return null;
   }
-  function bosalt(S, grup) {
-    const i = aktif(S), G = grupKare(grup).filter(p => kimin(S, p) === i && S.m[p].ev); if (!G.length) return 'Satılacak yapı yok';
+  function bosalt(S, grup, i) {
+    const G = grupKare(grup).filter(p => kimin(S, p) === i && S.m[p].ev); if (!G.length) return 'Satılacak yapı yok';
     let t = 0; for (const p of G) { t += S.m[p].ev * KARE[p].ev / 2; S.m[p].ev = 0; }
     S.o[i].para += t; yaz(S, `${S.o[i].ad}, ${GRUP[grup].ad} takımındaki yapıları ${tl(t)} karşılığı bankaya verdi.`); return null;
   }
   function ipotekEngel(S, poz) {
-    const m = S.m[poz], i = aktif(S); if (!m || m.s !== i) return 'Tapu sende değil';
-    if (m.ip) return S.o[i].para < ipotekBedel(poz) ? `${tl(ipotekBedel(poz) - S.o[i].para)} eksik` : null;
+    const m = S.m[poz]; if (!m) return 'Tapunun sahibi yok';
+    if (m.ip) { const b = kaldirBedel(S, poz), v = S.o[m.s].para; return v < b ? `${tl(b - v)} eksik` : null; }
     return grupKare(KARE[poz].grup).some(p => S.m[p] && S.m[p].ev) ? 'Önce takımdaki yapıları sat' : null;
   }
   function ipotek(S, poz) {
     const e = ipotekEngel(S, poz); if (e) return e;
     const m = S.m[poz], p = S.o[m.s];
-    if (m.ip) { p.para -= ipotekBedel(poz); m.ip = false; yaz(S, `${p.ad}, ${KARE[poz].ad} ipoteğini ${tl(ipotekBedel(poz))} ile kaldırdı.`); }
+    if (m.ip) { const b = kaldirBedel(S, poz); p.para -= b; m.ip = false; delete m.fz; yaz(S, `${p.ad}, ${KARE[poz].ad} ipoteğini ${tl(b)} ile kaldırdı.`); }
     else { p.para += ipotekDeger(poz); m.ip = true; yaz(S, `${p.ad}, ${KARE[poz].ad} tapusunu ${tl(ipotekDeger(poz))} karşılığı ipotek etti.`); }
     return null;
   }
@@ -329,8 +332,8 @@
     const e = takasEngel(S, t); if (e) return e;
     const A = S.o[t.a], B = S.o[t.b];
     A.para += t.bp - t.ap; B.para += t.ap - t.bp;
-    for (const p of t.am) { S.m[p].s = t.b; if (S.m[p].ip) B.para -= ipotekFaiz(p); }
-    for (const p of t.bm) { S.m[p].s = t.a; if (S.m[p].ip) A.para -= ipotekFaiz(p); }
+    for (const p of t.am) { S.m[p].s = t.b; if (S.m[p].ip) { B.para -= ipotekFaiz(p); S.m[p].fz = S.hamle; } }
+    for (const p of t.bm) { S.m[p].s = t.a; if (S.m[p].ip) { A.para -= ipotekFaiz(p); S.m[p].fz = S.hamle; } }
     const ka = A.kart.splice(0, t.ak), kb = B.kart.splice(0, t.bk); B.kart.push(...ka); A.kart.push(...kb);
     const say = (m, p, k) => [...m.map(x => KARE[x].ad), p ? tl(p) : '', k ? 'kodesten çıkış kartı' : ''].filter(Boolean).join(', ') || 'hiçbir şey';
     yaz(S, `Takas. ${A.ad} verdi: ${say(t.am, t.ap, t.ak)}. ${B.ad} verdi: ${say(t.bm, t.bp, t.bk)}.`);
@@ -352,6 +355,6 @@
   }
 
   g.MOTOR = { tl, ye, nin, yeni, zarAt, baslat, kartUygula, yagmur, kamuZar, al, almadi, artirma, ode, iflas, kefalet, cikisKarti, koyEngel, koy, sokEngel, sok, bosalt,
-    ipotekEngel, ipotek, ipotekDeger, ipotekBedel, ipotekFaiz, takasUygun, takasEngel, takas, sonraki, siradaki, bitir,
+    ipotekEngel, ipotek, ipotekDeger, ipotekBedel, kaldirBedel, ipotekFaiz, takasUygun, takasEngel, takas, sonraki, siradaki, bitir,
     kimin, grupKare, tamSet, mulkler, yapi, kalan, aktif, borc, kira, servet };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

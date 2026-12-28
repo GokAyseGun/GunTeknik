@@ -167,7 +167,7 @@
     const k = KARE[i.poz], m = S.m[i.poz]; if (!m || i.neden !== 'Kira') return i.neden;
     if (k.tip === 'arsa') return m.ev === 5 ? 'Otel kirası' : m.ev ? `${m.ev} ev kirası` : M.tamSet(S, m.s, k.grup) ? 'Boş arsa kirası, takım tamam olduğu için iki kat' : 'Boş arsa kirası';
     if (k.tip === 'ist') { const n = M.grupKare('ist').filter(p => M.kimin(S, p) === m.s).length, t = 25 * Math.pow(2, n - 1); return `${n} istasyonu var${i.kalem[0].tutar > t ? ', kart gereği iki kat' : ''}`; }
-    return `Zar ${S.zar[0] + S.zar[1]}, ${M.tamSet(S, m.s, 'kamu') ? 10 : 4} katı`;
+    return `Kira için atılan zar ${i.zar[0]} ve ${i.zar[1]}, toplam ${i.zar[0] + i.zar[1]}. ${i.kat} katı ödenir`;
   }
   function islem() {
     const i = S.is[0]; if (!i) return '';
@@ -179,7 +179,7 @@
     }
     if (i.tip === 'artirma') {
       AR = AR && AR.poz === i.poz ? AR : { poz: i.poz, kim: null, f: 0 };
-      return kart(tapuBas(i.poz), `<p class="buyuk">Açık artırma</p><p class="not">Teklifleri masada verin. Liste fiyatı ${tl(KARE[i.poz].fiyat)}. Kazananı ve fiyatı gir.</p>
+      return kart(tapuBas(i.poz), `<p class="buyuk">Açık artırma</p><p class="not">Teklifleri masada verin, ₺10 ile başlar. Liste fiyatı ${tl(KARE[i.poz].fiyat)}. Kazananı ve fiyatı gir.</p>
         <div class="secim">${M.kalan(S).map(x => `<button class="sec" data-is="ar-kim" data-v="${x}" aria-pressed="${AR.kim === x}">${pul(x, 1)}${ad(x)} <span class="para">${tl(S.o[x].para)}</span></button>`).join('')}</div>
         <div class="teklif"><input class="alan1" id="arf" inputmode="numeric" maxlength="6" aria-label="Kazanan fiyat" placeholder="Fiyat" value="${AR.f || ''}">${[10, 50, 100].map(x => `<button data-is="ar-ekle" data-v="${x}">+${x}</button>`).join('')}</div>
         <button class="dugme" data-is="ar-sat">Tapuyu ver</button><button class="bag" data-is="ar-yok">Kimse almadı</button>`);
@@ -188,7 +188,7 @@
       const c = KART[i.deste][i.no];
       return kart(`<div class="serit" style="--c:${i.deste === 'sans' ? '#DD7A22' : '#2C5FB8'};--y:${i.deste === 'sans' ? '#1F1408' : '#fff'}">${i.deste === 'sans' ? 'Şans' : 'Kamu Fonu'}</div>`, `<p class="buyuk">${c.y}</p><button class="dugme" data-is="kart">Tamam</button>`);
     }
-    if (i.tip === 'kamuZar') return kart(tapuBas(i.poz), `<p class="buyuk">Sahibi ${ad(M.kimin(S, i.poz))}. Zar at, toplamın 10 katını öde.</p><button class="dugme" data-is="kamuZar">Zar at</button>`);
+    if (i.tip === 'kamuZar') return kart(tapuBas(i.poz), `<p class="buyuk">Sahibi ${ad(M.kimin(S, i.poz))}. Kira için zar at, toplamın ${i.kat} katını öde.</p><button class="dugme" data-is="kamuZar">Zar at</button>`);
     if (i.tip === 'yagmur') {
       YG = YG || S.o.map(() => 0);
       return kart('<div class="serit" style="--c:#DD7A22;--y:#1F1408">Para yağmuru</div>', `<p>Kutudaki 100’lükleri havaya atın. Havada kaç tane kaptığınızı girin, uygulama hesaba eklesin.</p>
@@ -233,9 +233,9 @@
 
   const PN = {
     tapu() {
-      const kim = M.aktif(S), T = M.mulkler(S, kim), y = M.yapi(S), odeme = S.is[0] && S.is[0].tip === 'ode' ? M.borc(S.is[0]) : 0;
+      const kim = P.kim, T = M.mulkler(S, kim), y = M.yapi(S), odeme = S.is[0] && S.is[0].tip === 'ode' && S.is[0].kim === kim ? M.borc(S.is[0]) : 0;
       const G = Object.keys(GRUP).filter(g => T.some(p => KARE[p].grup === g));
-      return pBas(ad(kim)) + `<div class="pic"><p><b class="para" style="font-size:24px">${tl(S.o[kim].para)}</b>${odeme ? ` <span class="${S.o[kim].para < odeme ? 'uyari' : ''}">Borcu ${tl(odeme)}</span>` : ''}<br><span class="not">Bankada ${y.ev} ev ve ${y.otel} otel var. Satarken yarı fiyat ödenir.</span></p>
+      return pBas('Ev, otel, ipotek') + `<div class="pic"><div class="secim">${M.kalan(S).map(x => `<button class="sec" data-is="tp-kim" data-v="${x}" aria-pressed="${x === kim}">${pul(x, 1)}${ad(x)}</button>`).join('')}</div><p><b class="para" style="font-size:24px">${tl(S.o[kim].para)}</b>${odeme ? ` <span class="${S.o[kim].para < odeme ? 'uyari' : ''}">Borcu ${tl(odeme)}</span>` : ''}<br><span class="not">Bankada ${y.ev} ev ve ${y.otel} otel var. Satarken yarı fiyat ödenir.</span></p>
         ${G.length ? '' : '<p>Henüz tapu yok.</p>'}
         ${G.map(g => {
           const hepsi = M.grupKare(g), benim = hepsi.filter(p => T.includes(p)), tam = benim.length === hepsi.length, arsa = KARE[hepsi[0]].tip === 'arsa';
@@ -246,9 +246,9 @@
             const m = S.m[p], ie = M.ipotekEngel(S, p);
             return `<div class="satir"><span class="ad">${KARE[p].ad}<small>${m.ip ? 'İpotekli, kira almaz' : arsa ? `Kirası ${tl(M.kira(S, p, 0))}` : ''}</small></span>
               ${tam && arsa ? `<span class="adim"><button data-is="sok" data-v="${p}" aria-label="${KARE[p].ad} yapı sat" ${M.sokEngel(S, p) ? 'disabled' : ''}>−</button><output>${m.ev === 5 ? 'Otel' : m.ev + ' ev'}</output><button data-is="koy" data-v="${p}" aria-label="${KARE[p].ad} yapı ekle" ${M.koyEngel(S, p) ? 'disabled' : ''}>+</button></span>` : ''}
-              ${yapili ? '' : `<button class="bag" data-is="ipotek" data-v="${p}" ${ie ? 'disabled' : ''}>${m.ip ? `İpoteği kaldır, ${tl(M.ipotekBedel(p))}` : `İpotek et, ${tl(M.ipotekDeger(p))}`}</button>`}</div>`;
+              ${yapili ? '' : `<button class="bag" data-is="ipotek" data-v="${p}" ${ie ? 'disabled' : ''}>${m.ip ? `İpoteği kaldır, ${tl(M.kaldirBedel(S, p))}` : `İpotek et, ${tl(M.ipotekDeger(p))}`}</button>`}</div>`;
           }).join('')}
-          ${tam && arsa ? `<div class="satir"><span class="not" style="flex:1 1 40%">Yapı başına ${tl(KARE[hepsi[0]].ev)}${engel.every(Boolean) && enAz < 5 ? `. ${engel.find(e => e && !e.startsWith('Önce takımın') && !e.startsWith('Otel var')) || ''}` : ''}</span>${enAz < 5 && birer.length > 1 && !birerEngel(g) ? `<button class="bag" data-is="birer" data-v="${g}">Hepsine birer ${enAz === 4 ? 'otel' : 'ev'}, ${tl(bTutar)}</button>` : ''}${yapili ? `<button class="bag" data-is="bosalt" data-v="${g}">Hepsini sat</button>` : ''}</div>` : ''}
+          ${tam && arsa ? `<div class="satir"><span class="not" style="flex:1 1 40%">Yapı başına ${tl(KARE[hepsi[0]].ev)}${engel.every(Boolean) && enAz < 5 ? `. ${engel.find(e => e && !e.startsWith('Önce takımın') && !e.startsWith('Otel var')) || ''}` : ''}</span>${enAz < 5 && birer.length > 1 && !birerEngel(g) ? `<button class="bag" data-is="birer" data-v="${g}">Hepsine birer ${enAz === 4 ? 'otel' : 'ev'}, ${tl(bTutar)}</button>` : ''}${yapili ? `<button class="bag" data-is="bosalt" data-v="${g}" data-k="${kim}">Hepsini sat</button>` : ''}</div>` : ''}
           ${!tam && arsa ? `<p class="not">Ev için eksik: ${eksik.join(', ')}</p>` : ''}</section>`;
         }).join('')}</div>`;
     },
@@ -261,8 +261,8 @@
           ${S.o[i].kart.length ? `<button class="sec" style="justify-self:start;padding-left:14px" data-is="tk-kart" data-k="${k}" aria-pressed="${!!t[k + 'k']}">Kodesten çıkış kartı</button>` : ''}</section>`;
       };
       const diger = M.kalan(S).filter(x => x !== t.a);
-      return pBas('Takas') + `<div class="pic"><div class="secim">${diger.map(x => `<button class="sec" data-is="tk-kim" data-v="${x}" aria-pressed="${t.b === x}">${pul(x, 1)}${ad(x)}</button>`).join('')}</div>
-        ${t.b === null ? '<p>Kiminle takas yapılacak?</p>' : `${yan('a')}${yan('b')}<div id="tkson">${takasSon()}</div>`}</div>`;
+      return pBas('Takas') + `<div class="pic"><div class="secim">${M.kalan(S).length > 2 ? M.kalan(S).map(x => `<button class="sec" data-is="tk-ben" data-v="${x}" aria-pressed="${t.a === x}">${pul(x, 1)}${ad(x)}</button>`).join('') + '</div><p><b>Kiminle?</b></p><div class="secim">' : ''}${diger.map(x => `<button class="sec" data-is="tk-kim" data-v="${x}" aria-pressed="${t.b === x}">${pul(x, 1)}${ad(x)}</button>`).join('')}</div>
+        ${t.b === null ? '' : `${yan('a')}${yan('b')}<div id="tkson">${takasSon()}</div>`}</div>`;
     },
     menu() {
       return pBas('Menü') + `<div class="pic"><div class="menu"><button data-is="p-masa">Kimde ne var</button><button data-is="p-kayit">Oyunun kaydı</button><button data-is="p-kural">Uygulanan kurallar</button><button data-is="p-gecmis">Geçmiş oyunlar</button><button data-is="ses">Zar sesi: ${ayar.ses ? 'açık' : 'kapalı'}</button>${S && S.asama !== 'ilk' ? '<button data-is="p-bitir">Oyunu bitir ve sırala</button>' : ''}<button data-is="p-sil" class="uyari">Oyunu sil</button></div></div>`;
@@ -272,7 +272,7 @@
     },
     kayit() { return pBas('Oyunun kaydı') + `<div class="pic"><ul class="liste">${S.log.slice().reverse().map(l => `<li>${kacis(l)}</li>`).join('') || '<li>Henüz hamle yok.</li>'}</ul></div>`; },
     kural() {
-      return pBas('Uygulanan kurallar') + `<div class="pic"><ul class="duz"><li>Başlangıçtan geçen de üstüne gelen de ₺200 alır.</li><li>Çift atan tekrar oynar, üst üste üçüncü çiftte kodese girer.</li><li>Kodesten çift atarak, ₺50 ödeyerek ya da kartla çıkılır. Üçüncü denemede çift gelmezse ₺50 ödenir ve atılan kadar ilerlenir. Çift atıp çıkan yeniden atmaz.</li><li>Kodesteki oyuncu kira almaya devam eder.</li><li>Alınmayan yer açık artırmaya çıkar, almayan da teklif verebilir.</li><li>Vergiler, kart cezaları ve kodes ücretleri otoparkta birikir, oraya gelen hepsini alır.</li><li>Evler takımda dengeli dikilir ve satılır. Bankada 32 ev, 12 otel vardır.</li><li>İpotekli yer kira almaz. Kaldırırken yüzde 10 faiz ödenir. İpotekli tapu el değiştirirse yeni sahibi de yüzde 10 öder.</li><li>Borcunu ödeyemeyen iflas eder. Alacaklı bir oyuncuysa her şeyi ona geçer, değilse tapuları açık artırmaya çıkar.</li><li>Geri alınca aynı zar gelir, yeniden şans denenmez.</li></ul></div>`;
+      return pBas('Uygulanan kurallar') + `<div class="pic"><ul class="duz"><li>Başlangıçtan geçen de üstüne gelen de ₺200 alır.</li><li>Çift atan tekrar oynar, üst üste üçüncü çiftte kodese girer.</li><li>Kodesten çift atarak, ₺50 ödeyerek ya da kartla çıkılır. Üçüncü denemede çift gelmezse ₺50 ödenir ve atılan kadar ilerlenir. Çift atıp çıkan yeniden atmaz.</li><li>Kodesteki oyuncu kira almaya devam eder.</li><li>Alınmayan yer ₺10’dan açık artırmaya çıkar, almayan da teklif verebilir. Kimse istemezse bankada kalır.</li><li>Elektrik ve Sular İdaresi’nin kirası için ayrıca zar atılır.</li><li>Vergiler, kart cezaları ve kodes ücretleri otoparkta birikir, oraya gelen hepsini alır.</li><li>Ev, otel, ipotek ve takas için sıranın gelmesi beklenmez.</li><li>Evler takımda dengeli dikilir ve satılır. Bankada 32 ev, 12 otel vardır.</li><li>İpotekli yer kira almaz. Kaldırırken yüzde 10 faiz ödenir. İpotekli tapu el değiştirirse yeni sahibi yüzde 10 öder, aynı hamlede kaldırırsa faizi ikinci kez ödemez.</li><li>Borcunu ödeyemeyen iflas eder. Alacaklı bir oyuncuysa her şeyi ona geçer, değilse tapuları açık artırmaya çıkar.</li><li>Geri alınca aynı zar gelir, yeniden şans denenmez.</li></ul></div>`;
     },
     gecmis() {
       const L = P.L, d = { giris: 'Kayıtlar şimdilik bu telefonda. Supabase’e yazılması için ERP hesabınla gir.', ag: 'İnternet yok. Kayıtlar bağlantı gelince gönderilecek.', yetki: 'Bu hesap ERP üyesi değil, kayıtlar telefonda kalıyor.', hata: 'Sunucu kaydı kabul etmedi. Kayıtlar telefonda duruyor, sonra tekrar denenecek.' }[P.durum];
@@ -316,10 +316,11 @@
     'ar-yok'() { if (yap(() => M.artirma(S, null))) { AR = null; ciz(); } },
     yg(d) { YG[+d.k] = Math.max(0, YG[+d.k] + +d.v); ciz(); }, yagmur() { if (yap(() => M.yagmur(S, YG), 1)) { YG = null; ciz(); } },
     sonraki() { if (git(() => M.sonraki(S))) scrollTo(0, 0); },
-    koy: d => git(() => M.koy(S, +d.v), 1), sok: d => git(() => M.sok(S, +d.v), 1), ipotek: d => git(() => M.ipotek(S, +d.v), 1), bosalt: d => git(() => M.bosalt(S, d.v), 1),
+    koy: d => git(() => M.koy(S, +d.v), 1), sok: d => git(() => M.sok(S, +d.v), 1), ipotek: d => git(() => M.ipotek(S, +d.v), 1), bosalt: d => git(() => M.bosalt(S, d.v, +d.k), 1),
     birer(d) { const e = birerEngel(d.v); if (e) return soyle(e); git(() => birerKoy(S, d.v), 1); },
-    'p-tapu': () => ac_('tapu'), 'p-menu': () => ac_('menu'), 'p-masa': () => ac_('masa'), 'p-kayit': () => ac_('kayit'), 'p-kural': () => ac_('kural'), 'p-gecmis': gecmisAc,
+    'p-tapu': () => ac_('tapu', { kim: M.aktif(S) }), 'tp-kim'(d) { P.kim = +d.v; panelCiz(); panel.scrollTop = 0; }, 'p-menu': () => ac_('menu'), 'p-masa': () => ac_('masa'), 'p-kayit': () => ac_('kayit'), 'p-kural': () => ac_('kural'), 'p-gecmis': gecmisAc,
     'p-takas'() { const a = M.aktif(S), D = M.kalan(S).filter(x => x !== a); ac_('takas', { t: { a, b: D.length === 1 ? D[0] : null, am: [], bm: [], ap: 0, bp: 0, ak: 0, bk: 0 } }); },
+    'tk-ben'(d) { P.t = { a: +d.v, b: null, am: [], bm: [], ap: 0, bp: 0, ak: 0, bk: 0 }; panelCiz(); },
     'tk-kim'(d) { Object.assign(P.t, { b: +d.v, bm: [], bp: 0, bk: 0 }); panelCiz(); },
     'tk-mulk'(d) { const L = P.t[d.k + 'm'], i = L.indexOf(+d.v); i < 0 ? L.push(+d.v) : L.splice(i, 1); panelCiz(); },
     'tk-kart'(d) { P.t[d.k + 'k'] = P.t[d.k + 'k'] ? 0 : 1; panelCiz(); },
