@@ -1,0 +1,104 @@
+// Tahta, tapu ve kart verileri. Rakamlar evdeki setin (C1009, Klasik Türkçe) tahtasından ve tapularından alındı.
+(function (g) {
+  'use strict';
+  const GRUP = {
+    kahve:   { ad: 'Kahverengi', renk: '#7A3B2A', yazi: '#fff' },
+    acik:    { ad: 'Açık mavi',  renk: '#A9D3E6', yazi: '#1F2E63' },
+    pembe:   { ad: 'Pembe',      renk: '#B8307F', yazi: '#fff' },
+    turuncu: { ad: 'Turuncu',    renk: '#DD7A22', yazi: '#1F1408' },
+    kirmizi: { ad: 'Kırmızı',    renk: '#C22A33', yazi: '#fff' },
+    sari:    { ad: 'Sarı',       renk: '#F0D21F', yazi: '#2B2505' },
+    yesil:   { ad: 'Yeşil',      renk: '#1E8A47', yazi: '#fff' },
+    mavi:    { ad: 'Lacivert',   renk: '#2257A8', yazi: '#fff' },
+    ist:     { ad: 'İstasyon ve iskeleler', renk: '#2B2F38', yazi: '#fff' },
+    kamu:    { ad: 'Elektrik ve su', renk: '#6B7688', yazi: '#fff' }
+  };
+  const a = (ad, grup, fiyat, ev, ...kira) => ({ ad, tip: 'arsa', grup, fiyat, ev, kira });
+  const ist = ad => ({ ad, tip: 'ist', grup: 'ist', fiyat: 200 });
+  const kamu = ad => ({ ad, tip: 'kamu', grup: 'kamu', fiyat: 150 });
+  const sans = () => ({ ad: 'Şans', tip: 'kart', deste: 'sans' });
+  const fon = () => ({ ad: 'Kamu Fonu', tip: 'kart', deste: 'fon' });
+  // kira: boş arsa, 1 ev, 2 ev, 3 ev, 4 ev, otel
+  const KARE = [
+    { ad: 'Başlangıç', tip: 'bos' },
+    a('Kasımpaşa', 'kahve', 60, 50, 2, 10, 30, 90, 160, 250),
+    fon(),
+    a('Dolapdere', 'kahve', 60, 50, 4, 20, 60, 180, 320, 450),
+    { ad: 'Gelir Vergisi', tip: 'vergi', tutar: 200 },
+    ist('Haydarpaşa Tren İstasyonu'),
+    a('Sultanahmet', 'acik', 100, 50, 6, 30, 90, 270, 400, 550),
+    sans(),
+    a('Karaköy', 'acik', 100, 50, 6, 30, 90, 270, 400, 550),
+    a('Sirkeci', 'acik', 120, 50, 8, 40, 100, 300, 450, 600),
+    { ad: 'Kodes (ziyaretçi)', tip: 'bos' },
+    a('Beyoğlu', 'pembe', 140, 100, 10, 50, 150, 450, 625, 750),
+    kamu('Elektrik İdaresi'),
+    a('Beşiktaş', 'pembe', 140, 100, 10, 50, 150, 450, 625, 750),
+    a('Taksim', 'pembe', 160, 100, 12, 60, 180, 500, 700, 900),
+    ist('Kadıköy Vapur İskelesi'),
+    a('Harbiye', 'turuncu', 180, 100, 14, 70, 200, 550, 750, 950),
+    fon(),
+    a('Şişli', 'turuncu', 180, 100, 14, 70, 200, 550, 750, 950),
+    a('Mecidiyeköy', 'turuncu', 200, 100, 16, 80, 220, 600, 800, 1000),
+    { ad: 'Ücretsiz Otopark', tip: 'otopark' },
+    a('Bostancı', 'kirmizi', 220, 150, 18, 90, 250, 700, 875, 1050),
+    sans(),
+    a('Erenköy', 'kirmizi', 220, 150, 18, 90, 250, 700, 875, 1050),
+    a('Caddebostan', 'kirmizi', 240, 150, 20, 100, 300, 750, 925, 1100),
+    ist('Kabataş Vapur İskelesi'),
+    a('Nişantaşı', 'sari', 260, 150, 22, 110, 330, 800, 975, 1150),
+    a('Teşvikiye', 'sari', 260, 150, 22, 110, 330, 800, 975, 1150),
+    kamu('Sular İdaresi'),
+    a('Maçka', 'sari', 280, 150, 24, 120, 360, 850, 1025, 1200),
+    { ad: 'Kodese Gir', tip: 'kodeseGir' },
+    a('Levent', 'yesil', 300, 200, 26, 130, 390, 900, 1100, 1275),
+    a('Etiler', 'yesil', 300, 200, 26, 130, 390, 900, 1100, 1275),
+    fon(),
+    a('Bebek', 'yesil', 320, 200, 28, 150, 450, 1000, 1200, 1400),
+    ist('Sirkeci Tren İstasyonu'),
+    sans(),
+    a('Tarabya', 'mavi', 350, 200, 35, 175, 500, 1100, 1300, 1500),
+    { ad: 'Lüks Vergisi', tip: 'vergi', tutar: 100 },
+    a('Yeniköy', 'mavi', 400, 200, 50, 200, 600, 1400, 1700, 2000)
+  ];
+  const KART = {
+    sans: [
+      { y: 'Üç kare geri dön.', geri: 3 },
+      { y: 'Başlangıç karesine git, maaşını al.', git: 0 },
+      { y: 'Sıradaki ilk idareye git. Boşsa alabilirsin. Sahibi varsa zar at, toplamın 10 katını öde.', yakin: 'kamu' },
+      { y: 'Haydarpaşa Tren İstasyonu’na git. Başlangıçtan geçersen maaşını al.', git: 5 },
+      { y: 'Beyoğlu’na git. Başlangıçtan geçersen maaşını al.', git: 11 },
+      { y: 'Kodese! Başlangıçtan geçilmez, maaş alınmaz.', kodes: 1 },
+      { y: 'Sıradaki ilk istasyon ya da iskeleye git. Boşsa alabilirsin. Sahibi varsa kiranın iki katını öde.', yakin: 'ist' },
+      { y: 'Caddebostan’a git. Başlangıçtan geçersen maaşını al.', git: 24 },
+      { y: 'Sıradaki ilk istasyon ya da iskeleye git. Boşsa alabilirsin. Sahibi varsa kiranın iki katını öde.', yakin: 'ist' },
+      { y: 'Kodesten bedava çıkış. Kart sende kalır, takasta da kullanabilirsin.', sakla: 1 },
+      { y: 'Hız sınırını aştın: ₺15 ceza.', ode: 15 },
+      { y: 'Yönetim kurulunun başına geçtin. Her oyuncuya ₺50 ver.', herkese: 50 },
+      { y: 'Bütün yapılarına bakım: ev başına ₺25, otel başına ₺100.', onarim: [25, 100] },
+      { y: 'Yeniköy’e git.', git: 39 },
+      { y: 'Para yağmuru! Kutudaki 100’lükleri havaya atın. Havada kapılan kapanın, yere düşen bankanın.', yagmur: 1 },
+      { y: 'Evinin kirası geldi: ₺150 al.', al: 150 }
+    ],
+    fon: [
+      { y: 'Sana miras kaldı: ₺100 al.', al: 100 },
+      { y: 'Başlangıç karesine git, maaşını al.', git: 0 },
+      { y: 'Yıllık faizin yattı: ₺100 al.', al: 100 },
+      { y: 'Cadde onarımına katıl: ev başına ₺40, otel başına ₺115.', onarim: [40, 115] },
+      { y: 'Vergi iaden geldi: ₺20 al.', al: 20 },
+      { y: 'Güzellik yarışmasında ikinci oldun: ₺10 al.', al: 10 },
+      { y: 'Hisselerini sattın: ₺50 al.', al: 50 },
+      { y: 'Kodese! Başlangıçtan geçilmez, maaş alınmaz.', kodes: 1 },
+      { y: 'Kodesten bedava çıkış. Kart sende kalır, takasta da kullanabilirsin.', sakla: 1 },
+      { y: 'Sigorta ödemen geldi: ₺100 al.', al: 100 },
+      { y: 'Hastane masrafı: ₺100 öde.', ode: 100 },
+      { y: 'Doğum günün! Her oyuncudan ₺10 al.', herkesten: 10 },
+      { y: 'Okul taksidi: ₺50 öde.', ode: 50 },
+      { y: 'Danışmanlık ücretin: ₺25 al.', al: 25 },
+      { y: 'Banka hesabında lehine hata çıktı: ₺200 al.', al: 200 },
+      { y: 'Doktor vizitesi: ₺50 öde.', ode: 50 }
+    ]
+  };
+  const RENK = ['#C8352E', '#2C5FB8', '#1E7A46', '#7B3FA0', '#B85A0C', '#37404F'];
+  g.VERI = { KARE, KART, GRUP, RENK, MAAS: 200, KODES: 10, KEFALET: 50, EV: 32, OTEL: 12 };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
