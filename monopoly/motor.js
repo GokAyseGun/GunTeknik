@@ -6,6 +6,7 @@
   // Türkçe ekler: Ayşe'ye / Ayşe'nin, Mehmet'e / Mehmet'in, Barış'a / Barış'ın
   const sonUnlu = ad => { const a = ad.toLocaleLowerCase('tr-TR'), u = a.match(/[aeıioöuü]/g); return [u ? u[u.length - 1] : 'e', /[aeıioöuü]$/.test(a)]; };
   const ye = ad => { const [u, s] = sonUnlu(ad); return `${ad}’${s ? 'y' : ''}${'aıou'.includes(u) ? 'a' : 'e'}`; };
+  const den = ad => { const [u] = sonUnlu(ad); return `${ad}’${/[fstkçşhp]$/.test(ad.toLocaleLowerCase('tr-TR')) ? 't' : 'd'}${'aıou'.includes(u) ? 'a' : 'e'}n`; };
   const nin = ad => { const [u, s] = sonUnlu(ad); return `${ad}’${s ? 'n' : ''}${{ a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[u]}n`; };
 
   // ── Rastgelelik: tohum telefonun güvenli üretecinden gelir, durumu S.r içinde saklanır.
@@ -24,11 +25,12 @@
     return d;
   }
 
-  function yeni(adlar, para, tohum, id) {
+  function yeni(adlar, para, tohum, id, kasaci = null) {
+    // kasaci: kasayı tutan oyuncu, dagit: başlangıç paraları daha dağıtılmadı
     const S = {
       v: 2, id, basla: Date.now(), bitis: 0, r: tohum.map(x => x | 0),
       o: adlar.map((ad, i) => ({ ad, renk: i, para, poz: 0, kodes: false, deneme: 0, kart: [], iflas: false, kiraAl: 0, kiraVer: 0, gecis: 0, kodesSay: 0 })),
-      ilkPara: para, m: {}, otopark: 0, deste: null, sira: 0, asama: 'ilk',
+      ilkPara: para, kasaci, dagit: true, m: {}, otopark: 0, deste: null, sira: 0, asama: 'ilk',
       ilk: { aday: adlar.map((_, i) => i), i: 0, sonuc: {}, esit: false, kazanan: null },
       zar: null, cift: 0, tekrar: false, is: [], yol: [], olay: [], hamle: 0, ugrak: Array(40).fill(0), cikan: [], log: [], sonuc: null
     };
@@ -104,15 +106,25 @@
   }
   function ileri(S, n) {
     const p = S.o[S.sira];
-    if (p.poz + n >= 40) { p.para += MAAS; p.gecis++; yaz(S, `Başlangıçtan geçti, ${tl(MAAS)} maaş aldı.`); }
-    p.poz = (p.poz + n) % 40; S.yol.push(p.poz);
+    const gecti = p.poz + n >= 40; if (gecti) p.gecis++;
+    p.poz = (p.poz + n) % 40; S.yol.push(p.poz); return gecti;
+  }
+  // Kasanın vereceği para sıraya iş olarak girer, Tamam'a basılınca işlenir. Maaş, gelinen yerin ödemesinden önce verilir
+  const maasEkle = S => S.is.unshift({ tip: 'kasa', tur: 'maas', kim: S.sira, tutar: MAAS });
+  function yuru(S, n, op) { const g = ileri(S, n); varis(S, op); if (g) maasEkle(S); }
+  function kasaTamam(S) {
+    const i = S.is[0]; if (!i || i.tip !== 'kasa') return 'Kasanın bekleyen işi yok';
+    const p = S.o[i.kim]; p.para += i.tutar;
+    if (i.tur === 'otopark') { S.otopark -= i.tutar; yaz(S, `Otoparkta biriken ${tl(i.tutar)} ${nin(p.ad)} oldu.`); }
+    else yaz(S, `${p.ad} Başlangıç maaşını aldı: ${tl(i.tutar)}.`);
+    S.is.shift(); isle(S); return null;
   }
 
   // Sıradaki işleri, oyuncudan karar isteyen bir işe gelene kadar yürütür
   function isle(S) {
     while (S.is.length && S.asama === 'hamle') {
       const i = S.is[0];
-      if (i.tip === 'ilerle') { S.is.shift(); ileri(S, i.n); varis(S, {}); }
+      if (i.tip === 'ilerle') { S.is.shift(); yuru(S, i.n, {}); }
       else if (i.tip === 'cikis') { S.is.shift(); S.o[S.sira].kodes = false; S.o[S.sira].deneme = 0; }
       else return;
     }
@@ -130,7 +142,7 @@
     else if (k.tip === 'kart') S.is.unshift({ tip: 'kart', deste: k.deste, no: S.deste[k.deste].shift() });
     else if (k.tip === 'kodeseGir') kodese(S);
     else if (k.tip === 'otopark') {
-      if (S.otopark) { yaz(S, `Otoparkta biriken ${tl(S.otopark)} ${nin(p.ad)} oldu.`); p.para += S.otopark; S.otopark = 0; }
+      if (S.otopark) S.is.unshift({ tip: 'kasa', tur: 'otopark', kim: S.sira, tutar: S.otopark });
       else yaz(S, 'Otoparkta birikmiş para yok.');
     }
   }
@@ -159,9 +171,9 @@
       if (t) S.is.unshift({ tip: 'ode', kim: ben, neden: `Onarım (${ev} ev, ${otel} otel)`, kalem: [{ kime: 'otopark', tutar: t }] });
       else yaz(S, 'Yapısı yok, onarım ödemedi.');
     }
-    if (c.git !== undefined) { ileri(S, (c.git - p.poz + 40) % 40); varis(S, {}); }
+    if (c.git !== undefined) yuru(S, (c.git - p.poz + 40) % 40, {});
     if (c.geri) { p.poz = (p.poz - c.geri + 40) % 40; S.yol.push(p.poz); varis(S, {}); }
-    if (c.yakin) { let n = 1; while (KARE[(p.poz + n) % 40].tip !== c.yakin) n++; ileri(S, n); varis(S, c.yakin === 'ist' ? { kat: 2 } : {}); }
+    if (c.yakin) { let n = 1; while (KARE[(p.poz + n) % 40].tip !== c.yakin) n++; yuru(S, n, c.yakin === 'ist' ? { kat: 2 } : {}); }
     if (c.kodes) kodese(S);
     isle(S); return null;
   }
@@ -396,7 +408,7 @@
     return null;
   }
 
-  g.MOTOR = { tl, ye, nin, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, enCok, cikisPlan, ayril, ayrilEngel, finalAc, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
+  g.MOTOR = { tl, ye, nin, den, kasaTamam, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, enCok, cikisPlan, ayril, ayrilEngel, finalAc, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
     ipotekEngel, ipotek, ipotekDeger, ipotekBedel, kaldirBedel, ipotekFaiz, takasUygun, takasEngel, takas, sonraki, siradaki, bitir,
     kimin, grupKare, tamSet, mulkler, yapi, kalan, aktif, borc, kira, servet };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

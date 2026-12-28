@@ -1,7 +1,7 @@
 // Tapu Memuru: internet yokken de açılsın. ERP'nin önbelleğine dokunmaz.
 // Sayfanın kendisi önce ağdan gelir; sürüm numaralı dosyalar hiç değişmediği için doğrudan önbellekten, anında açılır.
-const CACHE = 'mono-v13';
-const DOSYA = ['./', 'index.html', 'oyun.css?v=13', 'veri.js?v=13', 'piyon.js?v=13', 'zar3b.js?v=13', 'model3b.js?v=13', 'tahta3b.js?v=13', 'motor.js?v=13', 'kayit.js?v=13', 'baglanti.js?v=13', 'ekran.js?v=13', 'manifest.json', 'ikon-192.png', 'font/gabarito-latin.woff2', 'font/gabarito-latin-ext.woff2'];
+const CACHE = 'mono-v14';
+const DOSYA = ['./', 'index.html', 'oyun.css?v=14', 'veri.js?v=14', 'piyon.js?v=14', 'zar3b.js?v=14', 'model3b.js?v=14', 'tahta3b.js?v=14', 'motor.js?v=14', 'kayit.js?v=14', 'baglanti.js?v=14', 'ekran.js?v=14', 'manifest.json', 'ikon-192.png', 'font/gabarito-latin.woff2', 'font/gabarito-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(DOSYA.map(d => new Request(d, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('mono-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
