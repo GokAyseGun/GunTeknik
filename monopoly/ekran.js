@@ -119,11 +119,11 @@
   const zPul = o => `<span class="pul kucuk" style="background:${RENK[o.renk]}" aria-hidden="true">${kacis(basHarf(o.ad))}</span>`;
   function zarKismi() {
     const p = Z.o[Z.sira], tek = Z.o.length === 1;
-    const durum = !Z.zar ? 'Zar atıyor' : Z.cift === 3 ? 'Üst üste üçüncü çift, kodese gidiyor' : Z.cift === 2 ? 'İkinci çift, zara tekrar dokun' : Z.cift === 1 ? 'Çift geldi, zara tekrar dokun' : 'Atışı tamam';
-    return `<main class="ekran zarK"><div class="ustcubuk"><button class="bag koyu" data-is="z-cik">Ana sayfa</button><button class="bag koyu" data-is="z-ses">Ses: ${ayar.ses ? 'açık' : 'kapalı'}</button></div>
+    const durum = !Z.zar ? 'Zar atıyor' : Z.cift === 3 ? 'Üst üste üçüncü çift, kodese gidiyor' : Z.cift === 2 ? 'İkinci çift, zara tekrar dokun' : Z.cift === 1 ? 'Çift geldi, zara tekrar dokun' : 'Sıradaki için ekrana dokun';
+    return `<main class="ekran zarK" data-is="z-at"><div class="ustcubuk"><button class="bag koyu" data-is="z-cik">Ana sayfa</button><button class="bag koyu" data-is="z-ses">Ses: ${ayar.ses ? 'açık' : 'kapalı'}</button></div>
       <header class="kimde" aria-live="polite"><h1>${kacis(p.ad)}</h1><p class="${Z.cift === 3 ? 'kodesUyari' : ''}">${durum}</p></header>
       <button class="alan" data-is="z-at" aria-label="Zar at">${kup(1, (Z.zar || [6, 5])[0])}${kup(2, (Z.zar || [6, 5])[1])}<span class="toplam" id="toplam"></span><span class="ipucu">${Z.zar ? '' : 'Zara dokun'}</span></button>
-      <ul class="kisiler">${Z.o.map((o, i) => `<li class="${i === Z.sira ? 'simdi' : ''}">${zPul(o)}<span>${kacis(o.ad)}</span>${tek ? '' : `<button data-is="z-sil" data-v="${i}" aria-label="${kacis(o.ad)} oyundan çıktı">${IK.kapat}</button>`}</li>`).join('')}</ul>
+      <ul class="kisiler" data-is="">${Z.o.map((o, i) => `<li class="${i === Z.sira ? 'simdi' : ''}">${zPul(o)}<span>${kacis(o.ad)}</span>${tek ? '' : `<button data-is="z-sil" data-v="${i}" aria-label="${kacis(o.ad)} oyundan çıktı">${IK.kapat}</button>`}</li>`).join('')}</ul>
       <button class="dugme sonra" data-is="z-sonraki">Sıra: ${kacis(Z.o[(Z.sira + 1) % Z.o.length].ad)}</button></main>`;
   }
   // Atılmış zar ekranda dururken: zarlar köşelerde, toplam ortada
@@ -135,8 +135,8 @@
   }
   function guvenliZar() { const b = new Uint8Array(1); do crypto.getRandomValues(b); while (b[0] >= 252); return b[0] % 6 + 1; }
   async function zAt() {
-    if (donuyor) return;
-    if (Z.bitti) return soyle('Sıradaki kişi için alttaki butona bas');
+    if (donuyor || performance.now() < isimBitis) return;
+    if (Z.bitti) return zSira(Z.sira + 1);
     donuyor = true;
     try {
       const z = [guvenliZar(), guvenliZar()], cift = z[0] === z[1];
@@ -145,7 +145,17 @@
       sesZar(); await zarAnim(z, 1150, 350); ciz();
     } finally { donuyor = false; }
   }
-  function zSira(i) { Z.sira = i % Z.o.length; Z.zar = null; Z.cift = 0; Z.bitti = false; zKaydet(); ciz(); }
+  function zSira(i) { Z.sira = i % Z.o.length; Z.zar = null; Z.cift = 0; Z.bitti = false; zKaydet(); ciz(); isimGoster(); }
+  // Yeni sıradaki: isim ekranın ortasında büyük görünür, yarım saniyede yukarıdaki yerine çıkar
+  let isimBitis = 0;
+  function isimGoster() {
+    if (az) return;
+    const h = uyg.querySelector('h1'), k = h.getBoundingClientRect(), sure = 750;
+    const orta = `translate(${innerWidth / 2 - k.left - k.width / 2}px, ${innerHeight / 2 - k.top - k.height / 2}px) scale(${Math.min(1.9, (Math.min(innerWidth, 520) - 32) / k.width)})`;
+    isimBitis = performance.now() + sure;
+    h.animate([{ transform: orta, easing: 'linear' }, { transform: orta, offset: 1 / 3, easing: 'cubic-bezier(.4,0,.2,1)' }, { transform: 'none' }], { duration: sure });
+    uyg.querySelectorAll('.alan, .kimde p').forEach(x => x.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: sure }));
+  }
   function zSil(i) {
     const o = Z.o[i];
     ac_('onay', { bas: 'Oyuncuyu çıkar', soru: `${kacis(o.ad)} listeden silinecek, zar sırası gelmeyecek.`, evet: 'Listeden sil', kotu: 1, fn() {
