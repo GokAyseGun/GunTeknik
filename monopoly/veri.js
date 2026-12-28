@@ -65,7 +65,7 @@
     sans: [
       { y: 'Üç kare geri dön.', geri: 3 },
       { y: 'Başlangıç karesine git, maaşını al.', git: 0 },
-      { y: 'Sıradaki ilk idareye git. Boşsa alabilirsin. Sahibi varsa zar at, toplamın 10 katını öde.', yakin: 'kamu' },
+      { y: 'Sıradaki ilk idareye git. Boşsa alabilirsin. Sahibi varsa zar at. Tek idare 4 katı, iki idare 10 katı.', yakin: 'kamu' },
       { y: 'Haydarpaşa Tren İstasyonu’na git. Başlangıçtan geçersen maaşını al.', git: 5 },
       { y: 'Beyoğlu’na git. Başlangıçtan geçersen maaşını al.', git: 11 },
       { y: 'Kodese! Başlangıçtan geçilmez, maaş alınmaz.', kodes: 1 },

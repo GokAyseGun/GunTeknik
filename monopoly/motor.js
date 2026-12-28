@@ -84,7 +84,8 @@
       return null;
     }
     if (S.asama !== 'zar') return 'Şimdi zar atılmaz';
-    const p = S.o[S.sira]; S.zar = [a, b]; S.olay = []; S.yol = [p.poz]; S.hamle++; S.asama = 'hamle'; S.tekrar = false;
+    const p = S.o[S.sira]; if (p.kodes && !S.kodesZar) return 'Önce kodesten nasıl çıkacağını seç';
+    S.kodesZar = false; S.zar = [a, b]; S.olay = []; S.yol = [p.poz]; S.hamle++; S.asama = 'hamle'; S.tekrar = false;
     if (p.kodes) {
       if (a === b) { p.kodes = false; p.deneme = 0; yaz(S, `${p.ad} çift attı, kodesten çıktı.`); S.is.push({ tip: 'ilerle', n: top }); }
       else if (++p.deneme >= 3) {
@@ -123,7 +124,7 @@
       if (!m) S.is.unshift({ tip: 'al', poz });
       else if (m.s === S.sira) yaz(S, 'Kendi yerinde, ödeme yok.');
       else if (m.ip) yaz(S, `${k.ad} ipotekli, kira yok.`);
-      else if (k.tip === 'kamu') S.is.unshift({ tip: 'kamuZar', poz, kat: op.on || tamSet(S, m.s, 'kamu') ? 10 : 4 });
+      else if (k.tip === 'kamu') S.is.unshift({ tip: 'kamuZar', poz, kat: tamSet(S, m.s, 'kamu') ? 10 : 4 });
       else S.is.unshift({ tip: 'ode', kim: S.sira, poz, neden: 'Kira', kalem: [{ kime: m.s, tutar: kira(S, poz, 0, op.kat) }] });
     } else if (k.tip === 'vergi') S.is.unshift({ tip: 'ode', kim: S.sira, poz, neden: k.ad, kalem: [{ kime: 'otopark', tutar: k.tutar }] });
     else if (k.tip === 'kart') S.is.unshift({ tip: 'kart', deste: k.deste, no: S.deste[k.deste].shift() });
@@ -160,7 +161,7 @@
     }
     if (c.git !== undefined) { ileri(S, (c.git - p.poz + 40) % 40); varis(S, {}); }
     if (c.geri) { p.poz = (p.poz - c.geri + 40) % 40; S.yol.push(p.poz); varis(S, {}); }
-    if (c.yakin) { let n = 1; while (KARE[(p.poz + n) % 40].tip !== c.yakin) n++; ileri(S, n); varis(S, c.yakin === 'ist' ? { kat: 2 } : { on: 1 }); }
+    if (c.yakin) { let n = 1; while (KARE[(p.poz + n) % 40].tip !== c.yakin) n++; ileri(S, n); varis(S, c.yakin === 'ist' ? { kat: 2 } : {}); }
     if (c.kodes) kodese(S);
     isle(S); return null;
   }
@@ -257,6 +258,8 @@
     if (p.para < KEFALET) return `${tl(KEFALET - p.para)} eksik`;
     p.para -= KEFALET; S.otopark += KEFALET; p.kodes = false; p.deneme = 0; S.log.push(`${p.ad} ${tl(KEFALET)} ödeyip kodesten çıktı.`); return null;
   }
+  // Kodeste üçüncü yol: çift atmayı denemek. Seçilince zar açılır
+  function kodesZar(S) { const p = S.o[S.sira]; if (S.asama !== 'zar' || !p.kodes) return 'Kodeste değil'; S.kodesZar = true; return null; }
   function cikisKarti(S) {
     const p = S.o[S.sira]; if (S.asama !== 'zar' || !p.kodes || !p.kart.length) return 'Kart yok';
     const d = p.kart.shift(); S.deste[d].push(KART[d].findIndex(c => c.sakla)); p.kodes = false; p.deneme = 0;
@@ -346,7 +349,7 @@
   function sonraki(S) {
     if (S.asama !== 'hamle' || S.is.length) return 'Önce bu hamleyi bitir';
     if (S.tekrar) S.tekrar = false; else { S.sira = siradaki(S); S.cift = 0; }
-    S.asama = 'zar'; S.olay = []; return null;
+    S.asama = 'zar'; S.olay = []; S.kodesZar = false; return null;
   }
   function bitir(S) {
     S.asama = 'bitti'; S.bitis = Date.now();
@@ -355,7 +358,7 @@
     return null;
   }
 
-  g.MOTOR = { tl, ye, nin, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, kefalet, cikisKarti, koyEngel, koy, sokEngel, sok, bosalt,
+  g.MOTOR = { tl, ye, nin, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
     ipotekEngel, ipotek, ipotekDeger, ipotekBedel, kaldirBedel, ipotekFaiz, takasUygun, takasEngel, takas, sonraki, siradaki, bitir,
     kimin, grupKare, tamSet, mulkler, yapi, kalan, aktif, borc, kira, servet };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

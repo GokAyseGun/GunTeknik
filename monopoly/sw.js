@@ -1,12 +1,13 @@
-// Tapu Memuru: internet yokken de açılsın. Önce ağ, olmazsa önbellek. ERP'nin önbelleğine dokunmaz.
-const CACHE = 'mono-v7';
-const DOSYA = ['./', 'index.html', 'oyun.css?v=7', 'veri.js?v=7', 'piyon.js?v=7', 'motor.js?v=7', 'kayit.js?v=7', 'baglanti.js?v=7', 'ekran.js?v=7', 'manifest.json', 'ikon-192.png', ...[0, 1, 2, 3, 4, 5, 6, 7].map(n => `piyon/${n}.webp`), 'font/gabarito-latin.woff2', 'font/gabarito-latin-ext.woff2'];
+// Tapu Memuru: internet yokken de açılsın. ERP'nin önbelleğine dokunmaz.
+// Sayfanın kendisi önce ağdan gelir; sürüm numaralı dosyalar hiç değişmediği için doğrudan önbellekten, anında açılır.
+const CACHE = 'mono-v8';
+const DOSYA = ['./', 'index.html', 'oyun.css?v=8', 'veri.js?v=8', 'piyon.js?v=8', 'zar3b.js?v=8', 'motor.js?v=8', 'kayit.js?v=8', 'baglanti.js?v=8', 'ekran.js?v=8', 'manifest.json', 'ikon-192.png', 'font/gabarito-latin.woff2', 'font/gabarito-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(DOSYA.map(d => new Request(d, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('mono-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
-    if (r && r.status === 200) { const k = r.clone(); caches.open(CACHE).then(c => c.put(e.request, k)); }
-    return r;
-  }).catch(() => caches.match(e.request).then(r => r || caches.match('./'))));
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const sakla = r => { if (r && r.status === 200) { const k = r.clone(); caches.open(CACHE).then(c => c.put(e.request, k)); } return r; };
+  if (u.search.startsWith('?v=') || /\.(woff2|png)$/.test(u.pathname)) { e.respondWith(caches.match(e.request).then(h => h || fetch(e.request).then(sakla))); return; }
+  // Ağ yoksa yalnız sayfa isteğine sayfa döner; başka dosyanın yerine sayfa konmaz
+  e.respondWith(fetch(e.request).then(sakla).catch(() => caches.match(e.request).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });
