@@ -58,6 +58,11 @@
     if (vur) { try { ac = ac || new AudioContext(); ac.resume(); for (let t = 0; t < .2; t += .035 + Math.random() * .02) tik(t, .35, 2600 + Math.random() * 900); vur.forEach(([t, g]) => { tik(t, .5 + g * 2.2, 420 + Math.random() * 160); tik(t + .004, .25 + g * .9, 1900 + Math.random() * 700); }); } catch (e) {} return; }
     try { ac = ac || new AudioContext(); ac.resume(); let t = 0; while (t < .82) { tik(t, 1.1 - t * .5, 1500 + Math.random() * 1600); t += .05 + t * .1 + Math.random() * .03; } tik(.95, 2.2, 620); tik(1.04, 2, 720); } catch (e) {}
   }
+  // Metal piyonun tahtaya değişi
+  function piyonSes(son) {
+    if (navigator.vibrate) navigator.vibrate(son ? 22 : 7); if (!ayar.ses) return;
+    try { ac = ac || new AudioContext(); ac.resume(); tik(0, son ? 1.5 : .8, 760 + Math.random() * 120); tik(.003, son ? .5 : .28, 3100 + Math.random() * 500); } catch (e) {}
+  }
   function sesPara() {
     if (!ayar.ses) return;
     try { ac = ac || new AudioContext(); [1180, 1570].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .08; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .26); }); } catch (e) {}
@@ -98,7 +103,7 @@
     if (gorev === 'kasa') { if (!Z && !S) masaCiz(); yayin(); }
     sigdir(); alanKur();
     if (P) panelCiz();
-    uyanik();
+    uyanik(); haritaHazirla();
   }
 
   // ── Giriş
@@ -264,16 +269,85 @@
     else if (y) y.querySelectorAll('.duzZar').forEach((e, i) => e.classList.add('vt' + (i + 1)));
     const v = document.startViewTransition(ciz); v.finished.catch(() => {}); v.ready.catch(() => {}); return v.updateCallbackDone;
   }
+
+  // ── Harita: zardan ya da karttan sonra piyonun 3B tahtadaki yolculuğu
+  // Tahtanın özeti: p oyuncular [piyon, kare, kodeste mi, çıktı mı], e karelerdeki evler, k sıradaki, n hamle no, y bu hamlede uğranan kareler
+  const harOz = () => { const e = Array(40).fill(0); for (const x in S.m) e[x] = S.m[x].ev; return { p: S.o.map((o, i) => [piyonu(o, i), o.poz, o.kodes ? 1 : 0, o.iflas ? 1 : 0]), e: e.join(''), k: S.sira, n: S.hamle, y: S.yol.slice(-8) }; };
+  const harAl = h => { const t = (x, n) => Number.isInteger(x) && x >= 0 && x < n; return h && Array.isArray(h.p) && h.p.length > 0 && h.p.length < 7 && h.p.every(q => Array.isArray(q) && t(q[0], PIYON.length) && t(q[1], 40)) && t(h.k, h.p.length) && /^[0-5]{40}$/.test(h.e) && Array.isArray(h.y) && h.y.length < 9 && h.y.every(x => t(x, 40)) && Number.isInteger(h.n) ? h : null; };
+  // İki özet arasında sıradaki oyuncunun gittiği parçalar; geri alma ve sıra değişimi hareket sayılmaz
+  function bacak(a, b) {
+    if (az || !a || !b || a.k !== b.k || b.n < a.n || b.n === a.n && a.y.some((x, i) => x !== b.y[i])) return null;
+    const L = []; for (let i = b.n === a.n ? Math.max(0, a.y.length - 1) : 0; i < b.y.length - 1; i++) if (b.y[i] !== b.y[i + 1]) L.push([b.y[i], b.y[i + 1]]);
+    return L.length ? L : null;
+  }
+  let TH = null, thKur = null;
+  function haritaKur() {
+    if (thKur) return thKur;
+    return thKur = (async () => {
+      try {
+        if (!g3.TAHTA || !g3.MODEL) { thKur = null; return null; }
+        await Promise.all([600, 700, 800].map(w => document.fonts.load(`${w} 40px Gabarito`, 'Aşğİ₺')));
+        const c = document.createElement('canvas'); c.width = c.height = 64; const s = g3.TAHTA.kur(c); if (!s) return null;
+        c.addEventListener('webglcontextlost', () => { TH = null; thKur = null; }); return TH = { c, s };
+      } catch (e) { console.warn('harita', e); return null; }
+    })();
+  }
+  const g3 = globalThis, bosta = f => (window.requestIdleCallback || (x => setTimeout(x, 900)))(f, { timeout: 4000 });
+  function haritaHazirla() { if (!thKur && !az && (gorev === 'zar' && T.bagli || gorev === 'kasa' && zarli && S)) bosta(haritaKur); }
+  let thOlcek = 1;
+  // a: önceki özet, b: yeni özet, L: parçalar, z: ortada duracak zarlar, yeni: zar şimdi mi atıldı
+  async function harita(a, b, L, z, adi, yeni) {
+    const h = await haritaKur(); if (!h) return false;
+    const el = document.createElement('div'); el.className = 'harita'; el.innerHTML = `<div class="hTuval"></div><div class="hAlt" style="--n:${Math.max(4, adi.length)}"><h1>${kacis(adi)}</h1><div class="hBilgi">${yeni && zarMi(z) ? `<b>${z[0] + z[1]}</b>` : ''}<span class="hYer"></span></div></div>`;
+    const W = innerWidth, H = innerHeight, alt = Math.round(Math.min(170, H * .2)), ch = H - alt + 36, yer = el.querySelector('.hTuval'), hAd = el.querySelector('h1'), yaz = el.querySelector('.hYer');
+    const boyut = () => { const o = Math.min(devicePixelRatio || 1, 2) * thOlcek; h.c.width = Math.round(W * o); h.c.height = Math.round(ch * o); };
+    yer.style.height = ch + 'px'; el.querySelector('.hAlt').style.height = alt + 'px'; boyut(); yer.append(h.c);
+    // sayfadaki zarlar ve isim haritadaki yerlerine süzülür
+    const tuv = uyg.querySelector('.tuvalYeri'), kes = [], isR = uyg.querySelector('.isim h1');
+    if (yeni && tuv && ZAR3.var) for (const i of [0, 1]) { const k = ZAR3.kes(i); if (!k) continue; tuv.append(k); kes.push([k, k.getBoundingClientRect(), i]); }
+    const nR = isR && isR.getBoundingClientRect(); document.body.append(el);
+    const ES = { duration: 520, easing: 'cubic-bezier(.35,0,.2,1)', fill: 'both' }, birim = W / (2 * Math.tan(h.s.FOV / 2) * h.s.uzak() * Math.min(1, W / ch));
+    kes.forEach(([k, q, i]) => { k.style.cssText = `position:absolute;z-index:2;left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`; el.append(k);
+      const [zx, zy] = h.s.zarYer[i], o = h.s.zarBoy * birim * 1.42 / q.width; k.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .8 }, { transform: `translate(${W / 2 + zx * birim - q.left - q.width / 2}px,${ch / 2 + zy * birim - q.top - q.height / 2}px) scale(${o})`, opacity: 0 }], ES); });
+    const mR = hAd.getBoundingClientRect(); if (nR && nR.width) hAd.animate([{ transform: `translate(${nR.left + nR.width / 2 - mR.left - mR.width / 2}px,${nR.top + nR.height / 2 - mR.top - mR.height / 2}px) scale(${nR.height / mR.height})` }, { transform: 'none' }], ES);
+    yer.animate([{ opacity: 0 }, { opacity: 0, offset: .15 }, { opacity: 1 }], ES);
+    let gecildi = false; const basla = performance.now(); el.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - basla > 350) gecildi = true; });
+    const canli = b.p.map((q, i) => i).filter(i => !b.p[i][3]), kim = canli.indexOf(b.k), evler = [...b.e].map(Number); let kodes = a.p[b.k] ? a.p[b.k][2] : 0;
+    // zarla çıkan oyuncu kodesten yola çıkar
+    let yerler = canli.map(i => ({ m: b.p[i][0], poz: b.p[i][1], kodes: b.p[i][2] })), olc = 0, say = 0;
+    try {
+      for (let j = 0; j < L.length && !gecildi && TH === h; j++) {
+        const [x, y] = L[j], son = j === L.length - 1, iceri = son && y === 10 && !!b.p[b.k][2]; yaz.textContent = '';
+        yerler = yerler.map((q, i) => i === kim ? { ...q, poz: x, kodes: j ? 0 : kodes } : q);
+        const oy = h.s.oyun({ piyonlar: yerler, kim, yeni: { poz: y, kodes: iceri ? 1 : 0 }, kay: iceri, geri: (y - x + 40) % 40 === 37, yakin: j > 0, evler, zar: zarMi(z) ? z : null, zarGec: kes.length ? 400 : 0 });
+        const t0 = performance.now(); let v = 0, once = t0, yazildi = false;
+        for (;;) {
+          const s = performance.now(), t = s - t0; if (gecildi || TH !== h) break; h.s.oyun && oy.kare(Math.min(t, oy.sure));
+          for (; v < oy.vurus.length && t >= oy.vurus[v]; v++) piyonSes(v === oy.vurus.length - 1);
+          if (!yazildi && v === oy.vurus.length) { yazildi = true; const g = KARE[y].grup && GRUP[KARE[y].grup]; yaz.innerHTML = konum(iceri ? 'Kodes' : KARE[y].ad, g ? g.renk : '#C6DBC9'); }
+          if (t >= oy.sure) break;
+          if (s - once < 400) { olc += s - once; say++; } once = s;
+          if (say === 12) { if (olc / say > 34 && thOlcek > .45) { thOlcek *= .75; boyut(); } olc = say = 0; }
+          await kareBekle();
+        }
+      }
+      if (!gecildi) await bekle(250);
+    } catch (e) { console.warn('harita', e); }
+    return () => el.remove();
+  }
+  // Haritadan sonuca yumuşak geçiş
+  function haritadanCik(kapat) { const f = () => { kapat(); ciz(); }; if (!document.startViewTransition) return f(); const v = document.startViewTransition(f); v.finished.catch(() => {}); v.ready.catch(() => {}); return v.updateCallbackDone; }
   async function zarAt(fn, sessiz) {
-    if (donuyor) return; donuyor = true;
+    if (donuyor) return; donuyor = true; const once = harOz();
     try {
       if (!yap(fn)) return;
       yayin();
       // Zar ayrı telefondaysa burada animasyon yok; sonuç oradaki zar durunca görünür
       if (!zarli) { AR = null; if (zarBagli()) { donme = true; ciz(); await bekle(1900); donme = false; } ciz(); return; }
       await zarAnim(S.zar, 1000, sessiz);
-      AR = null;
-      if (document.startViewTransition && !az && S.asama === 'hamle') await gecis(); else ciz();
+      AR = null; const b = harOz(), L = S.asama === 'hamle' && bacak(once, b), k = L && await harita(once, b, L, S.zar, S.o[S.sira].ad, true);
+      if (k) await haritadanCik(k);
+      else if (document.startViewTransition && !az && S.asama === 'hamle') await gecis(); else ciz();
       scrollTo(0, 0);
     } finally { donuyor = false; }
   }
@@ -487,7 +561,7 @@
   const zarBagli = () => Date.now() - sonPing < 10000;
   function ozet() {
     if (!S) return { kip: 'yok' };
-    const o = S.id.slice(0, 8), i0 = S.is[0], p = S.o[S.sira], d = { oyun: o, say: S.r[3], son: i0 && i0.zar || S.zar, kim: p.ad, piyon: piyonu(p, S.sira) };
+    const o = S.id.slice(0, 8), i0 = S.is[0], p = S.o[S.sira], d = { oyun: o, say: S.r[3], son: i0 && i0.zar || S.zar, kim: p.ad, piyon: piyonu(p, S.sira), h: harOz() };
     const kisi = i => { d.kim = S.o[i].ad; d.piyon = piyonu(S.o[i], i); };
     const at = (kip, alt, fn) => { const D = JSON.parse(JSON.stringify(S)); fn(D); return Object.assign(d, { kip, alt, anahtar: `${o}-${S.r[3]}-${kip}`, z: kip === 'kamu' ? D.is[0].zar : D.zar }); };
     if (S.asama === 'ilk') {
@@ -564,6 +638,13 @@
     // Zar kasadan atıldıysa burada da dönsün
     if (!benimdi && T.cizili && atilir(o) && o.oyun === d.oyun && ((d.say - o.say) | 0) > 0 && zarMi(d.son)) await tDondur(d.son);
     if (T.gelen) { d = T.gelen; T.gelen = null; }
+    const ha = o && T.cizili && o.oyun === d.oyun && harAl(o.h), hb = ha && harAl(d.h), L = hb && bacak(ha, hb);
+    if (L) {
+      T.mesgul = true; let k = null; try { k = await harita(ha, hb, L, d.son, d.kim, hb.n > ha.n); } finally { T.mesgul = false; }
+      T.d = d; T.cizili = true; if (k) { try { await haritadanCik(k); } catch (e) {} }
+      if (T.gelen) { const y = T.gelen; T.gelen = null; if (k) return tIsle(y); d = y; }
+      if (k) return;
+    }
     T.d = d; T.cizili = true;
     if (!atilir(d) && !az && document.startViewTransition && uyg.querySelector('.toplam.var')) { gecis().catch(() => {}); return; }
     ciz();
@@ -604,7 +685,11 @@
 
   // ── Dokunuşlar
   const sayiAl = s => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
-  const git = (fn, ses) => { if (yap(fn, ses)) { ciz(); return true; } return false; };
+  const git = (fn, ses) => {
+    const once = zarli && S ? harOz() : null; if (!yap(fn, ses)) return false;
+    const b = once && S && S.asama === 'hamle' ? harOz() : null, L = b && bacak(once, b); if (!L) { ciz(); return true; }
+    donuyor = true; harita(once, b, L, S.zar, S.o[S.sira].ad).then(k => k ? haritadanCik(k) : ciz()).finally(() => { donuyor = false; }); return true;
+  };
   async function gecmisAc() { ac_('gecmis', { L: null }); const r = await K.liste(); if (P && P.ad === 'gecmis') { Object.assign(P, r); panelCiz(); } }
   const IS = {
     'z-basla'() { const L = adlariAl(); if (!L) return; ayarKaydet(); Z = { o: L.map((ad, renk) => ({ ad, renk, piyon: ayar.piyon[renk] })) }; zSira(0); scrollTo(0, 0); },

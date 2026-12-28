@@ -16,7 +16,7 @@ button:disabled{cursor:default}
 h1,h2,h3{line-height:1.15;font-weight:800;text-wrap:balance}
 #uyg{min-height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
 .ekran{flex:1;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) var(--k) max(14px,env(safe-area-inset-bottom))}
-body.hardal{background-color:var(--hardal);background-image:repeating-linear-gradient(0deg,rgba(255,240,190,.17) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(120,78,0,.10) 0 1px,transparent 1px 4px)}
+body.hardal,.harita{background-color:var(--hardal);background-image:repeating-linear-gradient(0deg,rgba(255,240,190,.17) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(120,78,0,.10) 0 1px,transparent 1px 4px)}
 
 /* ortak parçalar */
 .pul{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:#F4F7FB;border:3px solid var(--r);overflow:hidden}
@@ -261,3 +261,13 @@ dialog[open]{animation:cik .22s ease-out}
 ::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.3,.9,.3,1)}
 @media (prefers-reduced-motion:reduce){*,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media (max-height:640px){.masa{display:none}}
+
+/* Harita: piyonun 3B tahtadaki yolculuğu */
+.harita{position:fixed;inset:0;z-index:30;overflow:hidden;color:var(--lacivert);touch-action:manipulation;cursor:pointer}
+.hTuval{position:absolute;left:0;right:0;top:0;-webkit-mask:linear-gradient(#000 calc(100% - 60px),transparent);mask:linear-gradient(#000 calc(100% - 60px),transparent)}
+.hTuval canvas{display:block;width:100%;height:100%}
+.hAlt{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 var(--k) env(safe-area-inset-bottom);text-align:center}
+.hAlt h1{font-size:min(46px,calc((100vw - 34px)/(var(--n)*.6)));font-weight:900;letter-spacing:-.03em;line-height:1.05;white-space:nowrap}
+.hBilgi{display:flex;align-items:center;justify-content:center;gap:14px;min-height:56px}
+.hBilgi b{font-size:54px;font-weight:900;line-height:1;letter-spacing:-.04em}
+.hBilgi .konum{font-size:23px;font-weight:700}
