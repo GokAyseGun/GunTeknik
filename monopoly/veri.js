@@ -77,7 +77,6 @@
       { y: 'Yönetim kurulunun başına geçtin. Her oyuncuya ₺50 ver.', herkese: 50 },
       { y: 'Bütün yapılarına bakım: ev başına ₺25, otel başına ₺100.', onarim: [25, 100] },
       { y: 'Yeniköy’e git.', git: 39 },
-      { y: 'Para yağmuru! Kutudaki 100’lükleri havaya atın. Havada kapılan kapanın, yere düşen bankanın.', yagmur: 1 },
       { y: 'Evinin kirası geldi: ₺150 al.', al: 150 }
     ],
     fon: [

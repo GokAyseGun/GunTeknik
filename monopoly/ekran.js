@@ -7,7 +7,7 @@
   const az = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const bekle = ms => new Promise(r => setTimeout(r, ms));
 
-  let S = null, H = [], P = null, AR = null, YG = null, donuyor = false;
+  let S = null, H = [], P = null, AR = null, donuyor = false;
   const ayar = Object.assign({ ses: true, adlar: [], para: 1500 }, K.oku('mono_ayar', {}));
   const kaydet = () => K.yaz('mono_oyun', S ? { S, H: H.slice(-12) } : null);
   const ayarKaydet = () => K.yaz('mono_ayar', ayar);
@@ -145,7 +145,7 @@
     try {
       if (!yap(fn)) return;
       sesZar(); await zarAnim(S.zar, 1150);
-      AR = YG = null;
+      AR = null;
       if (document.startViewTransition && !az && S.asama === 'hamle') { const v = document.startViewTransition(ciz); v.finished.catch(() => {}); await v.updateCallbackDone; } else ciz();
       scrollTo(0, 0);
     } finally { donuyor = false; }
@@ -189,12 +189,6 @@
       return kart(`<div class="serit" style="--c:${i.deste === 'sans' ? '#DD7A22' : '#2C5FB8'};--y:${i.deste === 'sans' ? '#1F1408' : '#fff'}">${i.deste === 'sans' ? 'Şans' : 'Kamu Fonu'}</div>`, `<p class="buyuk">${c.y}</p><button class="dugme" data-is="kart">Tamam</button>`);
     }
     if (i.tip === 'kamuZar') return kart(tapuBas(i.poz), `<p class="buyuk">Sahibi ${ad(M.kimin(S, i.poz))}. Kira için zar at, toplamın ${i.kat} katını öde.</p><button class="dugme" data-is="kamuZar">Zar at</button>`);
-    if (i.tip === 'yagmur') {
-      YG = YG || S.o.map(() => 0);
-      return kart('<div class="serit" style="--c:#DD7A22;--y:#1F1408">Para yağmuru</div>', `<p>Kutudaki 100’lükleri havaya atın. Havada kaç tane kaptığınızı girin, uygulama hesaba eklesin.</p>
-        ${M.kalan(S).map(x => `<div class="satir">${pul(x, 1)}<span class="ad">${ad(x)}</span><span class="adim"><button data-is="yg" data-k="${x}" data-v="-1" aria-label="${ad(x)} azalt" ${YG[x] ? '' : 'disabled'}>−</button><output>${YG[x]}</output><button data-is="yg" data-k="${x}" data-v="1" aria-label="${ad(x)} artır" ${YG[x] < 30 ? '' : 'disabled'}>+</button></span></div>`).join('')}
-        <button class="dugme" data-is="yagmur">Hesaplara ekle</button>`);
-    }
     if (i.tip === 'ode') {
       const t = M.borc(i), p = S.o[i.kim], eksik = t - p.para, tek = i.kalem.length === 1 ? i.kalem[0].kime : null;
       const nereye = typeof tek === 'number' ? ye(S.o[tek].ad) : tek === 'otopark' ? 'otopark kasasına' : tek === 'banka' ? 'bankaya' : `her oyuncuya ${tl(i.kalem[0].tutar)}, toplam`;
@@ -307,14 +301,13 @@
   async function gecmisAc() { ac_('gecmis', { L: null }); const r = await K.liste(); if (P && P.ad === 'gecmis') { Object.assign(P, r); panelCiz(); } }
   const IS = {
     basla, zar: () => zarAt(() => M.zarAt(S)), baslat: () => git(() => M.baslat(S)),
-    geri() { if (!H.length || donuyor) return; S = JSON.parse(H.pop()); AR = YG = null; kaydet(); ciz(); soyle('Son işlem geri alındı'); },
+    geri() { if (!H.length || donuyor) return; S = JSON.parse(H.pop()); AR = null; kaydet(); ciz(); soyle('Son işlem geri alındı'); },
     kefalet: () => git(() => M.kefalet(S), 1), cikisKarti: () => git(() => M.cikisKarti(S)),
     al: () => git(() => M.al(S), 1), almadi: () => git(() => M.almadi(S)), ode: () => git(() => M.ode(S), 1),
     kart: () => { if (git(() => M.kartUygula(S))) scrollTo(0, 0); }, kamuZar: () => { if (git(() => M.kamuZar(S))) sesZar(); },
     'ar-kim'(d) { AR.kim = +d.v; ciz(); }, 'ar-ekle'(d) { AR.f += +d.v; ciz(); },
     'ar-sat'() { if (AR.kim === null) return soyle('Kazananı seç'); if (yap(() => M.artirma(S, AR.kim, AR.f), 1)) { AR = null; ciz(); } },
     'ar-yok'() { if (yap(() => M.artirma(S, null))) { AR = null; ciz(); } },
-    yg(d) { YG[+d.k] = Math.max(0, YG[+d.k] + +d.v); ciz(); }, yagmur() { if (yap(() => M.yagmur(S, YG), 1)) { YG = null; ciz(); } },
     sonraki() { if (git(() => M.sonraki(S))) scrollTo(0, 0); },
     koy: d => git(() => M.koy(S, +d.v), 1), sok: d => git(() => M.sok(S, +d.v), 1), ipotek: d => git(() => M.ipotek(S, +d.v), 1), bosalt: d => git(() => M.bosalt(S, d.v, +d.k), 1),
     birer(d) { const e = birerEngel(d.v); if (e) return soyle(e); git(() => birerKoy(S, d.v), 1); },
@@ -330,7 +323,7 @@
     'p-sil': () => ac_('onay', { bas: 'Oyunu sil', soru: 'Bu oyun kaydedilmeden silinecek ve isim ekranına dönülecek.', evet: 'Oyunu sil', kotu: 1, fn: () => { S = null; H = []; kaydet(); ciz(); } }),
     onayla() { const f = P.fn; kapat(); f(); scrollTo(0, 0); },
     ses() { ayar.ses = !ayar.ses; ayarKaydet(); panelCiz(); }, kapat,
-    yeni() { S = null; H = []; AR = YG = null; kaydet(); ciz(); scrollTo(0, 0); }
+    yeni() { S = null; H = []; AR = null; kaydet(); ciz(); scrollTo(0, 0); }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (!b || b.disabled || donuyor) return; const f = IS[b.dataset.is]; if (f) f(b.dataset); });
   document.addEventListener('input', e => {
@@ -352,7 +345,7 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') uyanik(); });
   addEventListener('online', () => K.gonder());
 
-  const k = K.oku('mono_oyun', null); if (k && k.S && k.S.v === 1) { S = k.S; H = k.H || []; }
+  const k = K.oku('mono_oyun', null); if (k && k.S) { S = M.guncelle(k.S); H = (k.H || []).map(h => JSON.stringify(M.guncelle(JSON.parse(h)))); }
   ciz(); K.gonder().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

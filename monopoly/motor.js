@@ -26,7 +26,7 @@
 
   function yeni(adlar, para, tohum, id) {
     const S = {
-      v: 1, id, basla: Date.now(), bitis: 0, r: tohum.map(x => x | 0),
+      v: 2, id, basla: Date.now(), bitis: 0, r: tohum.map(x => x | 0),
       o: adlar.map((ad, i) => ({ ad, renk: i, para, poz: 0, kodes: false, deneme: 0, kart: [], iflas: false, kiraAl: 0, kiraVer: 0, gecis: 0, kodesSay: 0 })),
       ilkPara: para, m: {}, otopark: 0, deste: null, sira: 0, asama: 'ilk',
       ilk: { aday: adlar.map((_, i) => i), i: 0, sonuc: {}, esit: false, kazanan: null },
@@ -162,14 +162,15 @@
     if (c.geri) { p.poz = (p.poz - c.geri + 40) % 40; S.yol.push(p.poz); varis(S, {}); }
     if (c.yakin) { let n = 1; while (KARE[(p.poz + n) % 40].tip !== c.yakin) n++; ileri(S, n); varis(S, c.yakin === 'ist' ? { kat: 2 } : { on: 1 }); }
     if (c.kodes) kodese(S);
-    if (c.yagmur) S.is.unshift({ tip: 'yagmur' });
     isle(S); return null;
   }
-  function yagmur(S, adet) {
-    if (!S.is[0] || S.is[0].tip !== 'yagmur') return 'Para yağmuru yok';
-    S.is.shift();
-    adet.forEach((n, i) => { if (n > 0 && !S.o[i].iflas) { S.o[i].para += n * 100; yaz(S, `Para yağmuru: ${S.o[i].ad} ${tl(n * 100)} kaptı.`); } });
-    isle(S); return null;
+  // v1 kayıtlarında Şans destesinin 14. sırasında kaldırılan Para Yağmuru kartı vardı
+  function guncelle(S) {
+    if (S.v !== 1) return S;
+    const no = n => n > 14 ? n - 1 : n;
+    S.deste.sans = S.deste.sans.filter(n => n !== 14).map(no);
+    S.is = S.is.filter(i => i.tip !== 'yagmur' && !(i.tip === 'kart' && i.deste === 'sans' && i.no === 14)).map(i => i.tip === 'kart' && i.deste === 'sans' ? { ...i, no: no(i.no) } : i);
+    S.v = 2; return S;
   }
   function kamuZar(S) {
     const i = S.is[0]; if (!i || i.tip !== 'kamuZar') return 'Zar gerekmiyor';
@@ -354,7 +355,7 @@
     return null;
   }
 
-  g.MOTOR = { tl, ye, nin, yeni, zarAt, baslat, kartUygula, yagmur, kamuZar, al, almadi, artirma, ode, iflas, kefalet, cikisKarti, koyEngel, koy, sokEngel, sok, bosalt,
+  g.MOTOR = { tl, ye, nin, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, kefalet, cikisKarti, koyEngel, koy, sokEngel, sok, bosalt,
     ipotekEngel, ipotek, ipotekDeger, ipotekBedel, kaldirBedel, ipotekFaiz, takasUygun, takasEngel, takas, sonraki, siradaki, bitir,
     kimin, grupKare, tamSet, mulkler, yapi, kalan, aktif, borc, kira, servet };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
