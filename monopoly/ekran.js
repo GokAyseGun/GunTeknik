@@ -8,6 +8,8 @@
   const bekle = ms => new Promise(r => setTimeout(r, ms));
 
   let S = null, Z = null, H = [], P = null, AR = null, donuyor = false;
+  // Görev: 'kasa' oyunu yönetir, 'zar' masanın ortasında durup kasaya bağlı zar atar
+  let gorev = null;
   const ayar = Object.assign({ ses: true, adlar: [], para: 1500 }, K.oku('mono_ayar', {}));
   const kaydet = () => K.yaz('mono_oyun', S ? { S, H: H.slice(-12) } : null);
   const ayarKaydet = () => K.yaz('mono_ayar', ayar);
@@ -21,6 +23,7 @@
   const IK = {
     geri: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14"/><path d="M4 9.5h10a6 6 0 0 1 0 12h-4"/></svg>',
     menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    zar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M12 12h.01" stroke-width="3"/></svg>',
     kapat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'
   };
   const NOKTA = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
@@ -52,7 +55,7 @@
     try { ac = ac || new AudioContext(); [1180, 1570].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .08; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .26); }); } catch (e) {}
   }
   let kilit = null;
-  async function uyanik() { try { if ((Z || S && S.asama !== 'bitti') && navigator.wakeLock && document.visibilityState === 'visible' && (!kilit || kilit.released)) kilit = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  async function uyanik() { try { if ((Z || gorev === 'zar' || S && S.asama !== 'bitti') && navigator.wakeLock && document.visibilityState === 'visible' && (!kilit || kilit.released)) kilit = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
   // ── Hamleyi uygula
   function yap(fn, ses) {
@@ -71,10 +74,11 @@
     K.gonder().catch(() => {});
   }
   function ciz() {
-    document.body.classList.toggle('hardal', !S || S.asama !== 'hamle');
-    document.querySelector('meta[name=theme-color]').content = !S || S.asama !== 'hamle' ? '#E0AE2E' : '#E4EEF6';
-    uyg.innerHTML = Z ? zarKismi() : !S ? giris() : S.asama === 'bitti' ? sonuc() : S.asama === 'hamle' ? hamle() : zarEkrani();
-    if (Z) zarYerles(); else if (!S) masaCiz();
+    const hardal = gorev !== 'kasa' || !S || S.asama !== 'hamle';
+    document.body.classList.toggle('hardal', hardal);
+    document.querySelector('meta[name=theme-color]').content = hardal ? '#E0AE2E' : '#E4EEF6';
+    uyg.innerHTML = gorev === 'zar' ? tEkran() : !gorev ? gorevEkrani() : Z ? zarKismi() : !S ? giris() : S.asama === 'bitti' ? sonuc() : S.asama === 'hamle' ? hamle() : zarEkrani();
+    if (gorev === 'zar') tYerles(); else if (gorev === 'kasa') { if (Z) zarYerles(Z.zar); else if (!S) masaCiz(); yayin(); }
     if (P) panelCiz();
     uyanik();
   }
@@ -83,13 +87,14 @@
   function giris() {
     const L = ayar.adlar;
     return `<main class="ekran giris"><h1>Tapu Memuru</h1><p>Zarı, bankayı ve tapuları telefon tutar. Tahta ve piyonlar masada kalır.</p>
+      <button class="zarBag" data-is="p-bag">${IK.zar}<span>Zar telefonunun kodu <b>${kodYaz(kod())}</b></span><i class="nokta"></i></button>
       <div class="masa" id="masa" aria-hidden="true"></div>
       <ol class="isimler">${Array.from({ length: 6 }, (_, i) => `<li><span class="pul" style="background:${RENK[i]}" aria-hidden="true">${i + 1}</span><input data-ad="${i}" value="${kacis(L[i] || '')}" maxlength="14" placeholder="${i ? 'Soldaki komşusu' : 'İlk oyuncu'}" aria-label="${i + 1}. oyuncunun adı" autocomplete="off" autocapitalize="words" enterkeyhint="next"></li>`).join('')}</ol>
       <label class="ayar">Başlangıç parası <input class="alan1" id="para" inputmode="numeric" value="${ayar.para}" maxlength="5"></label>
       <button class="dugme" data-is="basla">Başlayanı zarla seç</button>
-      <button class="dugme ikinci" style="margin-top:10px" data-is="z-basla">Zar</button>
-      <p class="not" style="margin-top:8px">Zar kısmında sadece sırayla zar atılır, para ve tapu tutulmaz.</p>
-      <button class="bag" data-is="p-gecmis">Geçmiş oyunlar</button></main>`;
+      <button class="dugme ikinci" style="margin-top:10px" data-is="z-basla">Kasasız zar</button>
+      <p class="not" style="margin-top:8px">Kasasız zarda bu telefonla sadece sırayla zar atılır, para ve tapu tutulmaz.</p>
+      <button class="bag" data-is="p-gecmis">Geçmiş oyunlar</button><button class="bag" data-is="g-degis">Görevi değiştir</button></main>`;
   }
   const girisAdlar = () => [...uyg.querySelectorAll('[data-ad]')].map(x => x.value.trim().replace(/\s+/g, ' '));
   function masaCiz() {
@@ -127,11 +132,11 @@
       <button class="dugme sonra" data-is="z-sonraki">Sıra: ${kacis(Z.o[(Z.sira + 1) % Z.o.length].ad)}</button></main>`;
   }
   // Atılmış zar ekranda dururken: zarlar köşelerde, toplam ortada
-  function zarYerles() {
-    if (!Z.zar) return;
+  function zarYerles(z) {
+    if (!z) return;
     const [x, y] = zarYeri(uyg.querySelector('.alan')), t = $('#toplam');
     $('#kup1').style.translate = `${-x}px ${-y}px`; $('#kup2').style.translate = `${x}px ${y}px`;
-    t.textContent = Z.zar[0] + Z.zar[1]; t.style.animation = 'none'; t.classList.add('var');
+    t.textContent = z[0] + z[1]; t.style.animation = 'none'; t.classList.add('var');
   }
   function guvenliZar() { const b = new Uint8Array(1); do crypto.getRandomValues(b); while (b[0] >= 252); return b[0] % 6 + 1; }
   async function zAt() {
@@ -166,7 +171,8 @@
   }
 
   // ── Zar ekranı
-  const ustCubuk = () => `<div class="ustcubuk"><button class="simge" data-is="geri" aria-label="Geri al" ${H.length ? '' : 'disabled'}>${IK.geri}</button><button class="simge" data-is="p-menu" aria-label="Menü">${IK.menu}</button></div>`;
+  const bagDugme = () => `<button class="simge bagSimge" data-is="p-bag" aria-label="Zar telefonu">${IK.zar}<i class="nokta"></i></button>`;
+  const ustCubuk = () => `<div class="ustcubuk"><button class="simge" data-is="geri" aria-label="Geri al" ${H.length ? '' : 'disabled'} style="margin-right:auto">${IK.geri}</button>${bagDugme()}<button class="simge" data-is="p-menu" aria-label="Menü">${IK.menu}</button></div>`;
   const zarAlani = () => { const z = S.zar || [6, 5]; return `<button class="alan" data-is="zar" aria-label="Zar at">${kup(1, z[0])}${kup(2, z[1])}<span class="toplam" id="toplam"></span><span class="ipucu">Zara dokun</span></button>`; };
   function zarEkrani() {
     if (S.asama === 'ilk') {
@@ -199,11 +205,11 @@
     ks[0].classList.add('vt1'); ks[1].classList.add('vt2'); t.classList.add('vtt');
     await bekle(az ? 60 : dur);
   }
-  async function zarAt(fn) {
+  async function zarAt(fn, sessiz) {
     if (donuyor) return; donuyor = true;
     try {
       if (!yap(fn)) return;
-      sesZar(); await zarAnim(S.zar, 1150);
+      yayin(); if (!sessiz) sesZar(); await zarAnim(S.zar, 1150);
       AR = null;
       if (document.startViewTransition && !az && S.asama === 'hamle') { const v = document.startViewTransition(ciz); v.finished.catch(() => {}); await v.updateCallbackDone; } else ciz();
       scrollTo(0, 0);
@@ -265,7 +271,7 @@
   function hamle() {
     const p = S.o[S.sira], z = S.zar || [1, 1], bos = !S.is.length, i0 = S.is[0], yetmiyor = i0 && i0.tip === 'ode' && S.o[i0.kim].para < M.borc(i0), s = S.tekrar ? S.sira : M.siradaki(S);
     return `<main class="ekran hamle"><div class="bas">${mini(z[0], 'vt1')}${mini(z[1], 'vt2')}<span class="t vtt">${z[0] + z[1]}</span>
-        <button class="simge" data-is="geri" aria-label="Geri al" ${H.length ? '' : 'disabled'}>${IK.geri}</button><button class="simge" data-is="p-menu" aria-label="Menü" style="margin-right:-8px">${IK.menu}</button></div>
+        <button class="simge" data-is="geri" aria-label="Geri al" ${H.length ? '' : 'disabled'}>${IK.geri}</button>${bagDugme()}<button class="simge" data-is="p-menu" aria-label="Menü" style="margin-right:-8px">${IK.menu}</button></div>
       <header class="kisi">${pul(S.sira)}<h1>${ad(S.sira)}</h1><span class="para">${tl(p.para)}</span></header>
       ${yolu()}
       ${S.olay.length ? `<ul class="olay" aria-live="polite">${S.olay.slice(-5).map(o => `<li>${kacis(o)}</li>`).join('')}</ul>` : ''}
@@ -318,7 +324,12 @@
         ${t.b === null ? '' : `${yan('a')}${yan('b')}<div id="tkson">${takasSon()}</div>`}</div>`;
     },
     menu() {
-      return pBas('Menü') + `<div class="pic"><div class="menu"><button data-is="p-masa">Kimde ne var</button><button data-is="p-kayit">Oyunun kaydı</button><button data-is="p-kural">Uygulanan kurallar</button><button data-is="p-gecmis">Geçmiş oyunlar</button><button data-is="ses">Zar sesi: ${ayar.ses ? 'açık' : 'kapalı'}</button>${S && S.asama !== 'ilk' ? '<button data-is="p-bitir">Oyunu bitir ve sırala</button>' : ''}<button data-is="p-sil" class="uyari">Oyunu sil</button></div></div>`;
+      return pBas('Menü') + `<div class="pic"><div class="menu"><button data-is="p-masa">Kimde ne var</button><button data-is="p-bag">Zar telefonu</button><button data-is="p-kayit">Oyunun kaydı</button><button data-is="p-kural">Uygulanan kurallar</button><button data-is="p-gecmis">Geçmiş oyunlar</button><button data-is="ses">Zar sesi: ${ayar.ses ? 'açık' : 'kapalı'}</button>${S && S.asama !== 'ilk' ? '<button data-is="p-bitir">Oyunu bitir ve sırala</button>' : ''}<button data-is="p-sil" class="uyari">Oyunu sil</button></div></div>`;
+    },
+    bag() {
+      const v = zarBagli();
+      return pBas('Zar telefonu') + `<div class="pic"><p class="buyukKod">${kodYaz(kod())}</p><p><b>${v ? 'Bağlı, zarlar iki telefonda birlikte görünür.' : BAG.hazir() ? 'Zar telefonu bekleniyor.' : 'İnternete bağlanılıyor.'}</b></p>
+        <ol class="duz"><li>İkinci telefonda bu sayfayı açıp görev olarak Zar’ı seç.</li><li>Yukarıdaki kodu yaz. Telefon kodu hatırlar, bir daha sormaz.</li><li>Telefonu masanın ortasına koy.</li></ol><p class="not">İki telefonda da internet olsun, aynı wifi’da olmaları gerekmez. Bağlantı koparsa zar buradan da atılır.</p></div>`;
     },
     masa() {
       return pBas('Kimde ne var') + `<div class="pic">${S.o.map((o, i) => { const T = M.mulkler(S, i); return `<section class="taraf"><h3>${pul(i, 1)}${ad(i)}<span class="para" style="margin-left:auto">${o.iflas ? 'çıktı' : tl(o.para)}</span></h3>${o.iflas ? '' : `<p class="not">${o.kodes ? 'Kodeste' : KARE[o.poz].ad}${o.kart.length ? `. Kodesten çıkış kartı: ${o.kart.length}` : ''}</p>${T.length ? `<div class="secim">${T.map(p => `<span class="mulk" style="--c:${renk(p)};min-height:0">${KARE[p].ad}${S.m[p].ip ? ' (ipotekli)' : S.m[p].ev === 5 ? ', otel' : S.m[p].ev ? `, ${S.m[p].ev} ev` : ''}</span>`).join('')}</div>` : ''}`}</section>`; }).join('')}<p class="not">Otoparkta biriken: ${tl(S.otopark)}</p></div>`;
@@ -354,12 +365,104 @@
       <div style="flex:1;min-height:20px"></div><div style="display:grid;gap:10px"><button class="dugme" data-is="yeni">Yeni oyun</button><button class="dugme ikinci" data-is="p-gecmis">Geçmiş oyunlar</button></div></main>`;
   }
 
+  // ── Görev seçimi ve iki telefonun bağlantısı
+  const kodYaz = k => k.slice(0, 3) + ' ' + k.slice(3);
+  function kod() { let k = K.oku('mono_kod', null); if (!/^\d{6}$/.test(k)) { k = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000); K.yaz('mono_kod', k); } return k; }
+  function gorevEkrani() {
+    return `<main class="ekran gorev"><h1>Bu telefon ne yapacak?</h1>
+      <button class="gorevSec" data-is="g-kasa"><b>Kasa</b><span>Oyunu yönetir: isimler, para, tapular, evler, kartlar. Oyun tek telefonla da oynanır.</span></button>
+      <button class="gorevSec" data-is="g-zar"><span class="gorevZar">${mini(5)}${mini(3)}</span><b>Zar</b><span>Masanın ortasında durur. Burada atılan zar kasada da atılır.</span></button></main>`;
+  }
+
+  // Kasa tarafı: oyunun zarla ilgili özetini yayınlar. z, sıradaki atışın sonucudur; zar telefonu beklemeden döndürebilsin diye önden gider
+  let sonPing = 0;
+  const zarBagli = () => Date.now() - sonPing < 10000;
+  function ozet() {
+    if (!S) return { kip: 'yok' };
+    const o = S.id.slice(0, 8), i0 = S.is[0], p = S.o[S.sira], d = { oyun: o, say: S.r[3], son: i0 && i0.zar || S.zar, kim: p.ad };
+    const at = (kip, alt, fn) => { const D = JSON.parse(JSON.stringify(S)); fn(D); return Object.assign(d, { kip, alt, anahtar: `${o}-${S.r[3]}-${kip}`, z: kip === 'kamu' ? D.is[0].zar : D.zar }); };
+    if (S.asama === 'ilk') {
+      if (S.ilk.kazanan !== null) return Object.assign(d, { kip: 'bilgi', kim: S.o[S.ilk.kazanan].ad, alt: 'En yükseği attı, oyuna başlıyor' });
+      d.kim = S.o[S.ilk.aday[S.ilk.i]].ad; return at('ilk', S.ilk.esit ? 'Eşitlik var, yeniden atıyor' : 'Başlamak için atıyor', M.zarAt);
+    }
+    if (S.asama === 'zar') return at('zar', p.kodes ? `Kodeste, çift atarsa çıkar. ${p.deneme + 1}. deneme` : 'Zar atıyor', M.zarAt);
+    if (S.asama === 'bitti') return Object.assign(d, { kip: 'bilgi', kim: S.o[S.sonuc[0].i].ad, alt: 'Oyunu kazandı' });
+    if (i0 && i0.tip === 'kamuZar') return at('kamu', 'Kira için zar atıyor', M.kamuZar);
+    return Object.assign(d, { kip: 'bekle', kodes: p.kodes, alt: p.iflas ? 'İflas etti' : p.kodes ? 'Kodeste' : KARE[p.poz].ad, cift: S.tekrar });
+  }
+  const yayin = hep => { if (gorev === 'kasa' && (hep || zarBagli())) BAG.gonder('durum', ozet()); };
+  function kasaAl(tip, v) {
+    if (tip === 'ping') { const once = zarBagli(); sonPing = Date.now(); if (!once) bagGoster(); yayin(true); }
+    else if (tip === 'at') {
+      const d = ozet(); if (donuyor || !d.anahtar || v.a !== d.anahtar) return yayin(true);
+      if (d.kip === 'kamu') git(() => M.kamuZar(S)); else zarAt(() => M.zarAt(S), 1);
+    }
+  }
+  function bagGoster() { document.body.classList.toggle('zarBagli', zarBagli()); if (P && P.ad === 'bag') panelCiz(); }
+
+  // Zar tarafı: T.d ekrandaki özet, T.gelen animasyon bitince işlenecek özet, T.benim bu telefondan atılan atışın anahtarı
+  const T = { d: null, gelen: null, mesgul: false, benim: null, sonGelen: 0, bagli: false };
+  const zarMi = z => Array.isArray(z) && z.length === 2 && z.every(n => Number.isInteger(n) && n > 0 && n < 7);
+  const atilir = d => !!d && ['zar', 'ilk', 'kamu'].includes(d.kip) && zarMi(d.z);
+  const tUst = `<div class="ustcubuk"><button class="bag koyu" data-is="g-degis">Görevi değiştir</button>`;
+  function tEkran() {
+    const k = K.oku('mono_zar_kod', null), d = T.d;
+    if (!k) return `<main class="ekran">${tUst}</div><form id="kodF" class="kodForm"><h1>Kasanın kodu</h1><p>Kasa telefonunda isim ekranının üstünde ya da zar simgesine dokununca yazar.</p><input class="alan1" name="k" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Kasanın 6 haneli kodu"><button class="dugme">Bağlan</button></form></main>`;
+    if (!T.bagli || !d || d.kip === 'yok') return `<main class="ekran">${tUst}<button class="bag koyu" data-is="t-kod">Kodu değiştir</button></div><div class="bekle"><div class="bekleZar">${mini(5)}${mini(3)}</div><h1>${T.bagli ? 'Kasaya bağlı' : 'Kasa bekleniyor'}</h1><p>${T.bagli ? 'Oyun başlayınca sıradaki isim burada çıkar.' : `Kasa telefonunda uygulama açık olsun. Aranan kod: <b>${kodYaz(k)}</b>`}</p></div></main>`;
+    const a = atilir(d), z = a ? [6, 5] : zarMi(d.son) ? d.son : null;
+    return `<main class="ekran zarK" data-is="t-at">${tUst}<button class="bag koyu" data-is="z-ses">Ses: ${ayar.ses ? 'açık' : 'kapalı'}</button></div>
+      <header class="kimde" aria-live="polite"><h1>${kacis(d.kim)}</h1><p class="${d.kodes ? 'kodesUyari' : a ? '' : 'yer'}">${kacis(d.alt)}</p></header>
+      <button class="alan" data-is="t-at" aria-label="Zar at">${z ? kup(1, z[0]) + kup(2, z[1]) : ''}<span class="toplam" id="toplam"></span><span class="ipucu">${a ? 'Zara dokun' : ''}</span></button>
+      <p class="tAlt">${d.kip === 'bekle' ? (d.cift ? 'Çift geldi. Kasa devam deyince tekrar atacak.' : 'Kasa sırayı geçirince sonraki isim gelir.') : ''}</p></main>`;
+  }
+  function tYerles() { const d = T.d; if (T.bagli && d && !atilir(d) && uyg.querySelector('.alan') && zarMi(d.son)) zarYerles(d.son); }
+  async function tDondur(z) { T.mesgul = true; try { sesZar(); await zarAnim(z, 1150, 900); } finally { T.mesgul = false; } }
+  async function tIsle(d) {
+    if (T.mesgul) { T.gelen = d; return; }
+    const o = T.d;
+    if (T.benim && d.anahtar === T.benim) return; // kasa atışı daha işlemedi
+    const benimdi = !!T.benim; T.benim = null;
+    if (o && JSON.stringify(o) === JSON.stringify(d) && T.cizili) return;
+    // Zar kasadan atıldıysa burada da dönsün
+    if (!benimdi && T.cizili && atilir(o) && o.oyun === d.oyun && ((d.say - o.say) | 0) > 0 && zarMi(d.son)) await tDondur(d.son);
+    if (T.gelen) { d = T.gelen; T.gelen = null; }
+    T.d = d; T.cizili = true; ciz();
+    if (atilir(d) && (!o || o.anahtar !== d.anahtar)) isimGoster();
+  }
+  function zarAl(tip, v) {
+    if (tip === 'baglandi') return BAG.gonder('ping');
+    if (tip !== 'durum' || !v.kip) return;
+    T.sonGelen = Date.now(); if (!T.bagli) { T.bagli = true; T.cizili = false; }
+    if (v.kip !== 'yok') { v.kim = String(v.kim || '').slice(0, 20); v.alt = String(v.alt || '').slice(0, 60); }
+    tIsle(v);
+  }
+  async function tAt() {
+    const d = T.d; if (T.mesgul || T.benim || performance.now() < isimBitis) return;
+    if (!atilir(d)) return soyle(d.kip === 'bekle' ? 'Sırayı kasa geçirir' : 'Kasanın başlatması bekleniyor');
+    const a = d.anahtar; T.benim = a; let n = 0;
+    BAG.gonder('at', { a });
+    const tt = setInterval(() => { if (T.benim !== a || T.gelen && T.gelen.anahtar !== a) return clearInterval(tt); if (++n > 12) { clearInterval(tt); T.benim = null; T.cizili = false; return; } BAG.gonder('at', { a }); }, 1000);
+    await tDondur(d.z);
+    if (T.gelen) { const y = T.gelen; T.gelen = null; tIsle(y); }
+  }
+  function baglantiKur() {
+    sonPing = 0; T.bagli = T.cizili = false; T.d = T.gelen = T.benim = null;
+    const k = K.oku('mono_zar_kod', null);
+    if (gorev === 'kasa') BAG.ac(kod(), kasaAl); else if (gorev === 'zar' && k) BAG.ac(k, zarAl); else BAG.kapat();
+  }
+  function gorevSec(g) { gorev = g; K.yaz('mono_gorev', g); baglantiKur(); ciz(); scrollTo(0, 0); }
+  setInterval(() => {
+    if (gorev === 'kasa') bagGoster();
+    else if (gorev === 'zar') { BAG.gonder('ping'); if (T.bagli && Date.now() - T.sonGelen > 10000 && !T.mesgul) { T.bagli = T.cizili = false; T.benim = null; ciz(); } }
+  }, 3000);
+
   // ── Dokunuşlar
   const sayiAl = s => parseInt(String(s).replace(/\D/g, ''), 10) || 0;
   const git = (fn, ses) => { if (yap(fn, ses)) { ciz(); return true; } return false; };
   async function gecmisAc() { ac_('gecmis', { L: null }); const r = await K.liste(); if (P && P.ad === 'gecmis') { Object.assign(P, r); panelCiz(); } }
   const IS = {
     'z-basla'() { const L = adlariAl(); if (!L) return; ayar.adlar = L; ayarKaydet(); Z = { o: L.map((ad, renk) => ({ ad, renk })) }; zSira(0); scrollTo(0, 0); },
+    'g-kasa': () => gorevSec('kasa'), 'g-zar': () => gorevSec('zar'), 'g-degis': () => gorevSec(null), 't-at': tAt, 't-kod'() { K.yaz('mono_zar_kod', null); baglantiKur(); ciz(); }, 'p-bag': () => ac_('bag'),
     'z-at': zAt, 'z-sonraki': () => zSira(Z.sira + 1), 'z-sil': d => zSil(+d.v), 'z-ses'() { ayar.ses = !ayar.ses; ayarKaydet(); ciz(); },
     'z-cik': () => ac_('onay', { bas: 'Ana sayfa', soru: 'Zar kısmı kapanacak. İsimler ana sayfada yazılı kalır.', evet: 'Ana sayfaya dön', fn() { Z = null; zKaydet(); ciz(); } }),
     basla, zar: () => zarAt(() => M.zarAt(S)), baslat: () => git(() => M.baslat(S)),
@@ -399,6 +502,11 @@
     const n = uyg.querySelector(`[data-ad="${+e.target.dataset.ad + 1}"]`); n ? n.focus() : e.target.blur();
   });
   document.addEventListener('submit', async e => {
+    if (e.target.id === 'kodF') {
+      e.preventDefault(); const k = e.target.elements.k.value.replace(/\D/g, '');
+      if (k.length !== 6) return soyle('Kod 6 haneli');
+      K.yaz('mono_zar_kod', k); baglantiKur(); return ciz();
+    }
     if (e.target.id !== 'girisF') return; e.preventDefault();
     const f = e.target, b = f.querySelector('button'); b.disabled = true; b.textContent = 'Giriş yapılıyor';
     try { if (await K.giris(f.elements.e.value.trim(), f.elements.p.value)) return gecmisAc(); soyle('E-posta ya da şifre hatalı'); } catch (x) { soyle('Bağlantı kurulamadı'); }
@@ -409,6 +517,8 @@
 
   const k = K.oku('mono_oyun', null); if (k && k.S) { S = M.guncelle(k.S); H = (k.H || []).map(h => JSON.stringify(M.guncelle(JSON.parse(h)))); }
   if (!S) { const z = K.oku('mono_zar', null); if (z && z.o && z.o.length) Z = z; }
-  ciz(); K.gonder().catch(() => {});
+  // Yarım oyun varsa bu telefon kasadır. Zar görevi de hatırlanır; yoksa görev sorulur
+  gorev = K.oku('mono_gorev', null) === 'zar' ? 'zar' : S || Z ? 'kasa' : null;
+  baglantiKur(); ciz(); K.gonder().catch(() => {});
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
