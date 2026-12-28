@@ -332,3 +332,34 @@ dialog[open]{animation:cik .22s ease-out}
 .kpDug .dugme.ikinci,.kpDug .dugme.dar{min-height:50px;font-size:17px;font-weight:700}
 .kpAlt{display:flex;justify-content:space-around;padding:0 12px 10px}
 .kasaSec svg,.kasaIm svg,.kpBas svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* Oyun başındaki kurallar */
+.kurallar{display:grid;gap:8px;margin:6px 0 18px}
+.kurallar h2{font-size:22px}
+.kuralS{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:var(--kagit);text-align:left}
+.kuralS span{flex:1;display:grid;gap:2px}
+.kuralS b{font-size:17px;font-weight:800;line-height:1.25}
+.kuralS small{font-size:14.5px;line-height:1.35;color:var(--soluk)}
+.kuralS i{flex:none;width:52px;height:31px;border-radius:16px;background:#C3CBDD;position:relative;transition:background .15s}
+.kuralS i::after{content:"";position:absolute;left:3px;top:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(20,29,66,.4);transition:transform .15s}
+.kuralS[aria-checked=true] i{background:var(--yesil)}
+.kuralS[aria-checked=true] i::after{transform:translateX(21px)}
+.secili{list-style:none;padding:0;display:grid}
+.secili li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--buz2)}
+.secili b{font-weight:600}
+.secili span{font-weight:800;color:var(--soluk)}
+.secili .acik{color:var(--yesil)}
+.hesap{list-style:none;padding:0;display:grid;gap:2px}
+.hesap li{display:flex;align-items:center;gap:9px;padding:5px 8px;border-radius:9px;font-size:18px}
+.hesap li>span:not(.pul){flex:1}
+.hesap .ben{background:#FFF1C9;font-weight:800}
+
+/* Çarkıfelek */
+.carkAlan{position:relative;flex:1 1 0;min-height:240px;width:100%;display:block;cursor:pointer}
+.ckTuval{position:absolute;inset:0 -16px}
+.ckTuval canvas{display:block;width:100%;height:100%}
+.ckTuval.duz{inset:0;overflow:hidden}
+.ckTuval.duz canvas{position:absolute;left:50%;top:50%;width:min(100vw - 40px,56dvh);height:auto;border-radius:50%;box-shadow:0 0 0 9px #C9952B,0 0 0 16px #4A2A18}
+.ckTuval.duz::after{content:"";position:absolute;left:50%;top:calc(50% - min(50vw - 20px,28dvh) - 18px);margin-left:-13px;border:13px solid transparent;border-top:34px solid var(--kirmizi)}
+.carkAlan .ipucu{position:absolute;left:0;right:0;bottom:1%;font-weight:800;font-size:24px;text-align:center}
+.tam>.carkAlan{flex:1 1 0}
