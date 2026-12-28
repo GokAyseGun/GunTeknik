@@ -214,11 +214,12 @@
   const bak = (e, x, y, z) => new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -ic(x, e), -ic(y, e), -ic(z, e), 1]);
   const ISIK = nor([-.52, .80, .42]);
 
-  function kur(tuval) {
+  // ara: ağır adımların arasında beklenir, hazırlık sırasında ekran takılmaz
+  async function kur(tuval, ara = async () => {}) {
     const gl = tuval.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); if (!gl) return null;
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
-    const pT = prog(VS, FT), pM = prog(VM, FM), pTg = prog(VS, FG), pMg = prog(VM, FG);
-    const G = geometri(), vT = gl.createVertexArray(); gl.bindVertexArray(vT); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, G.v, gl.STATIC_DRAW);
+    const pT = prog(VS, FT); await ara(); const pM = prog(VM, FM); await ara(); const pTg = prog(VS, FG), pMg = prog(VM, FG);
+    const G = geometri(), vT = gl.createVertexArray(); await ara(); gl.bindVertexArray(vT); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, G.v, gl.STATIC_DRAW);
     [[3, 0], [3, 12], [2, 24], [4, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o); });
     const MD = g.MODEL.map(m => { const s = atob(m.v), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const a = gl.createVertexArray(); gl.bindVertexArray(a);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, b.subarray(0, m.n * 10), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, b.subarray(m.n * 10), gl.STATIC_DRAW);
@@ -231,6 +232,7 @@
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.vertexAttrib1f(2, 1); MD.push({ a, t: I.length, lo: [0, 0, 0], hi: [1, 1, 1] });
     }
     gl.bindVertexArray(null);
+    await ara();
     // dokular; küçük doku sınırı olan telefonda yarı boy
     const kd = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096 ? .5 : 1;
     const an = gl.getExtension('EXT_texture_filter_anisotropic'), doku = (w, h, yuk, fn) => {
@@ -238,7 +240,7 @@
       gl.texImage2D(gl.TEXTURE_2D, 0, yuk ? gl.R8 : gl.RGBA8, yuk ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); c.width = 1; return t; };
     const seritler = (x, k, yuk) => { for (let s = 0; s < 4; s++) { x.save(); x.scale(k, k); x.translate(0, s * 512); x.beginPath(); x.rect(0, 0, 3392, 512); x.clip(); serit(x, yuk, s); x.restore(); } };
-    const T = [doku(4096 * kd, 2048 * kd, 0, x => seritler(x, kd, 0)), doku(1536, 1536, 0, x => orta(x, 0, 1536)), doku(2048, 1024, 1, x => seritler(x, .5, 1)), doku(768, 768, 1, x => orta(x, 1, 768))];
+    const T = []; for (const [w, h, y, f] of [[4096 * kd, 2048 * kd, 0, x => seritler(x, kd, 0)], [1536, 1536, 0, x => orta(x, 0, 1536)], [2048, 1024, 1, x => seritler(x, .5, 1)], [768, 768, 1, x => orta(x, 1, 768)]]) { T.push(doku(w, h, y, f)); await ara(); }
     // gölge haritası
     const GB = 2048, gt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, gt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, GB, GB);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -252,7 +254,8 @@
       const r = Math.min(9.6, c.uzak * tf * 1.9 + 1.2), lx = nor(vek([0, 0, 1], ISIK)), ly = vek(ISIK, lx), o = r > 9 ? [0, 0, 0] : hed; const LP = carp(new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, -1 / 14, 0, 0, 0, 0, 1]), bak(o, lx, ly, ISIK));
       const mat = P.map(p => { if (p.R) { const o = p.olcek, R = p.R; return new Float32Array([R[0] * o, R[1] * o, R[2] * o, 0, R[3] * o, R[4] * o, R[5] * o, 0, R[6] * o, R[7] * o, R[8] * o, 0, p.x, p.y, p.z, 1]); } const a = p.yon, C = Math.cos(a) * p.olcek, Q = Math.sin(a) * p.olcek, e = p.egil || 0, E = Math.cos(e), I = Math.sin(e); // eğilme: burun yukarı
         return new Float32Array([C * E, -I * p.olcek * -1 * -1, Q * E, 0, C * I, E * p.olcek, Q * I, 0, -Q, 0, C, 0, p.x, p.y, p.z, 1]); });
-      const modeller = (u, renkli) => P.forEach((p, i) => { const m = MD[p.m]; gl.bindVertexArray(m.a); gl.uniformMatrix4fv(u.M, false, mat[i]); gl.uniform3fv(u.lo, m.lo); gl.uniform3fv(u.hi, m.hi); if (renkli) gl.uniform4fv(u.plas, p.m === 8 ? [.13, .56, .27, 1] : p.m === 9 ? [.80, .15, .17, 1] : p.m === 10 ? [1, 1, 1, 2] : [0, 0, 0, 0]); gl.drawElements(gl.TRIANGLES, m.t, gl.UNSIGNED_SHORT, 0); });
+      const icerde = p => { const x = p.x, y = p.y + .4, z = p.z, w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15], pay = w + 1.1 / tf; return w > 0 && Math.abs(VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) < pay * Math.max(1, H / W) && Math.abs(VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) < pay; };
+      const modeller = (u, renkli) => P.forEach((p, i) => { if (renkli ? !icerde(p) : Math.hypot(p.x - o[0], p.z - o[2]) > r * 1.5 + 1.2) return; const m = MD[p.m]; gl.bindVertexArray(m.a); gl.uniformMatrix4fv(u.M, false, mat[i]); gl.uniform3fv(u.lo, m.lo); gl.uniform3fv(u.hi, m.hi); if (renkli) gl.uniform4fv(u.plas, p.m === 8 ? [.13, .56, .27, 1] : p.m === 9 ? [.80, .15, .17, 1] : p.m === 10 ? [1, 1, 1, 2] : [0, 0, 0, 0]); gl.drawElements(gl.TRIANGLES, m.t, gl.UNSIGNED_SHORT, 0); });
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, GB, GB); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
       gl.useProgram(pTg.p); gl.uniformMatrix4fv(pTg.u.VP, false, LP); gl.bindVertexArray(vT); gl.drawArrays(gl.TRIANGLES, 0, G.n); gl.useProgram(pMg.p); gl.uniformMatrix4fv(pMg.u.VP, false, LP); modeller(pMg.u); gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -306,7 +309,10 @@
       }
       return { sure, kare, vurus: d.kay ? [bek + git * .97] : Array.from({ length: N }, (_, i) => bek + (i + .82) * git / N) };
     }
-    return { ciz, oyun, gl, zarBoy: ZB, zarYer: [[-.80, -.10], [.84, .16]], uzak: tamUzak, FOV };
+    // Üstten serbest bakış: k = { hx, hz, uzak, yon }
+    function bakis(k, piyonlar, ev) { const A = dizi(piyonlar, -1); ciz({ ...k, hy: 0, egim: 1.53, fov: FOV }, piyonlar.map((p, i) => ({ m: p.m, x: A[i].x, y: 0, z: A[i].z, yon: A[i].a, olcek: OLC[p.m] * A[i].k })).concat(evler(ev))); }
+    ciz(genel(0), OLC.map((_, m) => ({ m, x: m - 4, y: 0, z: 0, yon: 0, olcek: .4 })).concat(evler([0, 1, 0, 5]), zarlar([1, 2], 0))); // ilk çizimin gecikmesi burada yaşansın
+    return { ciz, oyun, bakis, gl, zarBoy: ZB, zarYer: [[-.80, -.10], [.84, .16]], uzak: tamUzak, FOV };
   }
   g.TAHTA = { kur };
 })(globalThis);

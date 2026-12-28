@@ -20,7 +20,7 @@ button:disabled{cursor:default}
 h1,h2,h3{line-height:1.15;font-weight:800;text-wrap:balance}
 #uyg{min-height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column}
 .ekran{flex:1;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) var(--k) max(14px,env(safe-area-inset-bottom))}
-body.hardal,.harita{background-color:var(--hardal);background-image:repeating-linear-gradient(0deg,rgba(255,240,190,.17) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(120,78,0,.10) 0 1px,transparent 1px 4px)}
+body.hardal,.harita,.goz{background-color:var(--hardal);background-image:repeating-linear-gradient(0deg,rgba(255,240,190,.17) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,rgba(120,78,0,.10) 0 1px,transparent 1px 4px)}
 
 /* ortak parçalar */
 .pul{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:#F4F7FB;border:3px solid var(--r);overflow:hidden}
@@ -284,3 +284,15 @@ dialog[open]{animation:cik .22s ease-out}
 .cikis dd{display:grid;gap:1px}
 .cikis b{font-size:18px;font-weight:800;line-height:1.3}
 .battiY{background:var(--kirmizi)}
+
+/* Haritaya göz at */
+.goz{border-radius:0!important;box-shadow:none;animation:none;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--lacivert)}
+.goz::backdrop{background:var(--hardal)}
+.gozY{outline:0;position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:20px;touch-action:none;cursor:grab}
+.gozY canvas{width:100%;height:100%;display:block}
+.gozK{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;background:var(--kagit);border-radius:50%;box-shadow:0 2px 8px rgba(60,38,0,.35)}
+.gozD{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;pointer-events:none}
+.gozD button{pointer-events:auto;min-width:56px;height:52px;padding:0 18px;border-radius:26px;background:var(--kagit);font-weight:800;font-size:17px;box-shadow:0 2px 8px rgba(60,38,0,.35)}
+.gozD button[aria-label]{font-size:28px;line-height:1;padding:0}
+.alt .gozB{margin-bottom:8px;min-height:50px}
+.hamle:has(+.alt .gozB){padding-bottom:158px}

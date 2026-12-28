@@ -103,7 +103,7 @@
     if (gorev === 'kasa') { if (!Z && !S) masaCiz(); yayin(); }
     sigdir(); alanKur();
     if (P) panelCiz();
-    uyanik(); haritaHazirla();
+    uyanik(); haritaHazirla(); if (GZ) GZ.tazele();
   }
 
   // ── Giriş
@@ -241,10 +241,13 @@
       yer.replaceChildren(ZAR3.tuval); ZAR3.tuval.style.visibility = ''; ZAR3.boyut(o.w, o.h + 2 * DIK, o.b);
       ZAR3.ciz(!bit ? bosDurus() : sonAtis && sonAtis.z.join() === z.join() && sonAtis.h === o.h ? sonAtis.L : z.map((n, i) => ZAR3.durus(n, ...o.hedef[i], i ? -.3 : .24)));
     } else yer.innerHTML = [0, 1].map(i => { const [u, v] = bit ? o.hedef[i] : [i ? .68 : -.68, 0]; return `<span class="duzZar" style="width:${o.b}px;height:${o.b}px;left:${o.w / 2 + (u - .5) * o.b}px;top:${o.h / 2 + DIK - (v + .5) * o.b}px">${mini(bit ? z[i] : 6 - i)}</span>`; }).join('');
-    if (bit) toplamYaz(z, true);
+    if (bit) toplamYaz(z, true); else if (ZAR3.var && !az) ZAR3.hazirla(o.hedef, bosta);
   }
   function toplamYaz(z, dur) { const t = $('#toplam'); t.textContent = z[0] + z[1]; t.style.animation = dur ? 'none' : ''; t.classList.add('var'); }
-  const kareBekle = () => new Promise(r => { const s = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(s); r(); }); });
+  // Ekranın kendi kare saati döner: hareket kareler arasında eşit aralıkla ilerler
+  const kareBekle = () => new Promise(r => { const s = setTimeout(() => r(performance.now()), 120); requestAnimationFrame(t => { clearTimeout(s); r(t); }); });
+  // Kare aralıklarının ortancası: tek bir takılma görüntü kalitesini düşürmez, sürekli yavaşlık düşürür
+  function hizOlc(sinir, dusur) { let L = [], once = 0; return t => { if (once && t > once) L.push(t - once); once = t; if (L.length === 14) { const o = L.sort((a, b) => a - b)[7]; L = []; if (o > sinir) { dusur(); once = 0; } } }; }
   async function zarAnim(z, dur = 1000, sessiz) {
     const al = uyg.querySelector('.alan'); if (!al) return;
     al.querySelector('.ipucu').textContent = ''; $('#toplam').classList.remove('var'); $('#toplam').style.animation = '';
@@ -252,14 +255,11 @@
     if (at) {
       const bas = ZAR3.ciz.son() || bosDurus(), alt = ZAR3.masa(0, -(o.h / 2 + DIK) / o.b - .75)[2], AL = .2; // önce eldeki zarlar toplanır, sonra alttan atılır
       let t0 = 0; while (t0 < at.sure && at.kare(t0).every(d => d.p[2] > alt)) t0 += .015;
-      const son = at.sure - t0 + AL, ilk = performance.now(); let n = 0, onceki = ilk;
+      const son = at.sure - t0 + AL, olc = hizOlc(27, () => ZAR3.hafiflet()), ilk = await kareBekle();
       if (!sessiz) sesZar(at.vur.filter(v => v[0] >= t0).map(v => [v[0] - t0 + AL, v[1]]));
-      for (;;) {
-        const s = performance.now(), t = (s - ilk) / 1000; if (t >= son) break;
+      for (let s = ilk; (s - ilk) / 1000 < son; s = await kareBekle()) {
+        const t = Math.max(0, (s - ilk) / 1000); olc(s);
         if (t < AL) { const k = (t / AL) ** 2; ZAR3.ciz(bas.map(d => ({ p: [d.p[0] * (1 - k * .5), d.p[1] + k * 1.4, d.p[2] + (alt + 1.2 - d.p[2]) * k], r: d.r }))); } else ZAR3.ciz(at.kare(t - AL + t0));
-        // Yavaş telefonda çözünürlüğü düşür, akıcılık kalsın
-        if (++n === 9 && (s - onceki) / 8 > 30) { ZAR3.hafiflet(); n = 0; } if (n <= 1) onceki = s;
-        await kareBekle();
       }
       const L = at.kare(at.sure); ZAR3.ciz(L); sonAtis = { z: z.slice(), L, h: o.h };
     } else { al.dataset.z = z.join(); al.dataset.bit = '1'; if (!sessiz) sesZar(); await bekle(az ? 60 : 350); alanKur(); }
@@ -284,14 +284,15 @@
     const L = []; for (let i = b.n === a.n ? Math.max(0, a.y.length - 1) : 0; i < b.y.length - 1; i++) if (b.y[i] !== b.y[i + 1]) L.push([b.y[i], b.y[i + 1]]);
     return L.length ? L : null;
   }
-  let TH = null, thKur = null;
+  let TH = null, thKur = null, acele = false;
+  const sakinken = async () => { if (acele) return; do await new Promise(r => bosta(r)); while ((donuyor || T.mesgul || performance.now() < isimBitis) && !acele); };
   function haritaKur() {
     if (thKur) return thKur;
     return thKur = (async () => {
       try {
         if (!g3.TAHTA || !g3.MODEL) { thKur = null; return null; }
         await Promise.all([600, 700, 800].map(w => document.fonts.load(`${w} 40px Gabarito`, 'Aşğİ₺')));
-        const c = document.createElement('canvas'); c.width = c.height = 64; const s = g3.TAHTA.kur(c); if (!s) return null;
+        const c = document.createElement('canvas'); c.width = c.height = 64; const s = await g3.TAHTA.kur(c, sakinken); if (!s) return null;
         c.addEventListener('webglcontextlost', () => { TH = null; thKur = null; }); return TH = { c, s };
       } catch (e) { console.warn('harita', e); return null; }
     })();
@@ -301,7 +302,7 @@
   let thOlcek = 1;
   // a: önceki özet, b: yeni özet, L: parçalar, z: ortada duracak zarlar, yeni: zar şimdi mi atıldı
   async function harita(a, b, L, z, adi, yeni) {
-    const h = await haritaKur(); if (!h) return false;
+    acele = true; const h = await haritaKur(); acele = false; if (!h) return false;
     const el = document.createElement('div'); el.className = 'harita'; el.innerHTML = `<div class="hTuval"></div><div class="hAlt" style="--n:${Math.max(4, adi.length)}"><h1>${kacis(adi)}</h1><div class="hBilgi">${yeni && zarMi(z) ? `<b>${z[0] + z[1]}</b>` : ''}<span class="hYer"></span></div></div>`;
     const W = innerWidth, H = innerHeight, alt = Math.round(Math.min(170, H * .2)), ch = H - alt + 36, yer = el.querySelector('.hTuval'), hAd = el.querySelector('h1'), yaz = el.querySelector('.hYer');
     const boyut = () => { const o = Math.min(devicePixelRatio || 1, 2) * thOlcek; h.c.width = Math.round(W * o); h.c.height = Math.round(ch * o); };
@@ -318,25 +319,56 @@
     let gecildi = false; const basla = performance.now(); el.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - basla > 350) gecildi = true; });
     const canli = b.p.map((q, i) => i).filter(i => !b.p[i][3]), kim = canli.indexOf(b.k), evler = [...b.e].map(Number); let kodes = a.p[b.k] ? a.p[b.k][2] : 0;
     // zarla çıkan oyuncu kodesten yola çıkar
-    let yerler = canli.map(i => ({ m: b.p[i][0], poz: b.p[i][1], kodes: b.p[i][2] })), olc = 0, say = 0;
+    let yerler = canli.map(i => ({ m: b.p[i][0], poz: b.p[i][1], kodes: b.p[i][2] }));
     try {
       for (let j = 0; j < L.length && !gecildi && TH === h; j++) {
         const [x, y] = L[j], son = j === L.length - 1, iceri = son && y === 10 && !!b.p[b.k][2]; yaz.textContent = '';
         yerler = yerler.map((q, i) => i === kim ? { ...q, poz: x, kodes: j ? 0 : kodes } : q);
         const oy = h.s.oyun({ piyonlar: yerler, kim, yeni: { poz: y, kodes: iceri ? 1 : 0 }, kay: iceri, geri: (y - x + 40) % 40 === 37, yakin: j > 0, ara: !son, evler, zar: zarMi(z) ? z : null, zarGec: kes.length ? 400 : 0 });
-        const t0 = performance.now(); let v = 0, once = t0, yazildi = false;
-        for (;;) {
-          const s = performance.now(), t = s - t0; if (gecildi || TH !== h) break; h.s.oyun && oy.kare(Math.min(t, oy.sure));
+        const t0 = await kareBekle(); let v = 0, yazildi = false; const olc = hizOlc(30, () => { if (thOlcek > .5) { thOlcek *= .8; boyut(); } });
+        for (let s = t0; ; s = await kareBekle()) {
+          const t = Math.max(0, s - t0); if (gecildi || TH !== h) break; if (t < oy.sure) olc(s); oy.kare(Math.min(t, oy.sure));
           for (; v < oy.vurus.length && t >= oy.vurus[v]; v++) piyonSes(v === oy.vurus.length - 1);
           if (!yazildi && v === oy.vurus.length) { yazildi = true; const g = KARE[y].grup && GRUP[KARE[y].grup]; yaz.innerHTML = konum(iceri ? 'Kodes' : KARE[y].ad, g ? g.renk : '#C6DBC9'); }
           if (t >= oy.sure) break;
-          if (s - once < 400) { olc += s - once; say++; } once = s;
-          if (say === 12) { if (olc / say > 34 && thOlcek > .45) { thOlcek *= .75; boyut(); oy.kare(Math.min(t, oy.sure)); } olc = say = 0; }
-          await kareBekle();
         }
       }
     } catch (e) { console.warn('harita', e); }
     return () => el.remove();
+  }
+  // ── Haritaya göz at: tahta tepeden; parmakla kaydırılır, iki parmakla ya da düğmelerle yakınlaşılır
+  let GZ = null;
+  async function gozAt() {
+    if (GZ || !S) return; const d = document.createElement('dialog'); d.className = 'goz'; d.setAttribute('aria-label', 'Harita');
+    d.innerHTML = `<div class="gozY" tabindex="-1" autofocus><p>Harita hazırlanıyor</p></div><button class="simge gozK" data-g="kapat" aria-label="Kapat">${IK.kapat}</button><div class="gozD"><button data-g="uzak" aria-label="Uzaklaş">−</button><button data-g="don">Döndür</button><button data-g="yakin" aria-label="Yakınlaş">+</button></div>`;
+    GZ = { tazele() {} }; document.body.append(d); d.showModal(); d.addEventListener('close', () => { GZ = null; d.remove(); });
+    d.addEventListener('click', e => { const b = e.target.closest('[data-g]'); e.stopPropagation(); if (b && b.dataset.g === 'kapat') d.close(); });
+    await bekle(60); acele = true; const h = await haritaKur(); acele = false; if (!GZ || !d.isConnected) return;
+    const yer = d.querySelector('.gozY'); if (!h) { yer.innerHTML = '<p>Bu telefonda harita açılamadı.</p>'; return; }
+    const W = innerWidth, H = innerHeight, tf = Math.tan(h.s.FOV / 2), dur = Math.min(devicePixelRatio || 1, 3), kalite = o => { const w = Math.round(W * o), y = Math.round(H * o); if (h.c.width !== w || h.c.height !== y) { h.c.width = w; h.c.height = y; } };
+    kalite(dur); yer.replaceChildren(h.c); const EN = h.s.uzak() * 1.01, k = { hx: 0, hz: 0, uzak: EN, yon: 0 }; let kirli = false, sonHar = 0, zam = 0;
+    const birim = () => 2 * tf * k.uzak / H, sag = () => [Math.cos(k.yon), Math.sin(k.yon)];
+    const sinirla = () => { k.uzak = Math.min(EN, Math.max(5.2, k.uzak)); const b = birim(), [c, s] = sag(), kis = (v, yari) => { const m = Math.max(0, 6.6 - yari); return Math.min(m, Math.max(-m, v)); }; const a = kis(k.hx * c + k.hz * s, b * W / 2), y = kis(-k.hx * s + k.hz * c, b * H / 2); k.hx = a * c - y * s; k.hz = a * s + y * c; };
+    const cizHar = () => { if (!S || TH !== h) return d.close(); const L = S.o.map((o, i) => ({ m: piyonu(o, i), poz: o.poz, kodes: o.kodes, yok: o.iflas })).filter(o => !o.yok), e = Array(40).fill(0); for (const x in S.m) e[x] = S.m[x].ev; h.s.bakis(k, L, e); };
+    // hareket sürerken hafif, durunca keskin çizilir
+    const iste = hareket => { if (hareket) sonHar = performance.now(); if (kirli) return; kirli = true; requestAnimationFrame(() => { kirli = false; if (!GZ) return; const h2 = performance.now() - sonHar < 140; kalite(h2 ? Math.min(dur, 2 * thOlcek) : dur); sinirla(); cizHar(); clearTimeout(zam); if (h2) zam = setTimeout(() => iste(), 170); }); };
+    const kaydir = (dx, dy) => { const b = birim(), [c, s] = sag(); k.hx -= (dx * c - dy * s) * b; k.hz -= (dx * s + dy * c) * b; };
+    const olcekle = (o, x, y) => { const [c, s] = sag(), b0 = birim(); k.uzak = Math.min(EN, Math.max(5.2, k.uzak / o)); const f = b0 - birim(), dx = x - W / 2, dy = y - H / 2; k.hx += (dx * c - dy * s) * f; k.hz += (dx * s + dy * c) * f; };
+    const yumusak = (fn, ms = 260) => { const t0 = performance.now(); let once = 0; const a = () => { if (!GZ) return; const t = Math.min(1, (performance.now() - t0) / ms), e = 1 - (1 - t) ** 3; fn(e - once); once = e; iste(1); if (t < 1) requestAnimationFrame(a); }; a(); };
+    const adim = (kat, x = W / 2, y = H / 2) => yumusak(p => olcekle(kat ** p, x, y));
+    d.addEventListener('click', e => { const b = e.target.closest('[data-g]'), g = b && b.dataset.g; if (g === 'yakin') adim(1.7); else if (g === 'uzak') adim(1 / 1.7); else if (g === 'don') { const s = k.yon + Math.PI / 2; yumusak(p => { k.yon += p * Math.PI / 2; }, 380); setTimeout(() => { if (Math.abs(k.yon - s) < .01) k.yon = s; }, 420); } });
+    const PR = new Map(); let sonDok = null, oynadi = 0;
+    yer.addEventListener('pointerdown', e => { yer.setPointerCapture(e.pointerId); PR.set(e.pointerId, [e.clientX, e.clientY]); if (PR.size === 1) oynadi = 0; });
+    yer.addEventListener('pointermove', e => {
+      const o = PR.get(e.pointerId); if (!o) return; const y = [e.clientX, e.clientY];
+      if (PR.size === 1) kaydir(y[0] - o[0], y[1] - o[1]);
+      else if (PR.size === 2) { const q = [...PR].find(([i]) => i !== e.pointerId)[1], u0 = Math.hypot(o[0] - q[0], o[1] - q[1]), u1 = Math.hypot(y[0] - q[0], y[1] - q[1]); kaydir((y[0] - o[0]) / 2, (y[1] - o[1]) / 2); if (u0 > 10) olcekle(u1 / u0, (y[0] + q[0]) / 2, (y[1] + q[1]) / 2); }
+      oynadi += Math.hypot(y[0] - o[0], y[1] - o[1]); PR.set(e.pointerId, y); iste(1);
+    });
+    const birak = e => { if (!PR.delete(e.pointerId) || e.type !== 'pointerup' || PR.size || oynadi > 12) { if (oynadi > 12) sonDok = null; return; } const t = performance.now(); if (sonDok && t - sonDok[0] < 320 && Math.hypot(e.clientX - sonDok[1], e.clientY - sonDok[2]) < 40) { sonDok = null; adim(k.uzak < EN * .6 ? 1 / 4 : 2.6, e.clientX, e.clientY); } else sonDok = [t, e.clientX, e.clientY]; };
+    yer.addEventListener('pointerup', birak); yer.addEventListener('pointercancel', birak);
+    yer.addEventListener('wheel', e => { e.preventDefault(); olcekle(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY); iste(1); }, { passive: false });
+    GZ = { tazele: () => iste(), k }; iste();
   }
   // Haritadan sonuca yumuşak geçiş
   function haritadanCik(kapat) { const f = () => { kapat(); ciz(); }; if (!document.startViewTransition) return f(); const v = document.startViewTransition(f); v.finished.catch(() => {}); v.ready.catch(() => {}); return v.updateCallbackDone; }
@@ -461,7 +493,7 @@
       <header class="kisi">${pul(kim)}<h1>${ad(kim)}</h1><span class="para">${tl(p.para)}</span></header>
       ${ilk ? `<p>${bit ? turYazi().bit : I.esit ? 'Eşitlik var, yeniden atıyor' : turYazi().at}.</p><ul class="ilkler">${I.aday.filter(i => I.sonuc[i]).map(i => `<li>${pul(i, 1)}${ad(i)}<b>${I.sonuc[i]}</b></li>`).join('')}</ul>`
         : `${S.cift && !p.kodes ? '<p class="ciftY sol">Çift geldi, tekrar atıyor</p>' : ''}<p>${p.kodes ? S.kodesZar ? `Kodeste. Çift atarsa çıkar, ${hak(p)} hakkı var.` : 'Kodeste' : `Şu an yeri: <b>${KARE[p.poz].ad}</b>`}</p>${p.kodes && !S.kodesZar ? kodesSecim() : ''}<div class="sira2"><button class="dugme ikinci dar" data-is="p-tapu">Ev, otel, ipotek</button><button class="dugme ikinci dar" data-is="p-takas">Takas</button></div>${masaListe()}${S.otopark ? `<p class="not">Otoparkta biriken: ${tl(S.otopark)}</p>` : ''}`}
-      </main><div class="alt">${bit ? turYazi().dugme : !ilk && p.kodes && !S.kodesZar ? '' : '<button class="dugme sakin" data-is="zar">Zarı buradan at</button>'}${turDon()}</div>`;
+      </main><div class="alt">${bit ? turYazi().dugme : `${ilk ? '' : '<button class="dugme sakin gozB" data-is="gozat">Haritaya göz at</button>'}${!ilk && p.kodes && !S.kodesZar ? '' : '<button class="dugme sakin" data-is="zar">Zarı buradan at</button>'}`}${turDon()}</div>`;
   }
 
   // ── Pencereler
@@ -508,7 +540,7 @@
         ${t.b === null ? '' : `${yan('a')}${yan('b')}<div id="tkson">${takasSon()}</div>`}</div>`;
     },
     menu() {
-      return pBas('Menü') + `<div class="pic"><div class="menu">${zarli ? '' : '<button data-is="p-bag">Zar telefonu</button>'}<button data-is="g-zarli">Zar: ${zarli ? 'bu telefonda' : 'ayrı telefonda'}</button><button data-is="p-kayit">Oyunun kaydı</button><button data-is="p-kural">Uygulanan kurallar</button><button data-is="p-gecmis">Geçmiş oyunlar</button><button data-is="ses">Zar sesi: ${ayar.ses ? 'açık' : 'kapalı'}</button>${S && !turda() ? '<button data-is="p-ayril">Oyundan ayrıl</button>' : ''}${S && S.asama !== 'final' ? '<button data-is="p-bitir">Oyunu bitir</button>' : ''}<button data-is="p-sil" class="uyari">Oyunu sil</button></div></div>`;
+      return pBas('Menü') + `<div class="pic"><div class="menu">${zarli ? '' : '<button data-is="p-bag">Zar telefonu</button>'}<button data-is="g-zarli">Zar: ${zarli ? 'bu telefonda' : 'ayrı telefonda'}</button>${S && !turda() ? '<button data-is="gozat">Haritaya göz at</button>' : ''}<button data-is="p-kayit">Oyunun kaydı</button><button data-is="p-kural">Uygulanan kurallar</button><button data-is="p-gecmis">Geçmiş oyunlar</button><button data-is="ses">Zar sesi: ${ayar.ses ? 'açık' : 'kapalı'}</button>${S && !turda() ? '<button data-is="p-ayril">Oyundan ayrıl</button>' : ''}${S && S.asama !== 'final' ? '<button data-is="p-bitir">Oyunu bitir</button>' : ''}<button data-is="p-sil" class="uyari">Oyunu sil</button></div></div>`;
     },
     bag() {
       const v = zarBagli();
@@ -749,7 +781,7 @@
     'tk-mulk'(d) { const L = P.t[d.k + 'm'], i = L.indexOf(+d.v); i < 0 ? L.push(+d.v) : L.splice(i, 1); panelCiz(); },
     'tk-kart'(d) { P.t[d.k + 'k'] = P.t[d.k + 'k'] ? 0 : 1; panelCiz(); },
     'tk-yap'() { const t = P.t; if (yap(() => M.takas(S, t), 1)) { kapat(); ciz(); soyle('Takas yapıldı'); } },
-    'p-iflas': () => ac_('iflas'), iflasOnay() { kapat(); git(() => M.iflas(S)); }, bitirSon: () => { if (git(() => M.bitir(S))) scrollTo(0, 0); },
+    gozat() { if (P) kapat(); gozAt(); }, 'p-iflas': () => ac_('iflas'), iflasOnay() { kapat(); git(() => M.iflas(S)); }, bitirSon: () => { if (git(() => M.bitir(S))) scrollTo(0, 0); },
     'p-ayril': () => ac_('ayril', { kim: null }), ayrilKim(d) { P.kim = +d.v; panelCiz(); }, ayrilOnay() { const k = P.kim; kapat(); git(() => M.ayril(S, k)); },
     'p-bitir': () => ac_('onay', { bas: 'Oyunu bitir', soru: 'Oyunda kalanlar sırayla zar atar, en yüksek atan kazanır. Eşitlik olursa eşit kalanlar yeniden atar. İlk zar atılana kadar oyuna dönebilirsiniz.', evet: 'Zarlara geç', fn: () => { git(() => M.finalAc(S)); scrollTo(0, 0); } }),
     'p-sil': () => ac_('onay', { bas: 'Oyunu sil', soru: 'Bu oyun kaydedilmeden silinecek ve isim ekranına dönülecek.', evet: 'Oyunu sil', kotu: 1, fn: () => { S = null; H = []; kaydet(); ciz(); } }),
