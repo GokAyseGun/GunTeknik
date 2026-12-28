@@ -1538,6 +1538,28 @@ body.gf-tam-acik .fab-container,body.gf-tam-acik #fab-container,body.gf-tam-acik
 .st-tb-b button{background:none;border:0;color:var(--text3);font:inherit;cursor:pointer;text-align:right;padding:2px 0;}
 .st-tb-b button.on{color:var(--blue);}
 .st-tb-s{padding:6px 0;border-bottom:1px solid var(--border);}
+.st-tb7 .st-tb-b,.st-tb7 .st-tb-s{grid-template-columns:minmax(84px,1fr) 52px 24px 24px 24px 42px 44px;}
+.st-bot{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--text2);background:var(--bg2);border:1px dashed var(--border);border-radius:10px;padding:8px 12px;margin:-4px 0 12px;}
+.st-bot b{color:var(--text);font-size:14px;margin-left:3px;}
+.st-bot small{color:var(--text3);font-size:10px;margin-left:auto;}
+.st-der{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 10px;}
+@media(max-width:560px){.st-der{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.st-der>div{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;}
+.st-der b{display:block;font-size:17px;color:var(--text);}
+.st-der span{font-size:10px;color:var(--text3);}
+.st-der i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,#7eb3f0,#4dd0e1);margin-top:6px;}
+.st-bol{display:flex;flex-direction:column;gap:5px;}
+.st-bol>div{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:12px;}
+.st-bol .st-bar{height:8px;border-radius:4px;background:var(--bg3,rgba(127,127,127,.15));overflow:hidden;}
+.st-bol .st-bar i{display:block;height:100%;background:#7eb3f0;border-radius:4px;}
+.st-bol span:last-child{text-align:right;color:var(--text2);}
+.st-sup{background:rgba(255,138,101,.08);border:1px solid rgba(255,138,101,.35);border-radius:10px;padding:10px 12px;margin:12px 0;}
+.st-sup-b{font-weight:700;font-size:13px;margin-bottom:4px;}
+.st-sup-s{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid var(--border);}
+.st-sup-s code{font-size:12px;background:var(--bg2);padding:2px 6px;border-radius:6px;}
+.st-sup-s span{color:var(--text3);flex:1;}
+.st-sup-not{font-size:10px;color:var(--text3);margin-top:6px;}
+.at-web{font-size:12px;color:var(--text2);background:rgba(126,179,240,.1);border:1px solid rgba(126,179,240,.3);border-radius:8px;padding:6px 10px;margin:6px 0;}
 .st-tb-s>span:not(.st-tb-ad){text-align:right;color:var(--text2);font-variant-numeric:tabular-nums;}
 .st-tb-ad{position:relative;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .st-tb-ad i{position:absolute;left:0;top:-3px;bottom:-3px;background:var(--blue-lt);border-radius:4px;z-index:0;}
@@ -6444,7 +6466,7 @@ function atGrafikCiz(){
 }
 function atSatir(r){
   const sn=r.sonuc?AT_SONUC[r.sonuc]||r.sonuc:'<span style="color:var(--text3)">Sonuç yok</span>';const sa=atSaatYok(r)?'':atSaatStr(r);
-  return `<div class="at-sat${USER_ROL!=='goruntule'?' tik':''}"${USER_ROL!=='goruntule'?` onclick="atEkleAc(${r.id})"`:''}><div class="at-sat-m"><b>${_esc(atAd(r))}</b><small>${rkGunAd(r.tarih)}${sa?' '+sa:''} · ${r.kanal==='wa'?'💬':'📞'} ${_esc(AT_KAYNAK[r.kaynak]||'Kaynak yok')}${r.sektor?' · '+_esc(r.sektor):''}${r.sure_sn?' · '+Math.round(r.sure_sn/60*10)/10+' dk':''}</small></div><span class="at-sonuc">${sn}</span></div>`;
+  return `<div class="at-sat${USER_ROL!=='goruntule'?' tik':''}"${USER_ROL!=='goruntule'?` onclick="atEkleAc(${r.id})"`:''}><div class="at-sat-m"><b>${_esc(atAd(r))}</b><small>${rkGunAd(r.tarih)}${sa?' '+sa:''} · ${r.kanal==='wa'?'💬':'📞'} ${_esc(AT_KAYNAK[r.kaynak]||'Kaynak yok')}${r.sektor?' · '+_esc(r.sektor):''}${r.sure_sn?' · '+Math.round(r.sure_sn/60*10)/10+' dk':''}${r.web_bilgi?' · 🌐 '+_esc(r.web_bilgi):''}</small></div><span class="at-sonuc">${sn}</span></div>`;
 }
 // ---- Tüm arama kayıtları: süzgeç, ayrıntı, düzenle / sil
 AT.f={ara:'',donem:'tum',kaynak:'',sonuc:'',sektor:'',kanal:'',eksik:false,bas:'',bit:'',donemAd:''};
@@ -6539,7 +6561,8 @@ function atFormCiz(){
     let eks=[];try{eks=rkEksikGunler(7).filter(x=>x!==D.tarih);}catch(e){}
     ust=`<div class="rk-ag-t at-zaman"><input type="date" value="${D.tarih}" max="${bg}" onchange="atTarihSec(this.value)"><input type="time" value="${_esc(D.saat)}" onchange="if(this.value){AT.duzen.saat=this.value;AT.duzen.saatElle=true;}"><button type="button" class="isf-chip${D.tarih===bg?' on':''}" onclick="atTarihSec('${bg}')">Bugün</button><button type="button" class="isf-chip${D.tarih===dun?' on':''}" onclick="atTarihSec('${dun}')">Dün</button></div>
       ${eks.length?`<div class="rk-ag-eksik"><span>⚠️ Reklam araması girilmemiş:</span>${eks.map(x=>`<button type="button" onclick="atTarihSec('${x}')">${rkGunAd(x)}</button>`).join('')}</div>`:''}`;
-  }else ust=`<div class="rk-ag-t at-zaman"><input type="date" value="${D.tarih}" max="${bg}" onchange="if(this.value)AT.duzen.tarih=this.value"><input type="time" value="${_esc(D.saat)}" onchange="if(this.value)AT.duzen.saat=this.value"></div>`;
+  }else{ust=`<div class="rk-ag-t at-zaman"><input type="date" value="${D.tarih}" max="${bg}" onchange="if(this.value)AT.duzen.tarih=this.value"><input type="time" value="${_esc(D.saat)}" onchange="if(this.value)AT.duzen.saat=this.value"></div>`;
+    const wr=(AT.liste||[]).find(x=>x.id===D.id);if(wr&&wr.web_bilgi)ust+=`<div class="at-web">🌐 Siteden geldi: <b>${_esc(wr.web_bilgi)}</b> — arama düğmesine basıldıktan hemen sonra telefona düştü.</div>`;}
   el.innerHTML=ust+`
     ${D.id?'':`<button type="button" class="at-spam" onclick="atSpam()">📛 Spam aramaydı — yalnızca sayıya ekle</button>`}
     <div class="rk-ag-kanal">${['tel','wa'].map(k=>`<button type="button" class="${D.kanal===k?'on':''}" onclick="atSec('kanal','${k}')">${RK_KANAL[k]}</button>`).join('')}</div>
@@ -14702,14 +14725,15 @@ async function wtSil(id){
   catch(e){showToast('Silinemedi','red');}
 }
 // ── Site Trafiği: web sitelerimizdeki ziyaret ve tıklamalar (web_olaylar → web_trafik RPC) ──
-const ST={donem:'bugun',brans:'',bolge:'',kaynak:'',dil:'',olcu:{ziyaretci:true,tel:true,wa:true},onceki:true,veri:null,canli:[],sirala:{sayfa:'ziyaretci',brans:'ziyaretci',bolge:'ziyaretci',konum:'tel'},ayar:null,ayarAcik:false,canliAcik:false,yukleniyor:false,zaman:0,_t:null};
+const ST={donem:'bugun',brans:'',bolge:'',kaynak:'',dil:'',olcu:{ziyaretci:true,tel:true,wa:true},onceki:true,veri:null,canli:[],sirala:{sayfa:'ziyaretci',brans:'ziyaretci',bolge:'ziyaretci',konum:'tel'},ayar:null,ayarAcik:false,canliAcik:false,yukleniyor:false,zaman:0,_t:null,ek:null};
+const ST_BOLUM={ust:'Üst (ilk ekran)',hizmetler:'Hizmetler',fiyat:'Fiyatlar',bolge:'Hizmet bölgesi / harita',marka:'Markalar',neden:'Neden biz',yorumlar:'Google yorumları',sss:'Sık sorulanlar',teklif:'Teklif formu',iletisim:'İletişim',diger:'Diğer bölgeler',urun:'Ürün / renk',detay:'Detaylı liste'};
 const ST_DONEM=[['bugun','Bugün'],['dun','Dün'],['7','7 gün'],['30','30 gün'],['12ay','12 ay']];
 const ST_OLCU={ziyaretci:['Ziyaretçi','#7eb3f0'],tel:['📞 Arama','#00E676'],wa:['💬 WhatsApp','#25D366'],fiyat:['🧮 Fiyat Hesapla','#F59E0B'],form:['📝 Form','#c084fc'],donusum:['Dönüşüm %','#ff6b9d']};
 const ST_BRANS={elektrik:'Elektrik',klima:'Klima',uydu:'Uydu',guvenlik:'Güvenlik',montaj:'Montaj',parke:'Parke',villa:'Villa Bakım'};
 const ST_BOLGE={genel:'Ana sayfalar',ortaca:'Ortaca',dalyan:'Dalyan',dalaman:'Dalaman',koycegiz:'Köyceğiz'};
 const ST_KAYNAK={reklam:'📣 Reklam',google:'🔎 Google araması',dogrudan:'↩︎ Doğrudan',diger:'🔗 Başka site'};
 const ST_KONUM={hero:'Üst düğme',bar:'Alt şerit',menu:'Menü',alt:'Sayfa sonu',sayfa:'Sayfa içi'};
-const ST_AYAR=[['ziyaret','👀 Ziyaret','Siteye yeni biri girince (oturumda bir kez). 23:00–07:00 arası gönderilmez.'],['tel','📞 Arama tıklaması','Biri arama düğmesine basınca. Gece de gelir.'],['wa','💬 WhatsApp tıklaması','Biri WhatsApp düğmesine basınca. Gece de gelir.'],['hesap','🧮 Hesap sayfası','Parke Fiyat Hesapla sayfasına giriş. 23:00–07:00 arası gönderilmez.']];
+const ST_AYAR=[['ziyaret','👀 Ziyaret','Siteye giren biri sayfada hareket edince (dokunma, kaydırma); reklamdan gelen hemen. Hareketsiz girişler ve botlar bildirilmez. Tekrar gelen ziyaretçide "🔁 2. ziyareti" yazar. 23:00–07:00 arası gönderilmez.'],['tel','📞 Arama tıklaması','Biri arama düğmesine basınca. Gece de gelir.'],['wa','💬 WhatsApp tıklaması','Biri WhatsApp düğmesine basınca. Gece de gelir.'],['hesap','🧮 Hesap sayfası','Parke Fiyat Hesapla sayfasına giriş (hareket edince ya da reklamdan). 23:00–07:00 arası gönderilmez.']];
 function stAralik(){
   const b=localToday();const g=(n)=>gfGunEkle(b,n);
   switch(ST.donem){
@@ -14725,12 +14749,14 @@ async function stYukle(zorla){
   ST.yukleniyor=true;
   try{
     const A=stAralik();
-    const [v,c,a]=await Promise.all([
-      sbFetch('rpc/web_trafik',{method:'POST',body:JSON.stringify({p:{...A,brans:ST.brans,bolge:ST.bolge,kaynak:ST.kaynak,dil:ST.dil}})}),
+    const F={...A,brans:ST.brans,bolge:ST.bolge,kaynak:ST.kaynak,dil:ST.dil};
+    const [v,c,a,ek]=await Promise.all([
+      sbFetch('rpc/web_trafik',{method:'POST',body:JSON.stringify({p:F})}),
       sbFetch('rpc/web_trafik_canli',{method:'POST',body:'{}'}).catch(()=>[]),
-      ST.ayar?Promise.resolve(ST.ayar):sbFetch('rpc/web_trafik_ayar_al',{method:'POST',body:'{}'}).catch(()=>null)
+      ST.ayar?Promise.resolve(ST.ayar):sbFetch('rpc/web_trafik_ayar_al',{method:'POST',body:'{}'}).catch(()=>null),
+      sbFetch('rpc/web_trafik_ek',{method:'POST',body:JSON.stringify({p:F})}).catch(()=>null)
     ]);
-    ST.veri=v;ST.canli=Array.isArray(c)?c:[];ST.ayar=a||ST.ayar;ST.zaman=Date.now();
+    ST.ek=ek||null;ST.veri=v;ST.canli=Array.isArray(c)?c:[];ST.ayar=a||ST.ayar;ST.zaman=Date.now();
   }catch(e){console.warn('site trafiği',e);ST.hata=true;}
   finally{ST.yukleniyor=false;}
   stCiz();stCanliZamanla();
@@ -14763,18 +14789,19 @@ function stOlcuCiz(){const el=document.getElementById('st-olcu');if(el)el.innerH
 function stTablo(alan,baslik,adF){
   const L=((ST.veri&&ST.veri.gruplar&&ST.veri.gruplar[alan])||[]).slice();if(!L.length)return '';
   const s=ST.sirala[alan]||'ziyaretci';
-  const deger=(x,k)=>k==='donusum'?stOran(x.temas,x.ziyaretci):(+x[k]||0);
+  const SD=alan==='sayfa'&&ST.ek&&ST.ek.sayfa_derinlik&&Object.keys(ST.ek.sayfa_derinlik).length?ST.ek.sayfa_derinlik:null;
+  const deger=(x,k)=>k==='donusum'?stOran(x.temas,x.ziyaretci):k==='derinlik'?(SD&&+SD[x.k]||0):(+x[k]||0);
   L.sort((a,b)=>deger(b,s)-deger(a,s)||b.ziyaretci-a.ziyaretci);
   const top=L.reduce((t,x)=>t+(+x.ziyaretci||0),0)||1;
-  const kol=[['ziyaretci','Kişi'],['tel','📞'],['wa','💬'],['fiyat','🧮'],['donusum','Dön.']];
-  return `<div class="st-tb"><div class="st-tb-b"><span>${baslik}</span>${kol.map(([k,ad])=>`<button type="button" class="${s===k?'on':''}" onclick="ST.sirala['${alan}']='${k}';stCiz()" title="Bu sütuna göre sırala">${ad}${s===k?' ▾':''}</button>`).join('')}</div>`+
-    L.map(x=>`<div class="st-tb-s"><span class="st-tb-ad"><i style="width:${Math.max(2,Math.round(x.ziyaretci*100/top))}%"></i><b>${_esc(adF?adF(x):x.ad)}</b></span><span>${x.ziyaretci}</span><span>${x.tel||''}</span><span>${x.wa||''}</span><span>${x.fiyat||''}</span><span>${x.ziyaretci?stOran(x.temas,x.ziyaretci)+'%':''}</span></div>`).join('')+`</div>`;
+  const kol=[['ziyaretci','Kişi'],['tel','📞'],['wa','💬'],['fiyat','🧮'],['donusum','Dön.']];if(SD)kol.push(['derinlik','Derin.']);
+  return `<div class="st-tb${SD?' st-tb7':''}"><div class="st-tb-b"><span>${baslik}</span>${kol.map(([k,ad])=>`<button type="button" class="${s===k?'on':''}" onclick="ST.sirala['${alan}']='${k}';stCiz()" title="Bu sütuna göre sırala">${ad}${s===k?' ▾':''}</button>`).join('')}</div>`+
+    L.map(x=>`<div class="st-tb-s"><span class="st-tb-ad"><i style="width:${Math.max(2,Math.round(x.ziyaretci*100/top))}%"></i><b>${_esc(adF?adF(x):x.ad)}</b></span><span>${x.ziyaretci}</span><span>${x.tel||''}</span><span>${x.wa||''}</span><span>${x.fiyat||''}</span><span>${x.ziyaretci?stOran(x.temas,x.ziyaretci)+'%':''}</span>${SD?`<span>${SD[x.k]!=null?'%'+SD[x.k]:''}</span>`:''}</div>`).join('')+`</div>`;
 }
 function stAyarCiz(){
   if(!ST.ayarAcik)return '';const a=ST.ayar||{};
   return `<div class="st-ayar"><div class="st-ayar-b">🔔 Benim bildirimlerim <small>(yalnızca senin cihazlarına)</small></div>`+
     ST_AYAR.map(([k,ad,acik])=>`<label class="st-ayar-s"><span><b>${ad}</b><small>${acik}</small></span><input type="checkbox" ${a[k]?'checked':''} onchange="stAyarKaydet('${k}',this.checked)"><i class="st-anahtar"></i></label>`).join('')+
-    `<div class="st-ayar-not">Her zaman açık: 22:00 günlük rapor (pazar akşamı haftalık özetle birlikte) · fiyat sayfasında numara yazılması, WhatsApp teklifi, "Sizi Arayalım" ve teklif formu.<br>Aynı ziyaretçinin aynı düğmeye 10 dakika içindeki tekrarları tek bildirim sayılır. Kendi telefonunu saymamak için siteyi bir kez <b>?ben=1</b> ile aç.</div></div>`;
+    `<div class="st-ayar-not">Her zaman açık (yalnız Gökay'a): ⚠️ şüpheli reklam tıklaması — aynı ağdan ya da aynı cihazdan 24 saatte 3+ reklam girişi.<br>Her zaman açık: 22:00 günlük rapor (pazar akşamı haftalık özetle birlikte) · fiyat sayfasında numara yazılması, WhatsApp teklifi, "Sizi Arayalım" ve teklif formu.<br>Aynı ziyaretçinin aynı düğmeye 10 dakika içindeki tekrarları tek bildirim sayılır. Kendi telefonunu saymamak için siteyi bir kez <b>?ben=1</b> ile aç.</div></div>`;
 }
 async function stAyarKaydet(k,v){
   const a=Object.assign({ziyaret:false,tel:false,wa:false,hesap:false},ST.ayar||{});a[k]=v;
@@ -14796,7 +14823,12 @@ function stCiz(){
   const don=stOran(O.temas||0,O.ziyaretci||0),pdon=stOran(P.temas||0,P.ziyaretci||0);
   const hem=stOran(O.hemen||0,O.sureli||0),phem=stOran(P.hemen||0,P.sureli||0);
   h+=`<div class="rk-kpi">${kpi('Ziyaretçi',O.ziyaretci||0,P.ziyaretci,'#7eb3f0',(O.goruntuleme||0)+' sayfa görüntüleme')}${kpi('📞 Arama',O.tel||0,P.tel,'#00E676')}${kpi('💬 WhatsApp',O.wa||0,P.wa,'#25D366')}${kpi('Dönüşüm',don,pdon,'#ff6b9d','arayan ya da yazan / ziyaretçi',false,don+'%')}${kpi('🧮 Fiyat Hesapla',O.fiyat||0,P.fiyat,'#F59E0B','düğmeye basan')}${kpi('📝 Form',O.form||0,P.form,'#c084fc','gönderilen form')}${kpi('Hemen çıkma',hem,P.sureli?phem:null,'#ff8a65','10 sn\'den kısa kalan',true,hem+'%')}${kpi('Ort. süre',O.sure_ort||0,P.sure_ort,'#4dd0e1','sayfada kalma',false,stSure(O.sure_ort))}</div>`;
-  h+=`<div class="rk-kpi-not">Oklar önceki eşit dönemle karşılaştırır · bot ve senin <b>?ben=1</b> ile işaretlediğin cihazlar sayılmaz.</div>`;
+  const E=ST.ek||{};
+  if(E.oturum!=null){
+    h+=`<div class="rk-kpi">${kpi('🔁 Tekrar gelen',E.tekrar||0,null,'#b39ddb',E.oturum?Math.round((E.tekrar||0)*100/E.oturum)+'% · daha önce de gelmiş':'daha önce de gelmiş')}${kpi('☎️ Gerçek arama',E.eslesen||0,null,'#00E676',(E.tel||0)+' arama tıklamasından telefona düşen')}${E.derinlik&&E.derinlik.n?kpi('📏 Ort. derinlik',E.derinlik.ort||0,null,'#4dd0e1','sayfanın ne kadarına inildi',false,'%'+(E.derinlik.ort||0)):''}</div>`;
+    h+=`<div class="st-bot"><span>🤖 Bot<b>${E.bot||0}</b></span><span>🔍 Google tarama<b>${E.google||0}</b></span>${E.bekleyen?`<span>⏳ Kontrol ediliyor<b>${E.bekleyen}</b></span>`:''}<small>sayılmadı · grafik ve tablolarda yok</small></div>`;
+  }
+  h+=`<div class="rk-kpi-not">Oklar önceki eşit dönemle karşılaştırır · yalnız gerçek ziyaretçiler sayılır: sayfada hareket eden (dokunma, kaydırma, tıklama) ya da reklamdan gelen. Hareketsiz girişler, botlar ve <b>?ben=1</b> ile işaretlediğin cihazlar sayılmaz.</div>`;
   h+=`<div class="st-olcu" id="st-olcu"></div><div class="rk-grafik-w st-gw"><canvas id="st-chart" role="img" aria-label="Site trafiği grafiği"></canvas></div>`;
   h+=`<div class="st-alt-b">Saatlere göre (seçili dönem)</div><div class="st-gw st-gw2"><canvas id="st-saat" role="img" aria-label="Saatlere göre ziyaret ve tıklama"></canvas></div>`;
   h+=`<div class="st-izgara">${stTablo('kaynak','Kaynak',x=>ST_KAYNAK[x.k]||x.k)}${stTablo('brans','Branş',x=>ST_BRANS[x.k]||x.k)}</div>`;
@@ -14804,9 +14836,26 @@ function stCiz(){
   h+=`<div class="st-izgara">${stTablo('bolge','Bölge',x=>ST_BOLGE[x.k]||x.k)}${stTablo('dil','Dil',x=>x.k==='en'?'🇬🇧 İngilizce':'🇹🇷 Türkçe')}</div>`;
   h+=`<div class="st-izgara">${stTablo('cihaz','Cihaz',x=>x.k==='mobil'?'📱 Mobil':'💻 Masaüstü')}${stTablo('konum','Tıklanan düğme',x=>ST_KONUM[x.k]||x.k)}</div>`;
   h+=stTablo('ref','Gelen başka siteler');
+  h+=stDerinlikHtml();
+  h+=stSupheliHtml();
   if(!O.ziyaretci&&!O.tel&&!O.wa)h+=`<div class="gf-ipucu">Bu dönemde henüz kayıt yok. Ölçüm 1 Aralık 2026'dan itibaren çalışıyor.</div>`;
   el.innerHTML=h;stCanliCiz();stOlcuCiz();stGrafikCiz();
 }
+function stDerinlikHtml(){
+  const E=ST.ek;if(!E||!E.derinlik||!E.derinlik.n)return '';const D=E.derinlik,n=D.n;
+  const kut=(ad,v)=>{const y=Math.round(v*100/n);return `<div><b>%${y}</b><span>${ad} · ${v} kişi</span><i style="width:${Math.max(3,y)}%"></i></div>`;};
+  let h=`<div class="st-alt-b">📏 Sayfa derinliği <small style="font-weight:400;color:var(--text3)">(${n} ziyaret ölçüldü)</small></div><div class="st-der">${kut('çeyreğine indi',D.d25)}${kut('yarısına indi',D.d50)}${kut('dörtte üçüne indi',D.d75)}${kut('sonuna kadar',D.d100)}</div>`;
+  const B=Object.entries(E.bolumler||{}).filter(([k])=>ST_BOLUM[k]).sort((a,b)=>b[1]-a[1]);const bn=E.bolum_n||0;
+  if(B.length&&bn)h+=`<div class="st-alt-b">👁 Görülen bölümler <small style="font-weight:400;color:var(--text3)">(ziyaretlerin yüzde kaçı o bölümü ekranda gördü)</small></div><div class="st-bol">${B.map(([k,v])=>{const y=Math.round(v*100/bn);return `<div><span>${_esc(ST_BOLUM[k])}</span><div class="st-bar"><i style="width:${y}%"></i></div><span>%${y}</span></div>`;}).join('')}</div>`;
+  return h;
+}
+function stSupheliHtml(){
+  const L=(ST.ek&&ST.ek.supheli)||[];if(!L.length)return '';
+  return `<div class="st-sup"><div class="st-sup-b">⚠️ Şüpheli reklam tıklamaları <small style="font-weight:400;color:var(--text3)">(son 30 gün · aynı ağdan 3+ reklam girişi)</small></div>${L.map(x=>{const z=new Date(x.son).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    return `<div class="st-sup-s"><code>${_esc(x.ip)}</code><span>${x.n} giriş${x.hareketsiz?' · '+x.hareketsiz+' hareketsiz':''} · son ${z}</span><button type="button" class="btn btn-secondary btn-sm" onclick="stIpKopyala(${_esc(JSON.stringify(x.ip))})">📋 Kopyala</button></div>`;}).join('')}
+    <div class="st-sup-not">Gerçek bir müşteri değilse IP'yi kopyalayıp Google Ads → Kampanya → Ayarlar → <b>IP hariç tutma</b> listesine ekle. Mobil hatlarda aynı IP'yi farklı kişiler paylaşabilir; tek tek değerlendir.</div></div>`;
+}
+function stIpKopyala(ip){try{navigator.clipboard.writeText(ip).then(()=>showToast('Kopyalandı: '+ip,'green'),()=>showToast(ip,'amber'));}catch(e){showToast(ip,'amber');}}
 function stEtiketler(){
   const V=ST.veri;if(!V)return [];const n=V.n;
   if(V.kova==='saat')return Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00');
