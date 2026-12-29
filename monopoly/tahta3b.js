@@ -325,11 +325,11 @@
     const FOV = .60, tamUzak = () => { const a = tuval.width / tuval.height, t = Math.tan(FOV / 2); return 6.62 / (t * Math.min(a, 1)) + .3; };
     const genel = yon => ({ hx: 0, hz: 0, hy: 0, yon, egim: 1.50, uzak: tamUzak(), fov: FOV });
     // Süreler (ms): genel haritanın görünmesi, bir kare, kayarak gidiş, varınca bekleme
-    const SURE = { genel: 1000, kare: 633, kay: 3330, var: 2000 };
+    const SURE = { genel: 1000, kare: 575, kay: 3030, var: 1000 };
     // d: { piyonlar:[{ m, poz, kodes }], kim, yeni:{ poz, kodes }, kay: kayarak, geri: geri geri, yakin: kamera zaten yakında, zar:[a, b], evler }
     function oyun(d) {
       const A = dizi(d.piyonlar, d.kim), sonra = d.piyonlar.map((p, i) => i === d.kim ? { ...p, ...d.yeni } : p), B = dizi(sonra, d.kim), E = evler(d.evler), ilk = d.piyonlar[d.kim].poz, son = d.yeni.poz, geri = d.geri ? -1 : 1, N = d.kay ? 1 : (geri * (son - ilk) + 40) % 40 || 40;
-      const bek = d.yakin ? 350 : SURE.genel, git = d.kay ? SURE.kay : cl(N * SURE.kare, 1830, N > 12 ? 10800 : 7660), dur = d.ara ? 700 : SURE.var, gec = d.yakin ? 0 : Math.min(700, git * .2), sure = bek + git + dur, y0 = kamYon(ilk), a0 = A[d.kim], b0 = B[d.kim];
+      const bek = d.yakin ? 350 : SURE.genel, git = d.kay ? SURE.kay : cl(N * SURE.kare, 1660, N > 12 ? 9800 : 6960), dur = d.ara ? 700 : SURE.var, gec = d.yakin ? 0 : Math.min(700, git * .2), sure = bek + git + dur, y0 = kamYon(ilk), a0 = A[d.kim], b0 = B[d.kim];
       const yb = Math.floor(ilk / 10) * R90, Z3 = zarlar(d.zar, yb), durak = i => i <= 0 ? a0 : i >= N ? b0 : yer((ilk + geri * i + 40) % 40, 0, 1);
       function kare(t) {
         const o0 = genel(yb), u = cl((t - bek) / git), q = u * N, i = Math.min(N - 1, Math.floor(q)), f = q - i, P = d.piyonlar.map((p, j) => { const k = yum(u * 1.6), a = A[j], b = B[j]; return { m: p.m, x: kar(a.x, b.x, k), y: 0, z: kar(a.z, b.z, k), yon: a.a, olcek: OLC[p.m] * kar(a.k, b.k, k) }; }), ben = P[d.kim];
