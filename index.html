@@ -267,6 +267,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield;}
 .ay-k button{font-size:12px;}
 .oy-bankalar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
 .oy-not{font-size:11px;color:var(--text3);margin-top:6px;}
+.oy-not.sec{color:var(--amber);font-size:12px;font-weight:600;}
 .ks-kart,.ks-genis{grid-column:1/-1;}
 .ks-donem{font-size:10px;color:var(--text3);margin-top:3px;}
 .ks-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin-top:10px;}
@@ -7214,26 +7215,33 @@ function oyBankaKod(){const B=ksBankalar();if(!B.length)return 'Banka';let s=nul
 function oyBankaHatirla(kod){const m=/^Banka:(\d+)$/.exec(kod||'');if(m&&m[1]!=='0'){try{localStorage.setItem('gt_son_banka',m[1]);}catch(e){}}}
 function oyUygun(kod,yon){return (yon<0&&kod==='POS')||(yon>0&&kod==='K.Kartı')?'Nakit':(kod||'Nakit');}
 // [kod, etiket] listesi (açılır listeler ve seçim pencereleri)
-function oySecenek(yon,kod){const B=ksBankalar();const L=[['Nakit','💵 Nakit']];
+function oySecenek(yon,kod){const B=ksBankalar();const L=[];
   if(B.length)B.forEach(h=>L.push(['Banka:'+h.id,'🏦 '+h.ad]));else L.push(['Banka','🏦 Banka']);
+  L.push(['Nakit','💵 Nakit']);
   L.push(yon>0?['POS','💳 POS']:['K.Kartı','💳 K.Kartı']);
   if(kod&&!L.some(x=>x[0]===kod)){const m=/^Banka:(\d+)$/.exec(kod);const h=m&&m[1]!=='0'?ksHesap(m[1]):null;L.push([kod,m?(h?'🏦 '+h.ad+' (kaldırılmış)':'🏦 Banka (dağıtılmamış)'):(OY_IKON[kod]||'')+' '+kod]);}
   return L;}
 function oySelectDoldur(id,yon,kod){const s=document.getElementById(id);if(!s)return;kod=oyUygun(kod,yon);s.innerHTML=oySecenek(yon,kod).map(([v,l])=>`<option value="${_esc(v)}">${_esc(l)}</option>`).join('');s.value=kod;}
 // düğmeli seçici. js: seçilince çalışacak kod, $ yerine seçilen kod gelir
-function oySecHtml(kod,yon,js){
+function oySecHtml(kod,yon,js,bankaKod){ // bankaKod: Banka'ya basınca gelecek kod ('Banka' = hangi banka olduğu ayrıca seçilecek)
   kod=kod||'Nakit';const ana=kod.split(':')[0];const tik=k=>js.split('$').join(k);
-  const A=yon>0?['Nakit','POS','Banka']:['Nakit','Banka','K.Kartı'];if(!A.includes(ana))A.push(ana);
-  let h=`<div class="pay-method-btns">${A.map(a=>`<button type="button" class="pay-btn${a===ana?' active':''}" onclick="${tik(a==='Banka'?(ana==='Banka'?kod:oyBankaKod()):a)}">${OY_IKON[a]} ${a}</button>`).join('')}</div>`;
+  const A=['Banka','Nakit',yon>0?'POS':'K.Kartı'];if(!A.includes(ana))A.push(ana);
+  let h=`<div class="pay-method-btns">${A.map(a=>`<button type="button" class="pay-btn${a===ana?' active':''}" onclick="${tik(a==='Banka'?(ana==='Banka'?kod:bankaKod||oyBankaKod()):a)}">${OY_IKON[a]} ${a}</button>`).join('')}</div>`;
   if(ana==='Banka'){const L=oySecenek(yon,kod).filter(x=>/^Banka:/.test(x[0]));
-    if(L.length)h+=`<div class="oy-bankalar">${L.map(([v,l])=>`<button type="button" class="isf-chip${v===kod?' on':''}" onclick="${tik(v)}">${_esc(l)}</button>`).join('')}</div>`;}
+    if(L.length)h+=`<div class="oy-bankalar">${L.map(([v,l])=>`<button type="button" class="isf-chip${v===kod?' on':''}" onclick="${tik(v)}">${_esc(l)}</button>`).join('')}</div>`;
+    if(kod==='Banka'&&ksBankalar().length)h+='<div class="oy-not sec">☝️ Para hangi bankaya geldi? Seç.</div>';
+    else if(!ksBankalar().length)h+=`<div class="oy-not">Banka seçebilmek için önce ${erpSahipMi()===true?'<a href="#" onclick="event.preventDefault();ksBankaAc()">bankalarını ekle</a>':'bankaların eklenmesi gerekiyor'}.</div>`;}
   if(ana==='K.Kartı')h+='<div class="oy-not">Gider olarak sayılır, kasadan düşmez; kredi kartı borcuna eklenir.</div>';
   return h;
 }
 function oyAlanYon(on){const t=document.getElementById(on+'-tip')?.value;return t==='Gelir'||t==='Tahsilat'?1:-1;}
-function oyAlanCiz(on){const el=document.getElementById(on+'-oy'),g=document.getElementById(on+'-odeme');if(el&&g)el.innerHTML=oySecHtml(g.value,oyAlanYon(on),`oyAlanSec('${on}','$')`);}
+// işlem ve cari ödeme formu: Banka seçili açılır; gelirde paranın geldiği banka elle seçilir (son kullanılan otomatik gelmez)
+function oyAlanBanka(on){return oyAlanYon(on)>0?'Banka':oyBankaKod();}
+function oyAlanCiz(on){const el=document.getElementById(on+'-oy'),g=document.getElementById(on+'-odeme');if(el&&g)el.innerHTML=oySecHtml(g.value,oyAlanYon(on),`oyAlanSec('${on}','$')`,oyAlanBanka(on));}
+function oyAlanEksik(on){if(document.getElementById(on+'-odeme')?.value!=='Banka'||oyAlanYon(on)<0||!ksBankalar().length)return false;
+  showToast('Paranın geldiği bankayı seç','red');document.getElementById(on+'-oy')?.scrollIntoView({behavior:'smooth',block:'center'});return true;}
 function oyAlanSec(on,kod){document.getElementById(on+'-odeme').value=kod;oyBankaHatirla(kod);oyAlanCiz(on);}
-function oyAlanTip(on){const g=document.getElementById(on+'-odeme');if(!g)return;g.value=oyUygun(g.value,oyAlanYon(on));oyAlanCiz(on);}
+function oyAlanTip(on){const g=document.getElementById(on+'-odeme');if(!g)return;if(g.value!=='Nakit')g.value=oyAlanBanka(on);oyAlanCiz(on);}
 // Seçilen günü, kaydın girildiği anın saatiyle birleştirir; aynı günde düzenlenen kaydın eski saati korunur
 function anSaatli(gun,eski){
   if(!gun)return localISOString(new Date());if(eski&&localDateStr(eski)===gun)return localISOString(new Date(eski));
@@ -12069,7 +12077,7 @@ function openIslemModal(){
   const dt=new Date();
   const dtY=dt.getFullYear(),dtM=String(dt.getMonth()+1).padStart(2,'0'),dtD=String(dt.getDate()).padStart(2,'0'),dtH=String(dt.getHours()).padStart(2,'0'),dtMn=String(dt.getMinutes()).padStart(2,'0');
   document.getElementById('mi-tarih').value=dtY+'-'+dtM+'-'+dtD+'T'+dtH+':'+dtMn;
-  document.getElementById('mi-odeme').value='Nakit';
+  document.getElementById('mi-odeme').value='Banka';
   stokSatirlariTemizle();
   renderStokSelect();
   onIslemTipChange();
@@ -12679,6 +12687,7 @@ async function saveIslem(btn){
     let _kaydedilenIslemId=null;
     const tutar=getIslemGercekTutar();
     if(tutar<=0){showToast('Geçerli tutar girin','red');if(btn)btn.disabled=false;return;}
+    if(document.getElementById('mi-statu').value!=='Bekliyor'&&oyAlanEksik('mi')){if(btn)btn.disabled=false;return;}
     const tip=document.getElementById('mi-tip').value;const kat=document.getElementById('mi-kat').value;
     const statu=document.getElementById('mi-statu').value;const kId=parseInt(document.getElementById('mi-kisi').value)||null;
     const tumKalemler=[...islemKalemleriOku(false),...islemKalemleriOku(true)];
@@ -13687,13 +13696,13 @@ function openOdemeModal(id){
   document.getElementById('mo-tip').value=gB>=0?'Tahsilat':'Ödeme';
   document.getElementById('mo-bakiye-text').textContent='Net Bakiye: '+fmt(Math.abs(gB))+' ('+(gB>0?'Bize Borcu Var':gB<0?'Biz Borçluyuz':'Kapalı')+')';
   document.getElementById('mo-tutar').value='';document.getElementById('mo-not').value='';
-  document.getElementById('mo-odeme').value='Nakit';oyAlanCiz('mo');
+  document.getElementById('mo-odeme').value='Banka';oyAlanTip('mo');
   openModal('modal-odeme');
 }
 async function saveOdeme(btn){
   if(btn)btn.disabled=true;
   try{
-    const t=parseTutar(document.getElementById('mo-tutar').value);if(t<=0){showToast('Tutar girin','red');return;}
+    const t=parseTutar(document.getElementById('mo-tutar').value);if(t<=0){showToast('Tutar girin','red');return;}if(oyAlanEksik('mo'))return;
     await sbFetch('odemeler',{method:'POST',prefer:'return=minimal',body:JSON.stringify({tarih:localISOString(new Date()),kisi_id:parseInt(document.getElementById('mo-kisi-id').value),islem_tipi:document.getElementById('mo-tip').value,tutar:t,"not":document.getElementById('mo-not').value,odeme_yontemi:document.getElementById('mo-odeme').value||'Nakit'})});
     await loadDB();closeModal('modal-odeme');showToast('Kaydedildi','green');
   }catch(e){showToast('Hata!','red');}

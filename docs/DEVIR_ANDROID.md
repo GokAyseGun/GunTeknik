@@ -382,3 +382,4 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - Saatler: `anSaatli(gun, eski)` = seçilen gün + o anın saati (aynı gündeyse eski saat); `yerelDtGiris(t)` = datetime-local değeri. `tarih.slice(0,16)` ve `+'T12:00:00'` KULLANMA (3 saat kayması buradandı). Ay süzgeci `localDateStr(tarih).startsWith(ay)`.
 - Dönem seçici: `type="month"` yerine `#ay-btn` + `ayAc()` paneli; değer yine `#global-month`.
 - Miktar/adet kutularına `baglatutarInput` uygulanmaz. `parseTutar('12.5')` = 12,5 (önceden 125 okunuyordu).
+- Sıra her yerde Banka, Nakit, POS / K.Kartı. İşlem ve cari ödeme formu Banka seçili açılır; giderde son kullanılan banka hazır gelir, gelirde/tahsilatta banka elle seçilmeden kaydedilmez (`oyAlanEksik`; bekleyen işlemde sorulmaz, "Tahsil Et" sorar).
