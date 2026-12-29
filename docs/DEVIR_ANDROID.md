@@ -371,3 +371,14 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - ERP: `web_trafik_ek(p)` → bot/google toplamı, bekleyen, tekrar, derinlik dağılımı, bölümler, sayfa başı derinlik, eşleşen arama, şüpheli IP listesi. Panelde 🔁 Tekrar gelen, ☎️ Gerçek arama, 📏 Ort. derinlik, 🤖 Bot / 🔍 Google tarama satırı, Sayfa derinliği + Görülen bölümler, ⚠️ Şüpheli reklam (📋 Kopyala).
 - Site: ölçüm kodu `gunelektriklima/_build/build.py` → `OLC_JS` (64 landing sayfasına gömülü). Değiştirirken sayfalara da uygula.
 - Geriye dönük: 1–28 Aralık arası süresi ölçülmemiş, tıklamasız, reklam dışı 100 giriş `bot` yapıldı; 21 gelen arama sitedeki tıklamayla eşleşti.
+
+## 6ac. Kasa hesapları, transfer, sayım (29 Aralık 2026)
+- Ödeme yöntemleri: `Nakit` | `POS` (yalnız gelir) | `Banka` (+`hesap_id`) | `K.Kartı` (yalnız gider: gider sayılır, kasadan düşmez, `kutu.kk` borcunda birikir). Ayrı kredi kartı sistemi (borç ödeme, ekstre) henüz yok; kart alınınca kurulacak. "İBAN", "Kart", "Banka / Havale" artık yok.
+- Seçim kodu tek metin: `'Banka:12'` = 12 no'lu banka, `'Banka:0'` = dağıtılmamış. `odeme_yontemi` alanına böyle gönderilir; `kasa_yontem_tg` (islemler, odemeler, yardimci_islemleri, sablonlar, sirket_evrak_odemeler, kredi_odemeleri, villa_hareketler) yöntem + `hesap_id`'ye ayırır, eski adları çevirir, banka seçilmemişse yeni kayda varsayılan bankayı yazar (eski dağıtılmamış kaydın düzenlenmesi varsayılana kaydırmaz).
+- Tablolar: `kasa_hesaplar` (bankalar; kaldırılan ve kullanılmış banka `aktif=false`), `kasa_hareketler` (transfer/sayım satırları, işaretli tutar, `grup`). Okuma `erp_uye()`, yazma yalnız RPC ile ve **yalnız ERP sahibi**: `kasa_hesap_kaydet`, `kasa_hesap_sil`, `kasa_transfer` (masraf → gider işlemi), `kasa_sayim`, `kasa_hareket_sil`. `grup` uuid'si tekrar gönderimi zararsız yapar.
+- ERP: modül `// KASA:` (`ks*`, `oy*`). `calcFinans().kutu {nakit,pos,banka:{0,id..},kk}`, `topGelir/topGider/topHacim` (Tamamlandı, işletme+şahsi, `KASA_FINANS_ALT` hariç, üstteki döneme uyar). Seçiciler: `oySecHtml` (düğmeli), `oySelectDoldur` / `oySecenek` (liste). Müşteri belgelerinde `oyMusteri()` (banka adı yazılmaz).
+- Grafik defteri: transfer/sayım tek olay (`tur:'kasahrk'`, `ic`), gelir/gider ve akışa girmez; sayım kasa çizgisinde sıçrama olarak görünür.
+- "Tahsil Et" artık paranın hangi hesaba geldiğini sorar.
+- Saatler: `anSaatli(gun, eski)` = seçilen gün + o anın saati (aynı gündeyse eski saat); `yerelDtGiris(t)` = datetime-local değeri. `tarih.slice(0,16)` ve `+'T12:00:00'` KULLANMA (3 saat kayması buradandı). Ay süzgeci `localDateStr(tarih).startsWith(ay)`.
+- Dönem seçici: `type="month"` yerine `#ay-btn` + `ayAc()` paneli; değer yine `#global-month`.
+- Miktar/adet kutularına `baglatutarInput` uygulanmaz. `parseTutar('12.5')` = 12,5 (önceden 125 okunuyordu).
