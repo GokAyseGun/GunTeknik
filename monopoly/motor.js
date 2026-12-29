@@ -290,10 +290,12 @@
     S.is[0] = kr(S).zarf ? zarfIs(S, i.poz, kalan(S).filter(x => x !== S.sira)) : { tip: 'artirma', poz: i.poz }; return null;
   }
   // Kapalı zarf: teklif verecekler sırayla yazar (t), herkes yazınca son: { kim, tutar }
-  function zarfIs(S, poz, aday) { const i = { tip: 'zarf', poz, herkes: aday, aday, i: 0, t: {}, tur: 1, son: null }; zarfGec(S, i); return i; }
-  // ₺10'u olmayan atlanır; herkes yazdıysa sonuç çıkar, en yüksek teklif eşitse yalnız onlar yeniden yazar
+  // Tek kişi katılabiliyorsa (iki oyuncu kaldıysa) rakipsiz ₺10'a almasın: en düşük teklif liste fiyatının yarısı
+  const zarfEn = i => i.en || 10;
+  function zarfIs(S, poz, aday) { const i = { tip: 'zarf', poz, herkes: aday, aday, i: 0, t: {}, tur: 1, son: null, en: aday.length === 1 ? KARE[poz].fiyat / 2 : 10 }; zarfGec(S, i); return i; }
+  // En düşük teklife parası yetmeyen atlanır; herkes yazdıysa sonuç çıkar, en yüksek teklif eşitse yalnız onlar yeniden yazar
   function zarfGec(S, i) {
-    while (i.i < i.aday.length && S.o[i.aday[i.i]].para < 10) i.t[i.aday[i.i++]] = 0;
+    while (i.i < i.aday.length && S.o[i.aday[i.i]].para < zarfEn(i)) i.t[i.aday[i.i++]] = 0;
     if (i.i < i.aday.length) return;
     const en = Math.max(0, ...i.aday.map(x => i.t[x])), L = i.aday.filter(x => i.t[x] === en);
     if (!en) i.son = { kim: null, tutar: 0 }; else if (L.length === 1) i.son = { kim: L[0], tutar: en };
@@ -301,7 +303,7 @@
   }
   function zarfYaz(S, tutar) {
     const i = S.is[0]; if (!i || i.tip !== 'zarf' || i.son) return 'Kapalı zarf yok';
-    const kim = i.aday[i.i], p = S.o[kim]; if (tutar !== 0 && !(Number.isInteger(tutar) && tutar >= 10)) return 'Teklif en az ₺10 olur';
+    const kim = i.aday[i.i], p = S.o[kim]; if (tutar !== 0 && !(Number.isInteger(tutar) && tutar >= zarfEn(i))) return `Teklif en az ${tl(zarfEn(i))} olur`;
     if (tutar > p.para) return `${nin(p.ad)} parası ${tl(p.para)}`;
     i.t = { ...i.t, [kim]: tutar }; i.i++; zarfGec(S, i); return null;
   }
@@ -625,7 +627,7 @@
     return null;
   }
 
-  g.MOTOR = { dagitTamam, zarSay, otobusSec, tapuYol, ulasimSec, zarfYaz, zarfTamam, haberVar, haberKat, haberTamam, zaman, kalanSure, servetBitir, esik, birim, satisTop, evFiyat, HB, beklenenTur, KURAL0, kr, CARK, havuz, satis, carkPay, CARKP, carkCevir, carkTamam, tl, ye, nin, den, kasaTamam, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, enCok, cikisPlan, ayril, ayrilEngel, finalAc, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
+  g.MOTOR = { dagitTamam, zarSay, otobusSec, tapuYol, ulasimSec, zarfEn, zarfYaz, zarfTamam, haberVar, haberKat, haberTamam, zaman, kalanSure, servetBitir, esik, birim, satisTop, evFiyat, HB, beklenenTur, KURAL0, kr, CARK, havuz, satis, carkPay, CARKP, carkCevir, carkTamam, tl, ye, nin, den, kasaTamam, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, enCok, cikisPlan, ayril, ayrilEngel, finalAc, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
     ipotekEngel, ipotek, ipotekDeger, ipotekBedel, kaldirBedel, ipotekFaiz, takasUygun, takasEngel, takas, sonraki, siradaki, bitir,
     kimin, grupKare, tamSet, mulkler, yapi, kalan, aktif, borc, kira, servet };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
