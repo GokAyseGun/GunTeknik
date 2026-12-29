@@ -1,7 +1,9 @@
 // Oyun motoru: ekrandan bağımsız. Bütün oyun tek bir düz nesnede (S) durur, kaydedilir ve geri alınır.
 (function (g) {
   'use strict';
-  const { KARE, KART, GRUP, OZELLIK, HABER, MAAS, KODES, KEFALET, EV, OTEL } = g.VERI;
+  // VERI: tahta, kart ve haberler. Kurallar aynı kalır, yalnız yer adları haritaya göre değişir
+  function kur(VERI) {
+  const { KARE, KART, GRUP, OZELLIK, HABER, MAAS, KODES, KEFALET, EV, OTEL } = VERI;
   const tl = n => '₺' + Number(n).toLocaleString('tr-TR');
   // Türkçe ekler: Ayşe'ye / Ayşe'nin, Mehmet'e / Mehmet'in, Barış'a / Barış'ın
   const sonUnlu = ad => { const a = ad.toLocaleLowerCase('tr-TR'), u = a.match(/[aeıioöuü]/g); return [u ? u[u.length - 1] : 'e', /[aeıioöuü]$/.test(a)]; };
@@ -679,7 +681,9 @@
     return null;
   }
 
-  g.MOTOR = { oz, alamaz, tapuFiyat, alirKat, oderKat, gazVar, gazSec, ezTamam, kiraOde, dagitTamam, zarSay, otobusSec, tapuYol, ulasimSec, zarfEn, zarfYaz, zarfTamam, haberVar, haberKat, haberTamam, zaman, kalanSure, servetBitir, esik, birim, satisTop, evFiyat, HB, beklenenTur, KURAL0, kr, CARK, havuz, satis, carkPay, CARKP, carkCevir, carkTamam, tl, ye, nin, den, kasaTamam, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, enCok, cikisPlan, ayril, ayrilEngel, finalAc, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
+  return { oz, alamaz, tapuFiyat, alirKat, oderKat, gazVar, gazSec, ezTamam, kiraOde, dagitTamam, zarSay, otobusSec, tapuYol, ulasimSec, zarfEn, zarfYaz, zarfTamam, haberVar, haberKat, haberTamam, zaman, kalanSure, servetBitir, esik, birim, satisTop, evFiyat, HB, beklenenTur, KURAL0, kr, CARK, havuz, satis, carkPay, CARKP, carkCevir, carkTamam, tl, ye, nin, den, kasaTamam, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, enCok, cikisPlan, ayril, ayrilEngel, finalAc, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
     ipotekEngel, ipotek, ipotekDeger, ipotekBedel, kaldirBedel, ipotekFaiz, takasUygun, takasEngel, takas, sonraki, siradaki, bitir,
     kimin, grupKare, tamSet, mulkler, yapi, kalan, aktif, borc, kira, servet };
+  }
+  g.MOTOR_KUR = kur; g.MOTOR = kur(g.VERI);
 })(typeof globalThis !== 'undefined' ? globalThis : window);

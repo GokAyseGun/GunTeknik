@@ -3,6 +3,8 @@
 (function (g) {
   'use strict';
   const ADRES = 'wss://zfflnrerdevnflchscqe.supabase.co/realtime/v1/websocket?vsn=1.0.0&apikey=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmZmxucmVyZGV2bmZsY2hzY3FlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MzQ3MjUsImV4cCI6MjA5NjQxMDcyNX0.uby8MidaKpnsceel5E_zTJm3LTYwoMrbKUryr5ZszcI';
+  // on: konu öneki; masa oyunu ve Online ayrı kanal kullanır
+  function kanal(on) {
   let ws = null, konu = null, alici = null, ref = 0, kalp = null, tekrar = null, cevapsiz = false, hazir = false, deneme = 0;
   const yolla = (topic, event, payload) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ topic, event, payload, ref: String(++ref), join_ref: topic === 'phoenix' ? null : '1' })); };
   function baglan() {
@@ -25,10 +27,12 @@
     w.onerror = () => { try { w.close(); } catch (e) {} };
   }
   function kapat() { konu = null; clearTimeout(tekrar); clearInterval(kalp); const w = ws; ws = null; hazir = false; if (w) try { w.close(); } catch (e) {} }
-  function ac(kod, fn) { const k = 'realtime:monopoly-' + kod; if (konu === k) { alici = fn; return; } kapat(); konu = k; alici = fn; deneme = 0; baglan(); }
+  function ac(kod, fn) { const k = 'realtime:' + on + kod; if (konu === k) { alici = fn; return; } kapat(); konu = k; alici = fn; deneme = 0; baglan(); }
   const uyandir = () => { if (konu && !ws) { deneme = 0; baglan(); } };
   addEventListener('online', uyandir);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') uyandir(); });
   const yenile = () => { if (!konu) return; clearTimeout(tekrar); clearInterval(kalp); const w = ws; ws = null; hazir = false; deneme = 0; if (w) try { w.close(); } catch (e) {} baglan(); };
-  g.BAG = { ac, kapat, yenile, hazir: () => hazir, gonder: (tip, veri) => { if (hazir) yolla(konu, 'broadcast', { type: 'broadcast', event: tip, payload: veri || {} }); } };
+  return { ac, kapat, yenile, hazir: () => hazir, gonder: (tip, veri) => { if (hazir) yolla(konu, 'broadcast', { type: 'broadcast', event: tip, payload: veri || {} }); } };
+  }
+  g.BAG = kanal('monopoly-'); g.BAGM = kanal('masa-');
 })(window);

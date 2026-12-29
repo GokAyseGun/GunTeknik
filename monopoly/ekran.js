@@ -37,6 +37,7 @@
     ['esit', 'Yapılar aynı fiyata geri satılır', UZUN, 'Ev ve otel kasaya alış fiyatına satılır. Kapalıysa yarı fiyatına.'],
     ['haber', 'Şehir haberleri', UZUN, 'Yazdığın tur sayısında bir haber çıkar. Derbi, lodos, inşaat yasağı, deprem gibi 16 haber var, hangisinin geleceği belli olmaz. Etkisi bir sonraki habere kadar sürer.']
   ];
+  globalThis.EKRAN = { KURALLAR, KISA };
   const acikSay = () => KURALLAR.filter(([k]) => ayar.kural[k]).length, acikYazi = () => acikSay() ? `${acikSay()} kural açık` : 'Hepsi kapalı';
   // Hız zarı üçüncü zardır: 1, 2, 3 toplama girer; 4 otobüs, 5 tapu, 6 dur
   const topla = z => z[0] + (z[1] || 0) + (z[2] < 4 ? z[2] : 0);
@@ -965,7 +966,8 @@
     return `<main class="ekran gorev"><h1>Bu telefon ne yapacak?</h1>
       ${s('g-kasa', 'Kasa', 'Para, tapular, evler ve kartlar. Zar ikinci telefonda atılır.')}
       ${s('g-kz', 'Kasa + Zar', 'Tek telefonla oynanır, zar da burada atılır.', 1)}
-      ${s('g-zar', 'Zar', 'Masanın ortasında durur, kasaya bağlanır.', 1)}</main>`;
+      ${s('g-zar', 'Zar', 'Masanın ortasında durur, kasaya bağlanır.', 1)}
+      ${s('online', 'Online', 'Herkes kendi telefonunda, aynı tahtada oynar.')}</main>`;
   }
 
   // Kasa tarafı: oyunun zarla ilgili özetini yayınlar. z, sıradaki atışın sonucudur; zar telefonu beklemeden döndürebilsin diye önden gider
@@ -1146,7 +1148,7 @@
   async function gecmisAc() { ac_('gecmis', { L: null }); const r = await K.liste(); if (P && P.ad === 'gecmis') { Object.assign(P, r); panelCiz(); } }
   const IS = {
     'z-basla'() { const L = adlariAl(); if (!L) return; ayarKaydet(); Z = { o: L.map((ad, renk) => ({ ad, renk, piyon: ayar.piyon[renk] })) }; zSira(0); scrollTo(0, 0); },
-    'g-kasa': () => gorevSec('kasa', false), 'g-kz': () => gorevSec('kasa', true),
+    online: () => g3.ONLINE.ac(), 'g-kasa': () => gorevSec('kasa', false), 'g-kz': () => gorevSec('kasa', true),
     'g-zarli'() { zarli = !zarli; K.yaz('mono_zarli', zarli); baglantiKur(); kapat(); ciz(); soyle(zarli ? 'Zar artık bu telefonda' : 'Zar artık ayrı telefonda'); },
     't-yenile'() { tYenile(); soyle('Kasaya yeniden bağlanılıyor'); },
     'py-ac': d => ac_('piyon', { i: +d.v }),

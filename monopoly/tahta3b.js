@@ -1,7 +1,7 @@
 // 3B kabartma tahta ve piyon hareketi (WebGL2). TAHTA.kur(tuval) -> sahne; sahne.oyun(d) -> { sure, kare(t) }
 (function (g) {
   'use strict';
-  const { KARE, GRUP } = g.VERI, R90 = Math.PI / 2, D = 320; // D: şerit dokusunda birim başına piksel
+  let V_ = g.VERI, { KARE, GRUP } = V_; const R90 = Math.PI / 2, D = 320; // D: şerit dokusunda birim başına piksel
   const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), yum = x => { x = cl(x); return x * x * (3 - 2 * x); }, kar = (a, b, t) => a + (b - a) * t;
   const LACI = '#1B2342', ZEMIN = '#C6DBC9', CIZGI = '#1E2A2C';
   const dondur = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); return [x * c - z * s, x * s + z * c]; };
@@ -71,6 +71,17 @@
       o.dol(CIZGI, .7, c => { kutu(c, -66, -36, 40, 32, 8); kutu(c, 26, -36, 40, 32, 8); }); o.dol('#C3CCD0', 1, c => { kutu(c, -61, -31, 30, 22, 5); kutu(c, 31, -31, 30, 22, 5); });
       o.cek(CIZGI, .8, 15, c => { c.moveTo(-40, -46); c.quadraticCurveTo(0, -96, 40, -46); }); o.c.setLineDash([12, 14]); o.cek('#C3CCD0', 1, 8, c => { c.moveTo(-40, -46); c.quadraticCurveTo(0, -96, 40, -46); }); o.c.setLineDash([]);
     },
+    ucak(o) { // üstten yolcu uçağı
+      const g = c => { c.moveTo(0, -104); c.quadraticCurveTo(15, -92, 15, -62); c.lineTo(15, -30); c.lineTo(100, 30); c.lineTo(100, 50); c.lineTo(15, 22); c.lineTo(12, 66); c.lineTo(38, 88); c.lineTo(38, 102); c.lineTo(0, 90); c.lineTo(-38, 102); c.lineTo(-38, 88); c.lineTo(-12, 66); c.lineTo(-15, 22); c.lineTo(-100, 50); c.lineTo(-100, 30); c.lineTo(-15, -30); c.lineTo(-15, -62); c.quadraticCurveTo(-15, -92, 0, -104); };
+      o.dol('#23282E', .92, g); o.dol('#C6DBC9', .6, c => { c.moveTo(-9, -72); c.quadraticCurveTo(0, -84, 9, -72); c.lineTo(8, -64); c.lineTo(-8, -64); c.closePath(); });
+      o.dol('#E9B52E', 1, c => { kutu(c, -54, -4, 13, 26, 5); kutu(c, 41, -4, 13, 26, 5); }); o.dol('#C22A33', 1, c => { c.moveTo(-4, 60); c.lineTo(4, 60); c.lineTo(3, 88); c.lineTo(-3, 88); c.closePath(); });
+    },
+    tekne(o) { // Dalyan'ın tenteli kanal teknesi
+      o.dol('#23282E', .92, c => { c.moveTo(-104, 14); c.quadraticCurveTo(-40, 26, 60, 20); c.quadraticCurveTo(92, 14, 108, -8); c.quadraticCurveTo(104, 40, 76, 60); c.lineTo(-78, 60); c.quadraticCurveTo(-98, 48, -104, 14); });
+      o.dol('#C22A33', 1, c => { c.moveTo(-84, -58); c.lineTo(52, -58); c.lineTo(62, -40); c.lineTo(-90, -40); c.closePath(); }); o.dol('#F4F1E4', 1, c => { for (let i = 0; i < 4; i++) { c.moveTo(-68 + i * 36, -58); c.lineTo(-52 + i * 36, -58); c.lineTo(-51 + i * 38, -40); c.lineTo(-70 + i * 38, -40); c.closePath(); } });
+      o.cek('#23282E', .85, 7, c => { for (const x of [-76, -30, 16, 48]) { c.moveTo(x, -40); c.lineTo(x, 18); } }); o.cek('#C6DBC9', .6, 6, c => { c.moveTo(-88, 34); c.quadraticCurveTo(0, 44, 84, 32); });
+      o.cek('#2C6FA8', .7, 8, c => { for (let i = 0; i < 5; i++) { c.moveTo(-108 + i * 44, 84); c.quadraticCurveTo(-97 + i * 44, 72, -86 + i * 44, 84); c.quadraticCurveTo(-75 + i * 44, 96, -64 + i * 44, 84); } });
+    },
     park(o) {
       o.dol('#2257A8', .95, c => kutu(c, -44, -100, 88, 88, 16)); o.cek('#FFFFFF', 1, 6, c => kutu(c, -36, -92, 72, 72, 10)); o.yaz('P', 1, -54, 70, '#FFFFFF', 800, 200, 1);
       o.dol('#C22A33', 1, c => { c.moveTo(-88, 62); c.lineTo(-88, 40); c.quadraticCurveTo(-86, 28, -64, 26); c.quadraticCurveTo(-44, 0, -18, 0); c.lineTo(22, 0); c.quadraticCurveTo(44, 2, 58, 26); c.quadraticCurveTo(88, 28, 90, 44); c.lineTo(90, 62); c.closePath(); });
@@ -78,19 +89,19 @@
       for (const x of [-52, 54]) { o.dol('#1D2226', 1, c => daire(c, x, 62, 20)); o.dol('#B9C2C6', .8, c => daire(c, x, 62, 9)); }
     }
   };
-  const BUY = s => s.toLocaleUpperCase('tr'), AYRI = { 5: ['HAYDARPAŞA', 'TREN İSTASYONU'], 15: ['KADIKÖY', 'VAPUR İSKELESİ'], 25: ['KABATAŞ', 'VAPUR İSKELESİ'], 35: ['SİRKECİ', 'TREN İSTASYONU'], 12: ['ELEKTRİK', 'İDARESİ'], 28: ['SULAR', 'İDARESİ'], 4: ['GELİR', 'VERGİSİ'], 38: ['LÜKS', 'VERGİSİ'] };
+  const BUY = s => s.toLocaleUpperCase('tr'), AYRI0 = { 5: ['HAYDARPAŞA', 'TREN İSTASYONU'], 15: ['KADIKÖY', 'VAPUR İSKELESİ'], 25: ['KABATAŞ', 'VAPUR İSKELESİ'], 35: ['SİRKECİ', 'TREN İSTASYONU'], 12: ['ELEKTRİK', 'İDARESİ'], 28: ['SULAR', 'İDARESİ'], 4: ['GELİR', 'VERGİSİ'], 38: ['LÜKS', 'VERGİSİ'] };
   const SORU = { 7: '#B8307F', 22: '#2A86C4', 36: '#DD7A22' };
   // Bir kenarın şeridi: 10.6 birim (solda 9. kare, sağda köşe) x 1.6 birim
   function serit(c, yuk, s) {
-    const o = cizer(c, yuk), T = 1.6 * D, W = 10.6 * D;
+    const o = cizer(c, yuk), T = 1.6 * D, W = 10.6 * D, AYRI = { ...AYRI0, ...V_.AYRI }, SG = V_.SIMGE || {};
     o.dol(ZEMIN, .5, c => c.rect(0, 0, W, T));
     for (let k = 1; k < 10; k++) {
       const n = s * 10 + k, q = KARE[n], x = (9 - k) * D, m = x + D / 2, gr = q.tip === 'arsa' && GRUP[q.grup];
       if (gr) { o.dol(gr.renk, .5, c => c.rect(x, 0, D, .36 * D)); o.yaz(BUY(q.ad), m, .55 * D, 43, LACI, 700, D - 34); }
       else if (AYRI[n]) AYRI[n].forEach((y, i) => o.yaz(y, m, 42 + i * 40, i || q.tip === 'vergi' || q.tip === 'kamu' ? 36 : 40, LACI, i ? 600 : 800, D - 30));
       else o.yaz(BUY(q.ad), m, 46, 42, LACI, 700, D - 30);
-      const sim = q.tip === 'ist' ? (n === 5 || n === 35 ? 'tren' : 'vapur') : n === 12 ? 'ampul' : n === 28 ? 'su' : n === 4 ? 'vergi' : n === 38 ? 'elmas' : q.deste === 'fon' ? 'fon' : 0;
-      if (sim) o.ic(m, .84 * D, sim === 'vapur' ? 1.2 : 1.16, 0, () => SIM[sim](o));
+      const sim = SG[n] ? SG[n] : q.tip === 'ist' ? (n === 5 || n === 35 ? 'tren' : 'vapur') : n === 12 ? 'ampul' : n === 28 ? 'su' : n === 4 ? 'vergi' : n === 38 ? 'elmas' : q.deste === 'fon' ? 'fon' : 0;
+      if (sim) o.ic(m, .84 * D, sim === 'vapur' || sim === 'tekne' ? 1.2 : 1.16, 0, () => SIM[sim](o));
       if (SORU[n]) { o.c.lineJoin = 'round'; o.c.font = fnt(330, 800); o.c.strokeStyle = o.r(CIZGI, .75); o.c.lineWidth = 16; o.c.textAlign = 'center'; o.c.textBaseline = 'middle'; o.c.strokeText('?', m, .93 * D); o.yaz('?', m, .93 * D, 330, SORU[n], 800, 900, 1); }
       const p = q.fiyat || q.tutar; if (p) o.yaz(`₺${p}`, m, 1.44 * D, 46, LACI, 700);
     }
@@ -110,13 +121,33 @@
     const cz = (x, y, w, h) => { if (yuk) for (let i = 9; i > 0; i--) { c.fillStyle = `rgba(56,56,56,.10)`; c.fillRect(x - i * 2, y - i * 2, w + i * 4, h + i * 4); } o.dol(CIZGI, .22, c => c.rect(x, y, w, h)); };
     for (let k = 0; k <= 9; k++) cz(k * D - 5, 0, 10, T); cz(0, 0, W, 5); for (let k = 1; k < 10; k++) if (KARE[s * 10 + k].tip === 'arsa') cz((9 - k) * D, .36 * D - 5, D, 10);
   }
-  const DESTE = { sans: [1.95, 2.45], fon: [-1.95, -2.45] }, KG = 2.5, KY = 1.6; // orta: deste yerleri ve boyu
-  function orta(c, yuk, N) {
-    const o = cizer(c, yuk), b = N / 9; o.dol(ZEMIN, .5, c => c.rect(0, 0, N, N)); c.save(); c.translate(N / 2, N / 2); c.scale(b, b);
+  let DESTE = { sans: [1.95, 2.45], fon: [-1.95, -2.45] }; const DESTE0 = DESTE, KG = 2.5, KY = 1.6; // orta: deste yerleri ve boyu
+  // Muğla: kıyının kabartma resmi (kıyı çizgisi Natural Earth, kamu malı), üstünde yerler, tekneler ve caretta
+  const SINIR = [27.02, 29.62, 35.9008, 37.98], KON = { 1: 'u', 3: 'u', 9: 'u', 8: 'r', 21: 'l', 11: 'r', 18: 'l', 13: 'r', 14: 'd', 19: 'l', 16: 'd', 23: 'l', 24: 'u', 26: 'r', 27: 'r', 29: 'r', 6: 'u', 31: 'd', 32: 'd', 34: 'd', 37: 'r', 39: 'l' };
+  function muglaCiz(o, c, yuk, N, R) {
+    c.drawImage(yuk ? R[1] : R[0], 0, 0, N, N); c.save(); c.translate(N / 2, N / 2); c.scale(N / 900, N / 900);
+    const xy = (a, b) => [((a - SINIR[0]) / (SINIR[1] - SINIR[0]) - .5) * 900, ((SINIR[3] - b) / (SINIR[3] - SINIR[2]) - .5) * 900];
+    // yelkenliler: gövde, iki yelken ve köpüklü iz
+    const yel = (a, b, s, d) => { const [x, y] = xy(a, b); o.ic(x, y, s, 0, () => { o.c.scale(d, 1); o.cek('#DDF3EF', .32, 3, c => { c.moveTo(-20, 17); c.quadraticCurveTo(-44, 21, -66, 16); c.moveTo(-18, 22); c.quadraticCurveTo(-38, 28, -54, 25); }); o.dol('#7A3B2A', .6, c => { c.moveTo(-22, 10); c.lineTo(26, 10); c.quadraticCurveTo(18, 22, 8, 22); c.lineTo(-14, 22); c.closePath(); }); o.dol('#FFFFFF', .85, c => { c.moveTo(-1, -40); c.quadraticCurveTo(-24, -10, -20, 6); c.lineTo(-1, 6); c.closePath(); c.moveTo(4, -32); c.quadraticCurveTo(24, -8, 24, 6); c.lineTo(4, 6); c.closePath(); }); }); };
+    yel(27.86, 36.93, .62, 1); yel(28.70, 36.44, .74, -1); yel(28.98, 36.28, .60, 1); yel(27.42, 36.62, .52, 1); yel(27.16, 37.33, .5, -1);
+    // caretta: İztuzu açıklarında
+    const [kx, ky] = xy(28.47, 36.62); o.ic(kx, ky, .40, -.5, () => { o.dol('#8FA85A', .55, c => { for (const [x, y, a] of [[-26, -24, -.7], [26, -24, .7], [-22, 28, -2.4], [22, 28, 2.4]]) { c.moveTo(x, y); c.ellipse(x, y, 9, 24, a, 0, 7); } daire(c, 0, -46, 12); }); o.dol('#8A5A2B', .75, c => c.ellipse(0, 0, 28, 36, 0, 0, 7)); o.cek('#E3C27A', .9, 4, c => { c.ellipse(0, 0, 27, 35, 0, 0, 7); c.moveTo(0, -30); c.lineTo(0, 30); c.moveTo(-24, -10); c.lineTo(24, -10); c.moveTo(-24, 12); c.lineTo(24, 12); }); });
+    // yerler: grubunun renginde nokta, beyaz kenarlı yazı
+    for (const k in V_.YER) { const [x, y] = xy(...V_.YER[k]), q = KARE[k], y0 = KON[k], px = 15, w = (o.c.font = fnt(px, 700), o.c.measureText(q.ad).width / 2 + 9), tx = x + (y0 === 'r' ? w : y0 === 'l' ? -w : 0), ty = y + (y0 === 'u' ? -14 : y0 === 'd' ? 15 : 1);
+      o.dol('#FFFFFF', .62, c => daire(c, x, y, 6.6)); o.dol(GRUP[q.grup].renk, .62, c => daire(c, x, y, 4.8));
+      if (!yuk) { o.c.textAlign = 'center'; o.c.textBaseline = 'middle'; o.c.strokeStyle = 'rgba(255,255,255,.92)'; o.c.lineWidth = 4.2; o.c.lineJoin = 'round'; o.c.strokeText(q.ad, tx, ty); o.c.fillStyle = LACI; o.c.fillText(q.ad, tx, ty); } }
+    if (!yuk) { o.c.globalAlpha = .55; o.c.fillStyle = '#EAF7F5'; o.c.textAlign = 'center'; o.c.font = 'italic ' + fnt(20, 600); for (const [t, a, b, r] of [['Gökova Körfezi', 27.88, 36.985, -.06], ['Fethiye Körfezi', 28.93, 36.60, .5], ['Akdeniz', 28.52, 36.12, 0]]) { const [x, y] = xy(a, b); o.c.save(); o.c.translate(x, y); o.c.rotate(r); if (t === 'Akdeniz') o.c.font = 'italic ' + fnt(38, 600); else o.c.font = 'italic ' + fnt(15, 600); o.c.fillText(t, 0, 0); o.c.restore(); } o.c.globalAlpha = 1; }
+    c.restore();
+  }
+  function orta(c, yuk, N, R) {
+    const o = cizer(c, yuk), b = N / 9; if (R) muglaCiz(o, c, yuk, N, R);
+    else o.dol(ZEMIN, .5, c => c.rect(0, 0, N, N)); c.save(); c.translate(N / 2, N / 2); c.scale(b, b);
+    if (!R) {
     // tapu senedi gibi ince işleme
     const gul = (r, d, n, faz) => o.cek('#A9C6AF', .36, .016, c => { for (let i = 0; i <= 720; i++) { const u = i / 720 * Math.PI * 2, q = r + d * Math.cos(n * u + faz); i ? c.lineTo(Math.cos(u) * q, Math.sin(u) * q) : c.moveTo(q, 0); } });
     for (let i = 0; i < 8; i++) { gul(3.62, .30, 24, i * Math.PI / 4); gul(2.42, .22, 20, i * Math.PI / 4); }
     o.cek('#8FB39A', .3, .03, c => { daire(c, 0, 0, 3.98); daire(c, 0, 0, 3.26); daire(c, 0, 0, 2.70); daire(c, 0, 0, 2.14); });
+    }
     c.scale(.01, .01);
     for (const ad in DESTE) { const [x, y] = DESTE[ad], S = ad === 'sans', k = S ? '#DD7A22' : '#A9CBE6', kk = S ? '#B95E12' : '#6E9CC4';
       o.ic(x * 100, y * 100, 1, 0, () => { o.dol(k, .5, c => c.rect(-KG * 50 + 1, -KY * 50 + 1, KG * 100 - 2, KY * 100 - 2)); o.cek(kk, .3, 4, c => kutu(c, -KG * 50 + 11, -KY * 50 + 11, KG * 100 - 22, KY * 100 - 22, 8));
@@ -197,18 +228,19 @@
   layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in float a;uniform mat4 VP,LP,M;uniform vec3 lo,hi;out vec3 w,N,q;out float A;out vec4 G;
   void main(){q=mix(lo,hi,p);w=(M*vec4(q,1.)).xyz;N=mat3(M)*n;A=a;G=LP*vec4(w+normalize(N)*.03,1.);gl_Position=VP*vec4(w,1.);}`;
   const FM = ORTAK + `
-  in vec3 w,N,q;in float A;in vec4 G;uniform vec4 plas;uniform mat4 M;
+  in vec3 w,N,q;in float A;in vec4 G;uniform vec4 plas;uniform mat4 M;uniform sampler2D hzt;
   float nokta(float m,vec2 u,out vec2 y){float d=.235,e=9.;vec2 c;
   #define K(X,Y) c=u-vec2(X,Y);if(length(c)<e){e=length(c);y=c;}
   if(m==1.||m==3.||m==5.){K(0.,0.)}if(m>1.){K(-d,d)K(d,-d)}if(m>3.){K(d,d)K(-d,-d)}if(m==6.){K(-d,0.)K(d,0.)}return e;}
   float env(vec3 r,float k){float x=dot(r,VX),y=dot(r,VY),z=dot(r,VZ);float e=.10+.32*s2(-.5-k,1.+k,y);e+=1.25*s2(.62-k,.93+k,-.50*x+.70*y+.52*z);e+=.75*s2(.80-k,.97+k,.88*x+.28*y+.38*z);e+=.55*s2(.72-k,.98+k,.15*x+.98*y-.1*z);e+=.16*s2(.55-k,1.,-y);e+=.22*s2(.3,.9,z);return e*(1.-.40*s2(.24,.0,abs(y+.06)));}
   void main(){vec3 n=normalize(N),V=normalize(goz-w),r=reflect(-V,n);float s=golge(G);
     float yer=.62+.38*s2(0.,.45,w.y); // yere yakın kısımlar tahtadan kararır
-    if(plas.a>1.5&&plas.a<2.5){vec3 a=abs(q),X,Y;vec2 u,y=vec2(0.);float m;
+    bool hz=plas.a>3.5;if(plas.a>1.5&&plas.a<2.5||hz){vec3 a=abs(q),X,Y;vec2 u,y=vec2(0.);float m;
       if(a.x>a.y&&a.x>a.z){m=q.x>0.?3.:4.;u=q.yz;X=vec3(0,1,0);Y=vec3(0,0,1);}else if(a.y>a.z){m=q.y>0.?1.:6.;u=q.xz;X=vec3(1,0,0);Y=vec3(0,0,1);}else{m=q.z>0.?2.:5.;u=q.xy;X=vec3(1,0,0);Y=vec3(0,1,0);}
       float e=nokta(m,u,y),R=m==1.?.115:.088,p=max(fwidth(e),.004),k=1.-smoothstep(R-p,R+p,e);vec3 eg=normalize(mat3(M)*(X*y.x+Y*y.y)+1e-5)*length(y);
       n=normalize(n-eg*smoothstep(R+.012,R-.02,e)*6.);r=reflect(-V,n);float nl=max(dot(n,isik),0.);vec3 H=normalize(V+isik);
-      vec3 c=mix(vec3(.965,.935,.865),vec3(.10,.13,.26),k)*(.47+.12*n.y+.50*nl*s)*yer;c+=vec3(1.)*(.30*pow(max(dot(n,H),0.),60.)*s+.07*s2(.55,1.,-.45*dot(r,VX)+.75*dot(r,VY)+.48*dot(r,VZ)));o=vec4(c,1.);return;}
+      vec3 gv=mix(vec3(.965,.935,.865),vec3(.10,.13,.26),k);if(hz){if(m>3.5)n=normalize(N);vec2 t=clamp((m>5.5?vec2(u.x,u.y):vec2(u.x,-u.y))/.74+.5,.01,.99);vec4 dk=texture(hzt,vec2((m-4.+t.x)/3.,t.y));gv=m<3.5?mix(vec3(.115,.185,.47),vec3(.97,.93,.82),k):dk.rgb;}
+      vec3 c=gv*(.47+.12*n.y+.50*nl*s)*yer;c+=vec3(1.)*(.30*pow(max(dot(n,H),0.),60.)*s+.07*s2(.55,1.,-.45*dot(r,VX)+.75*dot(r,VY)+.48*dot(r,VZ)));o=vec4(c,1.);return;}
     if(plas.a>2.5)yer=1.;
     if(plas.a>.5&&plas.a<1.5){float nl=max(dot(n,isik),0.);vec3 H=normalize(V+isik);vec3 c=plas.rgb*(.42+.14*n.y+.62*nl*s)*(.45+.55*A)*yer;c+=vec3(1.)*(.35*pow(max(dot(n,H),0.),48.)*s+.10*s2(.55,1.,-.45*dot(r,VX)+.75*dot(r,VY)+.48*dot(r,VZ)));o=vec4(c,1.);return;}
     float e=(env(r,.10)*2.+env(normalize(r+n*.22),.18))/3.;float f=pow(1.-max(dot(n,V),0.),4.);float d=.5+.5*(-.45*dot(n,VX)+.70*dot(n,VY)+.55*dot(n,VZ));
@@ -234,7 +266,9 @@
   const ISIK = nor([-.52, .80, .42]);
 
   // ara: ağır adımların arasında beklenir, hazırlık sırasında ekran takılmaz
-  async function kur(tuval, ara = async () => {}) {
+  async function kur(tuval, ara = async () => {}, harita = g.VERI) {
+    const hr = () => { V_ = harita; KARE = V_.KARE; GRUP = V_.GRUP; DESTE = V_.DESTE || DESTE0; }; hr();
+    const RS = harita.YER ? await Promise.all(['mugla', 'mugla-h'].map(async n => { const m = new Image(); m.src = `harita/${n}.webp`; await m.decode(); return m; })) : null; hr();
     const gl = tuval.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' }); if (!gl) return null;
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[a] = gl.getUniformLocation(p, a); } return { p, u }; };
     const pT = prog(VS, FT); await ara(); const pM = prog(VM, FM); await ara(); const pTg = prog(VS, FG), pMg = prog(VM, FG);
@@ -250,6 +284,20 @@
       const a = gl.createVertexArray(); gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.vertexAttrib1f(2, 1); MD.push({ a, t: I.length, lo: [0, 0, 0], hi: [1, 1, 1] });
     }
+    { // sahip işareti: üstü pahlı ince çubuk
+      const V = [], I = [], yz = (L, n) => { const t = V.length / 6; for (const q of L) V.push(...q, ...nor(n)); I.push(t, t + 1, t + 2, t, t + 2, t + 3); }, a = .5, b = .11, y = .10, p = .03;
+      yz([[-a + p, y, -b + p], [a - p, y, -b + p], [a - p, y, b - p], [-a + p, y, b - p]], [0, 1, 0]);
+      for (const [q, w, n] of [[[-a, -b], [a, -b], [0, -1]], [[a, -b], [a, b], [1, 0]], [[a, b], [-a, b], [0, 1]], [[-a, b], [-a, -b], [-1, 0]]]) { const ic = ([x, z]) => [x > 0 ? x - p : x + p, z > 0 ? z - p : z + p], A = ic(q), B = ic(w); yz([[A[0], y, A[1]], [B[0], y, B[1]], [w[0], y - p, w[1]], [q[0], y - p, q[1]]], [n[0], 1, n[1]]); yz([[q[0], y - p, q[1]], [w[0], y - p, w[1]], [w[0], 0, w[1]], [q[0], 0, q[1]]], [n[0], 0, n[1]]); }
+      const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.vertexAttrib1f(2, 1); MD.push({ a: v, t: I.length, lo: [0, 0, 0], hi: [1, 1, 1] });
+    }
+    { // piyonun altındaki renkli disk
+      const V = [], I = [], n = 40, L = [[.40, 0, 1, 0], [.40, .035, 1, .2], [.375, .055, .5, 1], [0, .055, 0, 1]];
+      for (let i = 0; i <= n; i++) { const u = i / n * Math.PI * 2, c = Math.cos(u), q = Math.sin(u); for (const [r, y, a, b] of L) { const k = Math.hypot(a, b); V.push(r * c, y, r * q, a / k * c, b / k, a / k * q); } }
+      for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) { const a = i * 4 + j; I.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+      const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12); gl.vertexAttrib1f(2, 1); MD.push({ a: v, t: I.length, lo: [0, 0, 0], hi: [1, 1, 1] });
+    }
     gl.bindVertexArray(null);
     await ara();
     // dokular; küçük doku sınırı olan telefonda yarı boy
@@ -259,7 +307,12 @@
       gl.texImage2D(gl.TEXTURE_2D, 0, yuk ? gl.R8 : gl.RGBA8, yuk ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, yuk ? 1 : 8); c.width = 1; return t; };
     const seritler = (x, k, yuk) => { for (let s = 0; s < 4; s++) { x.save(); x.scale(k, k); x.translate(0, s * 512); x.beginPath(); x.rect(0, 0, 3392, 512); x.clip(); serit(x, yuk, s); x.restore(); } };
-    const T = []; for (const [w, h, y, f] of [[4096 * kd, 2048 * kd, 0, x => seritler(x, kd, 0)], [1536, 1536, 0, x => orta(x, 0, 1536)], [2048, 1024, 1, x => seritler(x, .5, 1)], [768, 768, 1, x => orta(x, 1, 768)]]) { T.push(doku(w, h, y, f)); await ara(); }
+    const T = []; for (const [w, h, y, f] of [[4096 * kd, 2048 * kd, 0, x => seritler(x, kd, 0)], [RS ? 2048 : 1536, RS ? 2048 : 1536, 0, x => orta(x, 0, RS ? 2048 : 1536, RS)], [2048, 1024, 1, x => seritler(x, .5, 1)], [768, 768, 1, x => orta(x, 1, 768, RS)]]) { hr(); T.push(doku(w, h, y, f)); await ara(); }
+    // hız zarının özel yüzleri: otobüs, tapu, dur
+    let HZ = null; const hizYuz = () => { if (HZ) return HZ; HZ = doku(768, 256, 0, c => { c.fillStyle = '#1D2F78'; c.fillRect(0, 0, 768, 256); const o = cizer(c, 0), K = '#F7EDD1', L = '#1D2F78';
+      o.ic(128, 128, 1, 0, () => { o.dol(K, 1, c => kutu(c, -84, -58, 168, 96, 18)); o.dol(L, 1, c => { for (let i = 0; i < 3; i++) kutu(c, -68 + i * 48, -42, 40, 36, 7); }); o.dol(K, 1, c => { daire(c, -44, 44, 22); daire(c, 44, 44, 22); }); o.dol(L, 1, c => { daire(c, -44, 44, 10); daire(c, 44, 44, 10); }); });
+      o.ic(384, 128, 1, 0, () => { o.dol(K, 1, c => kutu(c, -62, -84, 124, 168, 14)); o.dol(L, 1, c => { kutu(c, -48, -70, 96, 34, 6); kutu(c, -42, -14, 84, 11, 5); kutu(c, -42, 12, 84, 11, 5); kutu(c, -42, 38, 54, 11, 5); }); });
+      o.ic(640, 128, 1, 0, () => { const s = r => c => { for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); }; o.dol(K, 1, s(94)); o.dol('#C22A33', 1, s(84)); o.yaz('DUR', 0, 4, 62, '#FFFFFF', 900, 150); }); }); return HZ; };
     // gölge haritası
     const GB = 2048, gt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, gt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, GB, GB);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -281,7 +334,7 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       [...T, gt].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
       sonVP = VP; const pr = ek.cark ? [pT, pM, pC] : ek.para ? [pT, pM, PB.r] : [pT, pM]; for (const q of pr) { const u = q.u; gl.useProgram(q.p); gl.uniformMatrix4fv(u.VP, false, VP); gl.uniformMatrix4fv(u.LP, false, LP); gl.uniform3fv(u.goz, goz); gl.uniform3fv(u.isik, ISIK); gl.uniform3fv(u.VX, VX); gl.uniform3fv(u.VY, VY); gl.uniform3fv(u.VZ, VZ); gl.uniform1i(u.gol, 4); gl.uniform1f(u.gy, .055 / r); }
-      gl.useProgram(pM.p); modeller(pM.u, 1); gl.useProgram(pT.p); const u = pT.u; ['k1', 'k2', 'h1', 'h2'].forEach((a, i) => gl.uniform1i(u[a], i));
+      gl.useProgram(pM.p); if (P.some(p => p.plas && p.plas[3] === 4)) { gl.activeTexture(gl.TEXTURE5); hizYuz(); gl.bindTexture(gl.TEXTURE_2D, HZ); } gl.uniform1i(pM.u.hzt, 5); modeller(pM.u, 1); gl.useProgram(pT.p); const u = pT.u; ['k1', 'k2', 'h1', 'h2'].forEach((a, i) => gl.uniform1i(u[a], i));
       const L = P.filter(p => p.m < 8 || p.m === 10).slice(0, 8), A = new Float32Array(32); L.forEach((p, i) => A.set([p.x, p.z, p.m === 10 ? .62 : .34, p.m === 10 ? 1 : cl(1 - p.y * 1.6)], i * 4)); gl.uniform4fv(u.P, A); gl.uniform1i(u.np, L.length);
       gl.uniform4fv(u.hal, ek.halka || [0, 0, 0, 0]); gl.uniform4fv(u.hed, ek.hedef || [0, 0, 0, 0]); gl.uniform2fv(u.hdA, ek.hedefA || [0, 0]); gl.uniform1f(u.yu, ek.cark ? 3.40 : ek.para ? -1 : 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vT); if (!ek.cark && !ek.para) gl.drawArrays(gl.TRIANGLES, 0, G.v.length / 12);
@@ -405,7 +458,9 @@
     // Üstten serbest bakış: k = { hx, hz, uzak, yon }
     function bakis(k, piyonlar, ev) { const A = dizi(piyonlar, -1); ciz({ ...k, hy: 0, egim: 1.53, fov: FOV }, piyonlar.map((p, i) => ({ m: p.m, x: A[i].x, y: 0, z: A[i].z, yon: A[i].a, olcek: OLC[p.m] * A[i].k })).concat(evler(ev))); }
     ciz(genel(0), OLC.map((_, m) => ({ m, x: m - 4, y: 0, z: 0, yon: 0, olcek: .4 })).concat(evler([0, 1, 0, 5]), zarlar([1, 2], 0))); // ilk çizimin gecikmesi burada yaşansın
-    return { ciz, oyun, bakis, cark, dagitim, gl, zarBoy: ZB, zarYer: [[-.80, -.10], [.84, .16]], uzak: tamUzak, FOV };
+    // Online sahnesinin yapı taşları (sahne.js): yerler, ekran ile tahta arası dönüşüm
+    const izdusum = (x, y, z) => { const V = sonVP; if (!V) return [.5, .5]; const w = V[3] * x + V[7] * y + V[11] * z + V[15]; return [(V[0] * x + V[4] * y + V[8] * z + V[12]) / w * .5 + .5, .5 - (V[1] * x + V[5] * y + V[9] * z + V[13]) / w * .5]; };
+    return { ciz, yer, dizi, evler, yerX, dondur, kamYon, UST, OLC, izdusum, R90, oyun, bakis, cark, dagitim, gl, zarBoy: ZB, zarYer: [[-.80, -.10], [.84, .16]], uzak: tamUzak, FOV };
   }
   g.TAHTA = { kur };
 })(globalThis);
