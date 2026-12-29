@@ -118,5 +118,18 @@
     ulasim:   { b: 'Ulaşım bugün bedava', m: 'İstasyon ya da iskeleye gelen, isterse bir sonrakine geçer.', s: 'İstasyona gelen bir sonrakine geçebilir', bb: 'Bedava ulaşım bitti', bm: 'İstasyon ve iskeleler arasında bedava geçiş kalktı.' },
     deprem:   { b: 'Şehirde deprem', m: 'Bütün evler ve oteller yıkıldı. Hepsi kasaya döner, karşılığında para verilmez.' }
   };
-  g.VERI = { HABER, KARE, KART, GRUP, RENK, MAAS: 200, KODES: 10, KEFALET: 50, EV: 32, OTEL: 12 };
+  // Piyon özellikleri, piyon.js'teki sırayla. a artısı, e eksisi; ka ve ke sırası gelince adının altında görünen kısaları.
+  // alir: kendi yerinde aldığı kiranın katı, oder: başkasında ödediği kiranın katı (0: ödemez), yasak: alamadığı tapular, ev, tapu, vergi: yüzde
+  const VAPUR = [15, 25], TREN = [5, 35], SU = 28, kat = (L, n) => Object.fromEntries(L.map(p => [p, n]));
+  const OZELLIK = [
+    { bos: 2, ev: 120, a: 'Üstünde ev olmayan arsalarında kirayı iki kat alır.', e: 'Ev ve oteli yüzde 20 pahalıya kurar.', ka: 'Evsiz arsasında kira iki kat', ke: 'Ev ve otel yüzde 20 pahalı' },
+    { af: 1, vergi: 0, yasak: [...VAPUR, SU], oder: { ...kat(VAPUR, 2), [SU]: 2 }, a: 'Kodesten bedava çıkar, vergi karelerinde ödeme yapmaz.', e: 'Vapur iskelelerini ve Sular İdaresi’ni alamaz, oralarda iki kat kira öder.', ka: 'Kodesten bedava çıkar, vergi ödemez', ke: 'İskele ve Sular’ı alamaz, kirası iki kat' },
+    { alirG: { acik: 1.5, mavi: 1.5 }, oderG: { turuncu: 1.5, kirmizi: 1.5 }, a: 'Açık mavi ve lacivert yerlerinde bir buçuk kat kira alır.', e: 'Başkasının turuncu ve kırmızı yerlerinde bir buçuk kat kira öder.', ka: 'Açık mavi ve lacivertte 1,5 kat kira alır', ke: 'Turuncu ve kırmızıda 1,5 kat kira öder' },
+    { gaz: 1, maas: -100, a: 'Tahtayı iki kez dolaşmada bir, zarı attıktan sonra isterse 1 kare fazla gider.', e: 'Başlangıç’tan geçince ₺200 yerine ₺100 alır.', ka: 'İki dolaşmada bir 1 kare fazla gidebilir', ke: 'Başlangıç’ta ₺100 eksik alır' },
+    { maas: 50, maas3: 20, tekCift: 1, a: 'Başlangıç’tan geçince ₺200 yerine ₺250 alır, üç kişilik oyunda ₺220.', e: 'Çift atınca tekrar oynayamaz.', ka: 'Başlangıç’ta ₺50 fazla alır, üç kişide ₺20', ke: 'Çift atınca tekrar oynayamaz' },
+    { tapu: 90, vergi: 150, a: 'Üstüne geldiği boş tapuyu yüzde 10 ucuza alır.', e: 'Gelir ve Lüks Vergisi’ni bir buçuk kat öder.', ka: 'Boş tapu yüzde 10 ucuz', ke: 'Vergiler bir buçuk kat' },
+    { ez: 1, ev: 110, a: 'Rakibin evli arsasına gelince kirayı öder, sonra bir evini yıkar. Oteli yıkamaz.', e: 'Ev ve oteli yüzde 10 pahalıya kurar.', ka: 'Kira ödediği yerde bir evi yıkar', ke: 'Ev ve otel yüzde 10 pahalı' },
+    { alir: kat(VAPUR, 2), oder: { ...kat(VAPUR, 0), ...kat(TREN, 2) }, yasak: TREN, a: 'Kendi vapur iskelelerinde kirayı iki kat alır, başkasının iskelesinde kira ödemez.', e: 'Tren istasyonlarını alamaz, oralarda iki kat kira öder.', ka: 'İskelesinde kira iki kat, başkasınınki bedava', ke: 'Tren istasyonu alamaz, kirası iki kat' }
+  ];
+  g.VERI = { OZELLIK, HABER, KARE, KART, GRUP, RENK, MAAS: 200, KODES: 10, KEFALET: 50, EV: 32, OTEL: 12 };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
