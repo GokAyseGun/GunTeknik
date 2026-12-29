@@ -22,7 +22,7 @@
     ['esit', 'Yapılar aynı fiyata geri satılır', 'Ev ve otel kasaya alış fiyatına satılır. Kapalıysa yarı fiyatına.'],
     ['setsiz', 'Takım olmadan ev kurulur', 'Tek tapuya da ev ve otel yapılır. Kapalıysa renk takımının tamamı gerekir.'],
     ['yardim', 'Sosyal devlet yardımı', 'Başlangıçtan geçen, o anda varlığı en az olan kişiyse ₺200 yerine ₺400 alır.'],
-    ['cark', 'Çarkıfelek', 'Her 3 turda bir, sıra ilk başlayana gelince açılır. Çarktan çıkan kişi ₺0 ile ₺200 arası kazanır.']
+    ['cark', 'Çarkıfelek', 'Her 3 turda bir, sıra ilk başlayana gelince açılır. Çarktan çıkan kişi ₺0 ile ₺500 arası kazanır.']
   ];
   const kaydet = () => K.yaz('mono_oyun', S ? { S, H: H.slice(-12) } : null);
   const ayarKaydet = () => K.yaz('mono_ayar', ayar);
@@ -336,14 +336,13 @@
     let yerler = canli.map(i => ({ m: b.p[i][0], poz: b.p[i][1], kodes: b.p[i][2] }));
     try {
       for (let j = 0; j < L.length && !gecildi && TH === h; j++) {
-        const [x, y] = L[j], son = j === L.length - 1, iceri = son && y === 10 && !!b.p[b.k][2]; yaz.textContent = '';
+        const [x, y] = L[j], son = j === L.length - 1, iceri = son && y === 10 && !!b.p[b.k][2], gr = KARE[y].grup && GRUP[KARE[y].grup]; yaz.innerHTML = konum(iceri ? 'Kodes' : KARE[y].ad, gr ? gr.renk : '#C6DBC9'); // gideceği yer baştan yazar, gerçek piyon da yola çıksın
         yerler = yerler.map((q, i) => i === kim ? { ...q, poz: x, kodes: j ? 0 : kodes } : q);
         const oy = h.s.oyun({ piyonlar: yerler, kim, yeni: { poz: y, kodes: iceri ? 1 : 0 }, kay: iceri, geri: (y - x + 40) % 40 === 37, yakin: j > 0, ara: !son, evler, zar: zarMi(z) ? z : null, zarGec: kes.length ? 400 : 0 });
-        const t0 = await kareBekle(); let v = 0, yazildi = false; const olc = hizOlc(30, () => { if (thOlcek > .5) { thOlcek *= .8; boyut(); } });
+        const t0 = await kareBekle(); let v = 0; const olc = hizOlc(30, () => { if (thOlcek > .5) { thOlcek *= .8; boyut(); } });
         for (let s = t0; ; s = await kareBekle()) {
           const t = Math.max(0, s - t0); if (gecildi || TH !== h) break; if (t < oy.sure) olc(s); oy.kare(Math.min(t, oy.sure));
           for (; v < oy.vurus.length && t >= oy.vurus[v]; v++) piyonSes(v === oy.vurus.length - 1);
-          if (!yazildi && v === oy.vurus.length) { yazildi = true; const g = KARE[y].grup && GRUP[KARE[y].grup]; yaz.innerHTML = konum(iceri ? 'Kodes' : KARE[y].ad, g ? g.renk : '#C6DBC9'); }
           if (t >= oy.sure) break;
         }
       }
@@ -356,7 +355,7 @@
     if (adim < 2) { const D = JSON.parse(JSON.stringify(S)); M.carkCevir(D); d.hedef = adim ? D.cark.n2 : D.cark.n1; } return d;
   }
   // Başka telefondan gelen durumun denetimi
-  const carkAl = c => { const t = (x, n) => Number.isInteger(x) && x >= 0 && x < n; return c && t(c.adim, 3) && Array.isArray(c.L) && c.L.length > 0 && c.L.length < 7 && c.L.every(q => Array.isArray(q) && t(q[1], 6) && t(q[2], PIYON.length)) && (c.adim === 0 || t(c.kim, c.L.length)) && (c.adim < 2 ? t(c.hedef, c.adim ? 6 : c.L.length) : t(c.n2, 6)) && Number.isInteger(c.say) ? c : null; };
+  const carkAl = c => { const t = (x, n) => Number.isInteger(x) && x >= 0 && x < n; return c && t(c.adim, 3) && Array.isArray(c.L) && c.L.length > 0 && c.L.length < 7 && c.L.every(q => Array.isArray(q) && t(q[1], 6) && t(q[2], PIYON.length)) && (c.adim === 0 || t(c.kim, c.L.length)) && (c.adim < 2 ? t(c.hedef, c.adim ? M.CARK.length : c.L.length) : t(c.n2, M.CARK.length)) && Number.isInteger(c.say) ? c : null; };
   let ckVeri = null; const ckOn = {};
   function carkGovde(c, is, dokun) {
     ckVeri = c; const k = c.adim ? c.L[c.kim] : null, t = c.adim === 2 ? M.CARK[c.n2] : 0;
@@ -505,6 +504,8 @@
   const hareket = (a, b, t, bn) => `<div class="har"><p>${eylem(a, b, t)}</p>${bnYaz(bn || bnBol(t))}${typeof a === 'number' ? paraUstu(t) : ''}</div>`;
   const yapilacak = L => L.length ? `<ul class="yapi">${L.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
   const pen = (b, r, y, ic, dug, alt) => `<div class="kpBas" style="--c:${r};--y:${y}"><h2>${b}</h2>${S.kasaci !== null && S.kasaci !== undefined && S.o[S.kasaci] ? `<span>${IK.kasa}${ad(S.kasaci)}</span>` : ''}</div><div class="kpIc">${ic}</div><div class="kpDug">${dug}</div>${alt ? `<div class="kpAlt"><button class="bag" data-is="geri" ${H.length ? '' : 'disabled'}>Geri al</button><button class="bag" data-is="p-masa">Kimde ne var</button><button class="bag" data-is="p-menu">Menü</button></div>` : ''}`;
+  // Pencere başlığında yerin adı, altında sahibi ya da Boş
+  const yerBas = poz => `${KARE[poz].ad}${KARE[poz].fiyat ? `<small>${M.kimin(S, poz) === null ? 'Boş' : ad(M.kimin(S, poz))}</small>` : ''}`;
   const kareRenk = poz => { const g = KARE[poz].grup && GRUP[KARE[poz].grup]; return g ? [g.renk, g.yazi] : ['#1F2E63', '#fff']; };
   const tamamD = (is, yazi) => `<button class="dugme" data-is="${is}">${yazi || 'Tamam'}</button>`;
   // Kartın kasaya söylediği işler
@@ -543,12 +544,12 @@
       : pen('Ücretsiz Otopark', '#C22A33', '#fff', hareket('otopark', i.kim, i.tutar) + `<p class="not">${ad(i.kim)} otoparka geldi, birikenlerin hepsini alıyor.</p>`, tamamD('kasaTamam'), 1);
     if (i.tip === 'al') {
       const f = KARE[i.poz].fiyat, eksik = f - S.o[S.sira].para;
-      return pen(KARE[i.poz].ad, ...kr, `<p class="buyuk">${ad(S.sira)} burayı alıyor mu?</p>${eksik > 0 ? `<p class="uyari">Fiyatı ${tl(f)}, ${tl(eksik)} eksik. İpotek ya da takasla tamamlayabilir.</p><div class="sira2"><button class="dugme ikinci dar" data-is="p-tapu">Ev sat, ipotek et</button><button class="dugme ikinci dar" data-is="p-takas">Takas yap</button></div>` : `<p class="alirsa">Alırsa:</p>` + hareket(S.sira, 'kasa', f) + yapilacak([S.sira === S.kasaci ? 'Tapuyu kendine al' : `Tapuyu ${ye(S.o[S.sira].ad)} ver`])}${kiraTablo(i.poz)}`,
+      return pen(yerBas(i.poz), ...kr, `<p class="buyuk">${ad(S.sira)} burayı alıyor mu?</p>${eksik > 0 ? `<p class="uyari">Fiyatı ${tl(f)}, ${tl(eksik)} eksik. İpotek ya da takasla tamamlayabilir.</p><div class="sira2"><button class="dugme ikinci dar" data-is="p-tapu">Ev sat, ipotek et</button><button class="dugme ikinci dar" data-is="p-takas">Takas yap</button></div>` : `<p class="alirsa">Alırsa:</p>` + hareket(S.sira, 'kasa', f) + yapilacak([S.sira === S.kasaci ? 'Tapuyu kendine al' : `Tapuyu ${ye(S.o[S.sira].ad)} ver`])}${kiraTablo(i.poz)}`,
         `<button class="dugme" data-is="al" ${eksik > 0 ? 'disabled' : ''}>Aldı, para tamam</button><button class="dugme ikinci" data-is="almadi">Almadı, artırmaya çıkar</button>`, 1);
     }
     if (i.tip === 'artirma') {
       AR = AR && AR.poz === i.poz ? AR : { poz: i.poz, kim: null, f: 0 };
-      return pen(KARE[i.poz].ad, ...kr, `<p class="buyuk">Açık artırma</p><p class="not">Teklifleri masada verin, ₺10 ile başlar. Liste fiyatı ${tl(KARE[i.poz].fiyat)}. Kazananı ve fiyatı gir.</p>
+      return pen(yerBas(i.poz), ...kr, `<p class="buyuk">Açık artırma</p><p class="not">Teklifleri masada verin, ₺10 ile başlar. Liste fiyatı ${tl(KARE[i.poz].fiyat)}. Kazananı ve fiyatı gir.</p>
         <div class="secim">${M.kalan(S).map(x => `<button class="sec" data-is="ar-kim" data-v="${x}" aria-pressed="${AR.kim === x}">${pul(x, 1)}${ad(x)} <span class="para">${tl(S.o[x].para)}</span></button>`).join('')}</div>
         <div class="teklif"><input class="alan1" id="arf" inputmode="numeric" maxlength="6" aria-label="Kazanan fiyat" placeholder="Fiyat" value="${AR.f || ''}">${[10, 50, 100].map(x => `<button data-is="ar-ekle" data-v="${x}">+${x}</button>`).join('')}</div>`,
         `<button class="dugme" data-is="ar-sat">Kazananı onayla</button><button class="dugme ikinci" data-is="ar-yok">Kimse almadı</button>`, 1);
@@ -557,9 +558,9 @@
       const c = KART[i.deste][i.no], sn = i.deste === 'sans', t = c.ode || c.herkese && c.herkese * (M.kalan(S).length - 1) || 0, eksik = t - S.o[S.sira].para;
       return pen(sn ? 'Şans' : 'Kamu Fonu', sn ? '#DD7A22' : '#2C5FB8', sn ? '#1F1408' : '#fff', `<p class="buyuk">${c.y}</p>${kartIs(c)}${eksik > 0 ? `<p class="uyari">${tl(eksik)} eksik, sonraki pencerede tamamlanacak.</p>` : ''}`, tamamD('kart'), 1);
     }
-    if (i.tip === 'kamuZar') return pen(KARE[i.poz].ad, ...kr, `<p class="buyuk">Sahibi ${ad(M.kimin(S, i.poz))}. Kira için zar atılacak, toplamın ${i.kat} katı ödenecek.</p>${zarli ? '' : '<p class="not">Zar telefonundan atılıyor.</p>'}`, `<button class="dugme${zarli ? '' : ' ikinci'}" data-is="kamuZar">${zarli ? 'Zar at' : 'Buradan at'}</button>`, 1);
+    if (i.tip === 'kamuZar') return pen(yerBas(i.poz), ...kr, `<p class="buyuk">Sahibi ${ad(M.kimin(S, i.poz))}. Kira için zar atılacak, toplamın ${i.kat} katı ödenecek.</p>${zarli ? '' : '<p class="not">Zar telefonundan atılıyor.</p>'}`, `<button class="dugme${zarli ? '' : ' ikinci'}" data-is="kamuZar">${zarli ? 'Zar at' : 'Buradan at'}</button>`, 1);
     if (i.tip === 'ode') {
-      const t = M.borc(i), p = S.o[i.kim], eksik = t - p.para, bas = i.poz !== undefined ? KARE[i.poz].ad : i.neden.split(' (')[0];
+      const t = M.borc(i), p = S.o[i.kim], eksik = t - p.para, bas = i.poz !== undefined ? yerBas(i.poz) : i.neden.split(' (')[0];
       if (eksik > 0) {
         const en = M.enCok(S, i.kim), batti = en < t, varlik = en > p.para;
         return pen(bas, ...kr, `<p class="buyuk">${kacis(odeMetni(i))}</p><p class="not">${kacis(kiraNeden(i))}</p><p class="uyari">${tl(eksik)} eksik. ${!varlik ? 'Satacak ya da ipotek edecek bir şeyi kalmadı.' : batti ? `Her şeyini satıp ipotek etse eline ${tl(en)} geçer, borca yetmiyor.` : `Ev satıp ipotek ederse eline en çok ${tl(en)} geçer, borcu ödeyebilir.`}</p>`,
@@ -604,7 +605,9 @@
     const fa = fz(t.bm), fb = fz(t.am);
     sor('Takas', ['#1F2E63', '#fff'], (net > 0 ? hareket(t.a, t.b, net) : net < 0 ? hareket(t.b, t.a, -net) : '') + (fa ? hareket(t.a, 'kasa', fa) : '') + (fb ? hareket(t.b, 'kasa', fb) : '') + (net || fa || fb ? '' : '<p class="buyuk">Para alışverişi yok.</p>') + yapilacak(L) + (fa || fb ? '<p class="not">Kasaya ödenen, devralınan ipoteğin yüzde 10 faizi.</p>' : ''), fn);
   }
-  const masaListe = () => `<ul class="masaListe">${S.o.map((o, i) => `<li>${pul(i, 1)}<span class="ad${o.iflas ? ' cikti' : ''}">${ad(i)}${i === S.kasaci ? `<em class="kasaIm" aria-label="kasayı tutuyor">${IK.kasa}</em>` : ''}</span><span class="para">${o.iflas ? 'çıktı' : tl(o.para)}</span></li>`).join('')}</ul>`;
+  // Nakdin yanında toplam varlık: nakit, tapular ve yapılar (sosyal yardımda bakılan tutar)
+  const varlik_ = i => `<small class="varlik">(${tl(M.servet(S, i))})</small>`;
+  const masaListe = () => `<ul class="masaListe">${S.o.map((o, i) => `<li>${pul(i, 1)}<span class="ad${o.iflas ? ' cikti' : ''}">${ad(i)}${i === S.kasaci ? `<em class="kasaIm" aria-label="kasayı tutuyor">${IK.kasa}</em>` : ''}</span><span class="para">${o.iflas ? 'çıktı' : tl(o.para) + ' ' + varlik_(i)}</span></li>`).join('')}</ul>`;
   const cikti = o => o.ayrildi ? 'Oyundan ayrıldı' : 'İflas etti';
   function hamle() {
     const p = S.o[S.sira], bos = !S.is.length, i0 = S.is[0], yetmiyor = i0 && i0.tip === 'ode' && S.o[i0.kim].para < M.borc(i0), s = S.tekrar || S.don ? S.sira : M.siradaki(S);
@@ -666,7 +669,7 @@
       const D = taslak(), kim = P.kim, T = M.mulkler(D, kim), y = M.yapi(D), para = D.o[kim].para, odeme = S.is[0] && S.is[0].tip === 'ode' && S.is[0].kim === kim ? M.borc(S.is[0]) : 0;
       const G = Object.keys(GRUP).filter(g => T.some(p => KARE[p].grup === g)), evAd = n => n === 5 ? 'Otel' : `${n} ev`;
       const deg = T.filter(p => S.m[p].ev !== D.m[p].ev || S.m[p].ip !== D.m[p].ip), fark = para - S.o[kim].para;
-      return pBas('Ev, otel, ipotek') + `<div class="pic"><div class="secim">${M.kalan(S).map(x => `<button class="sec" data-is="tp-kim" data-v="${x}" aria-pressed="${x === kim}">${pul(x, 1)}${ad(x)}</button>`).join('')}</div><p><b class="para" style="font-size:24px">${tl(S.o[kim].para)}</b>${odeme ? ` <span class="${para < odeme ? 'uyari' : ''}">Borcu ${tl(odeme)}</span>` : ''}<br><span class="not">Kasada ${y.ev} ev ve ${y.otel} otel var. Kasaya satış ${M.kr(S).esit ? 'alış' : 'yarı'} fiyatına.</span></p>
+      return pBas('Ev, otel, ipotek') + `<div class="pic"><h3 class="kimS">${pul(kim, 1)}${ad(kim)}</h3><p><b class="para" style="font-size:24px">${tl(S.o[kim].para)}</b>${odeme ? ` <span class="${para < odeme ? 'uyari' : ''}">Borcu ${tl(odeme)}</span>` : ''}<br><span class="not">Kasada ${y.ev} ev ve ${y.otel} otel var. Kasaya satış ${M.kr(S).esit ? 'alış' : 'yarı'} fiyatına.</span></p>
         ${G.length ? '' : '<p>Henüz tapu yok.</p>'}
         ${G.map(g => {
           const hepsi = M.grupKare(g), benim = hepsi.filter(p => T.includes(p)), tam = benim.length === hepsi.length, arsa = KARE[hepsi[0]].tip === 'arsa', f = KARE[hepsi[0]].ev || 0, setsiz = M.kr(S).setsiz, yap_ = arsa && (tam || setsiz), dik = benim.filter(p => !D.m[p].ip);
@@ -692,7 +695,7 @@
           ${S.o[i].kart.length ? `<button class="sec" style="justify-self:start;padding-left:14px" data-is="tk-kart" data-k="${k}" aria-pressed="${!!t[k + 'k']}">Kodesten çıkış kartı</button>` : ''}</section>`;
       };
       const diger = M.kalan(S).filter(x => x !== t.a);
-      return pBas('Takas') + `<div class="pic"><div class="secim">${M.kalan(S).length > 2 ? M.kalan(S).map(x => `<button class="sec" data-is="tk-ben" data-v="${x}" aria-pressed="${t.a === x}">${pul(x, 1)}${ad(x)}</button>`).join('') + '</div><p><b>Kiminle?</b></p><div class="secim">' : ''}${diger.map(x => `<button class="sec" data-is="tk-kim" data-v="${x}" aria-pressed="${t.b === x}">${pul(x, 1)}${ad(x)}</button>`).join('')}</div>
+      return pBas('Takas') + `<div class="pic"><h3 class="kimS">${pul(t.a, 1)}${ad(t.a)}</h3><p><b>Kiminle?</b></p><div class="secim">${diger.map(x => `<button class="sec" data-is="tk-kim" data-v="${x}" aria-pressed="${t.b === x}">${pul(x, 1)}${ad(x)}</button>`).join('')}</div>
         ${t.b === null ? '' : `${yan('a')}${yan('b')}<div id="tkson">${takasSon()}</div>`}</div>`;
     },
     menu() {
@@ -711,11 +714,11 @@
       return pBas(`${kacis(L[i] || `${i + 1}. oyuncu`)} için piyon`) + `<div class="pic"><div class="pyIzgara">${PIYON.map((p, n) => { const s = ayar.piyon.indexOf(n), dolu = s >= 0 && s !== i && L[s]; return `<button data-is="py-sec" data-v="${n}" aria-pressed="${s === i}">${piyonResim(n)}<b>${p.ad}</b><small>${dolu ? kacis(L[s]) : ''}</small></button>`; }).join('')}</div><p class="not">Başkasındaki piyonu seçersen piyonlar yer değiştirir.</p></div>`;
     },
     masa() {
-      const y = M.yapi(S); return pBas('Kimde ne var') + `<div class="pic"><p>Kasada kalan: <b>${y.ev} ev</b>, <b>${y.otel} otel</b></p>${S.o.map((o, i) => { const T = M.mulkler(S, i); return `<section class="taraf"><h3>${pul(i, 1)}${ad(i)}<span class="para" style="margin-left:auto">${o.iflas ? 'çıktı' : tl(o.para)}</span></h3>${o.iflas ? '' : `<p class="not">${o.kodes ? 'Kodeste' : KARE[o.poz].ad}${o.kart.length ? `. Kodesten çıkış kartı: ${o.kart.length}` : ''}</p>${T.length ? `<div class="secim">${T.map(p => `<span class="mulk" style="--c:${renk(p)};min-height:0">${KARE[p].ad}${S.m[p].ip ? ' (ipotekli)' : S.m[p].ev === 5 ? ', otel' : S.m[p].ev ? `, ${S.m[p].ev} ev` : ''}</span>`).join('')}</div>` : ''}`}</section>`; }).join('')}${M.kr(S).otopark ? `<p class="not">Otoparkta biriken: ${tl(S.otopark)}</p>` : ''}</div>`;
+      const y = M.yapi(S); return pBas('Kimde ne var') + `<div class="pic"><p>Kasada kalan: <b>${y.ev} ev</b>, <b>${y.otel} otel</b></p>${S.o.map((o, i) => { const T = M.mulkler(S, i); return `<section class="taraf"><h3>${pul(i, 1)}${ad(i)}<span class="para" style="margin-left:auto">${o.iflas ? 'çıktı' : tl(o.para) + ' ' + varlik_(i)}</span></h3>${o.iflas ? '' : `<p class="not">${o.kodes ? 'Kodeste' : KARE[o.poz].ad}${o.kart.length ? `. Kodesten çıkış kartı: ${o.kart.length}` : ''}</p>${T.length ? `<div class="secim">${T.map(p => `<span class="mulk" style="--c:${renk(p)};min-height:0">${KARE[p].ad}${S.m[p].ip ? ' (ipotekli)' : S.m[p].ev === 5 ? ', otel' : S.m[p].ev ? `, ${S.m[p].ev} ev` : ''}</span>`).join('')}</div>` : ''}`}</section>`; }).join('')}${M.kr(S).otopark ? `<p class="not">Otoparkta biriken: ${tl(S.otopark)}</p>` : ''}</div>`;
     },
     kayit() { return pBas('Oyunun kaydı') + `<div class="pic"><ul class="liste">${S.log.slice().reverse().map(l => `<li>${kacis(l)}</li>`).join('') || '<li>Henüz hamle yok.</li>'}</ul></div>`; },
     kural() {
-      return pBas('Uygulanan kurallar') + `<div class="pic"><h3>Bu oyunda seçilenler</h3><ul class="secili">${KURALLAR.map(([k, a]) => `<li><b>${a}</b><span class="${M.kr(S || { kural: ayar.kural })[k] ? 'acik' : ''}">${M.kr(S || { kural: ayar.kural })[k] ? 'Açık' : 'Kapalı'}</span></li>`).join('')}</ul><h3>Her oyunda geçerli olanlar</h3><ul class="duz"><li>Başlangıçtan geçen de üstüne gelen de ₺200 alır.</li><li>Çift atan tekrar oynar, üst üste üçüncü çiftte kodese girer.</li><li>Kodesten kartla, ₺50 ödeyerek ya da çift atarak çıkılır. Çift için üç hak vardır, üçüncüde de gelmezse ₺50 ödenir ve atılan kadar ilerlenir. Çift atıp çıkan yeniden atmaz.</li><li>Kodesteki oyuncu kira almaya devam eder.</li><li>Alınmayan yer ₺10’dan açık artırmaya çıkar, almayan da teklif verebilir. Kimse istemezse kasada kalır.</li><li>Elektrik ve Sular İdaresi’nin kirası için ayrıca zar atılır. Sahibinin tek idaresi varsa 4 katı, ikisi de varsa 10 katı ödenir. Şans kartıyla gelince de böyledir.</li><li>Ev, otel, ipotek ve takas için sıranın gelmesi beklenmez.</li><li>Evler aynı renkteki tapulara dengeli dikilir ve satılır. Kasada 32 ev, 12 otel vardır. Bitince alınamaz, geri dönenler yeniden alınabilir.</li><li>İpotekli yer kira almaz. Kaldırırken yüzde 10 faiz ödenir. İpotekli tapu el değiştirirse yeni sahibi yüzde 10 öder, aynı hamlede kaldırırsa faizi ikinci kez ödemez.</li><li>Parası yetmeyen ev satabilir, ipotek ve takas yapabilir. Oyuncular birbirine borç vermez. Bunlar da yetmezse iflas eder ve oyundan çıkar.</li><li>İflas edenin evleri ve otelleri kasaya döner, karşılığında kimseye para verilmez.</li><li>Bir oyuncuya batanın parası ve bütün tapuları ona geçer. Tapular ipotekli geçer, ipotek paralarını kasa alacaklıya öder. Yeni sahibi istediğini ipotek kaldırma parasıyla açar.</li><li>Kasaya batanın tapuları açık artırmaya çıkar. Herkese birden borçlu batarsa parası eşit paylaştırılır, tapuları kasaya döner ve yeniden alınabilir.</li><li>Oyundan ayrılan, kasaya batmış sayılır.</li><li>Oyun bitirilirken kalanlar sırayla zar atar, en yüksek atan kazanır. Tek kişi kaldıysa o kazanır.</li><li>Geri alınca aynı zar gelir, yeniden şans denenmez.</li></ul></div>`;
+      return pBas('Uygulanan kurallar') + `<div class="pic"><h3>Bu oyunda seçilenler</h3><ul class="secili">${KURALLAR.map(([k, a]) => `<li><b>${a}</b><span class="${M.kr(S || { kural: ayar.kural })[k] ? 'acik' : ''}">${M.kr(S || { kural: ayar.kural })[k] ? 'Açık' : 'Kapalı'}</span></li>`).join('')}</ul><h3>Her oyunda geçerli olanlar</h3><ul class="duz"><li>Başlangıçtan geçen de üstüne gelen de ₺200 alır.</li><li>Çift atan tekrar oynar, üst üste üçüncü çiftte kodese girer.</li><li>Kodesten kartla, ₺50 ödeyerek ya da çift atarak çıkılır. Çift için üç hak vardır, üçüncüde de gelmezse ₺50 ödenir ve atılan kadar ilerlenir. Çift atıp çıkan yeniden atmaz.</li><li>Kodesteki oyuncu kira almaya devam eder.</li><li>Alınmayan yer ₺10’dan açık artırmaya çıkar, almayan da teklif verebilir. Kimse istemezse kasada kalır.</li><li>Elektrik ve Sular İdaresi’nin kirası için ayrıca zar atılır. Sahibinin tek idaresi varsa 4 katı, ikisi de varsa 10 katı ödenir. Şans kartıyla gelince de böyledir.</li><li>Ev, otel, ipotek ve takas işlemini yalnız sırası gelen yapar. Takas, sırası gelenle seçtiği kişi arasında olur.</li><li>Evler aynı renkteki tapulara dengeli dikilir ve satılır. Kasada 32 ev, 12 otel vardır. Bitince alınamaz, geri dönenler yeniden alınabilir.</li><li>İpotekli yer kira almaz. Kaldırırken yüzde 10 faiz ödenir. İpotekli tapu el değiştirirse yeni sahibi yüzde 10 öder, aynı hamlede kaldırırsa faizi ikinci kez ödemez.</li><li>Parası yetmeyen ev satabilir, ipotek ve takas yapabilir. Oyuncular birbirine borç vermez. Bunlar da yetmezse iflas eder ve oyundan çıkar.</li><li>İflas edenin evleri ve otelleri kasaya döner, karşılığında kimseye para verilmez.</li><li>Bir oyuncuya batanın parası ve bütün tapuları ona geçer. Tapular ipotekli geçer, ipotek paralarını kasa alacaklıya öder. Yeni sahibi istediğini ipotek kaldırma parasıyla açar.</li><li>Kasaya batanın tapuları açık artırmaya çıkar. Herkese birden borçlu batarsa parası eşit paylaştırılır, tapuları kasaya döner ve yeniden alınabilir.</li><li>Oyundan ayrılan, kasaya batmış sayılır.</li><li>Oyun bitirilirken kalanlar sırayla zar atar, en yüksek atan kazanır. Tek kişi kaldıysa o kazanır.</li><li>Geri alınca aynı zar gelir, yeniden şans denenmez.</li></ul></div>`;
     },
     gecmis() {
       const L = P.L, d = { giris: 'Kayıtlar şimdilik bu telefonda. Supabase’e yazılması için ERP hesabınla gir.', ag: 'İnternet yok. Kayıtlar bağlantı gelince gönderilecek.', yetki: 'Bu hesap ERP üyesi değil, kayıtlar telefonda kalıyor.', hata: 'Sunucu kaydı kabul etmedi. Kayıtlar telefonda duruyor, sonra tekrar denenecek.' }[P.durum];
@@ -780,7 +783,7 @@
     if (!S) return { kip: 'yok' };
     const o = S.id.slice(0, 8), i0 = S.is[0], p = S.o[S.sira], d = { oyun: o, say: S.r[3], son: i0 && i0.zar || S.zar, kim: p.ad, piyon: piyonu(p, S.sira), h: harOz() };
     const kisi = i => { d.kim = S.o[i].ad; d.piyon = piyonu(S.o[i], i); };
-    const at = (kip, alt, fn) => { const D = JSON.parse(JSON.stringify(S)); fn(D); return Object.assign(d, { kip, alt, anahtar: `${o}-${S.r[3]}-${kip}`, z: kip === 'kamu' ? D.is[0].zar : D.zar }); };
+    const at = (kip, alt, fn) => { const D = JSON.parse(JSON.stringify(S)); fn(D); return Object.assign(d, { kip, alt, ms: kip === 'kamu' && S.maas && S.maas.n === S.hamle ? { n: S.maas.n, t: S.maas.tutar, bek: false } : null, anahtar: `${o}-${S.r[3]}-${kip}`, z: kip === 'kamu' ? D.is[0].zar : D.zar }); };
     if (turda()) {
       const I = S[S.asama], Y = turYazi(); if (I.kazanan !== null) { kisi(I.kazanan); return Object.assign(d, { kip: 'bilgi', son: null, alt: Y.bit, kutu: { b: 'Atılan zarlar', r: '#1F2E63', y: '#ffffff', m: I.aday.map(i => `${S.o[i].ad} ${I.sonuc[i]}`).join(', '), k: '' } }); }
       kisi(I.aday[I.i]); return at('ilk', I.esit ? 'Eşitlik var, yeniden atıyor' : Y.at, M.zarAt);
@@ -790,18 +793,19 @@
     if (S.asama === 'cark') { const c = carkDurum(); return Object.assign(d, { kip: 'cark', son: null, c, anahtar: `${o}-${S.r[3]}-cark${c.adim}` }); }
     if (S.asama === 'bitti') { kisi(S.sonuc[0].i); return Object.assign(d, { kip: 'bilgi', son: null, alt: 'Oyunu kazandı' }); }
     if (i0 && i0.tip === 'kamuZar') return Object.assign(at('kamu', 'Kira için zar atıyor', M.kamuZar), { kutu: kutu() });
-    return Object.assign(d, { kip: 'bekle', kodes: p.kodes, alt: p.iflas ? cikti(p) : '', cift: S.tekrar, yol: S.yol.map(x => [yerAdi(x), renk(x)]), kutu: kutu() });
+    return Object.assign(d, { kip: 'bekle', kodes: p.kodes, alt: p.iflas ? cikti(p) : '', cift: S.tekrar, yol: S.yol.map(x => [yerAdi(x), renk(x)]), kutu: kutu(), ms: S.maas && S.maas.n === S.hamle && S.maas.kim === S.sira ? { n: S.maas.n, t: S.maas.tutar, bek: !!(i0 && i0.tur === 'maas') } : null });
   }
   const yerAdi = x => x === 10 && S.o[S.sira].kodes ? 'Kodes' : KARE[x].ad;
   // Zar telefonunda gelinen yerin kutusu: b başlık, r/y renkler, m büyük yazı, k küçük yazı
+  const maasKutu = (ad, t) => ({ b: t > 200 ? 'Sosyal devlet yardımı' : 'Başlangıç maaşı', r: '#C22A33', y: '#ffffff', m: `${M.ye(ad)} kasadan ${tl(t)} veriliyor`, k: 'Başlangıçtan geçti.' });
   function kutu() {
-    const ks = S.is[0] && S.is[0].tip === 'kasa' ? S.is[0] : null, i = ks ? S.is.find(x => x.tip !== 'kasa') : S.is[0], p = S.o[S.sira], kare = x => { const g = KARE[x].grup && GRUP[KARE[x].grup]; return { b: yerAdi(x), r: g ? g.renk : '#1F2E63', y: g ? g.yazi : '#ffffff' }; };
+    const ks = S.is[0] && S.is[0].tip === 'kasa' ? S.is[0] : null, i = ks ? null : S.is[0], p = S.o[S.sira], kare = x => { const g = KARE[x].grup && GRUP[KARE[x].grup]; return { b: yerAdi(x), r: g ? g.renk : '#1F2E63', y: g ? g.yazi : '#ffffff' }; };
     if (i && i.tip === 'al') return { ...kare(i.poz), m: `Sahibi yok, fiyatı ${tl(KARE[i.poz].fiyat)}`, k: KARE[i.poz].tip === 'kamu' ? 'Alırsa buraya gelen zar atar ve kira öder: tek idarede zarın 4 katı, iki idarede 10 katı.' : '' };
     if (i && i.tip === 'kamuZar') return { ...kare(i.poz), m: idareSay(M.kimin(S, i.poz)), k: `Şimdi kira için tekrar zar at. Örneğin 7 gelirse ${tl(7 * i.kat)} ödenir.` };
     if (i && i.tip === 'artirma') return { ...kare(i.poz), m: 'Açık artırmada', k: `Liste fiyatı ${tl(KARE[i.poz].fiyat)}` };
     if (i && i.tip === 'kart') return { b: i.deste === 'sans' ? 'Şans' : 'Kamu Fonu', r: i.deste === 'sans' ? '#DD7A22' : '#2C5FB8', y: i.deste === 'sans' ? '#1F1408' : '#ffffff', m: KART[i.deste][i.no].y, k: '' };
     if (i && i.tip === 'ode') return { ...kare(i.poz === undefined ? p.poz : i.poz), m: odeMetni(i), k: eksikYazi(i) || kiraNeden(i) };
-    if (ks && !i) { const ot = S.is.find(x => x.tur === 'otopark'), ms = S.is.find(x => x.tur === 'maas'); return { ...kare(p.poz), m: ot ? `Biriken ${tl(ot.tutar)} ${M.nin(p.ad)}` : `${tl(ms.tutar)} Başlangıç maaşı alıyor`, k: ot && ms ? `Başlangıç’tan geçti, ${tl(ms.tutar)} maaş da alıyor.` : '' }; }
+    if (ks) return ks.tur === 'maas' ? maasKutu(p.ad, ks.tutar) : { ...kare(p.poz), m: `Biriken ${tl(ks.tutar)} ${M.nin(p.ad)}`, k: '' };
     if (p.iflas) { const n = S.olay.findIndex(o => /iflas etti|oyundan ayrıldı/.test(o)); return { b: cikti(p), r: '#B02A24', y: '#ffffff', m: S.olay[n] || cikti(p), k: n >= 0 && S.olay[n + 1] || '' }; }
     return { ...kare(p.poz), m: S.olay.length ? S.olay[S.olay.length - 1] : 'Burada işlem yok', k: '' };
   }
@@ -865,7 +869,12 @@
     if (T.gelen) { d = T.gelen; T.gelen = null; }
     const ha = o && T.cizili && o.oyun === d.oyun && harAl(o.h), hb = ha && harAl(d.h), L = hb && bacak(ha, hb);
     if (L) {
-      T.mesgul = true; let k = null; try { k = await harita(ha, hb, L, d.son, d.kim, hb.n > ha.n); } finally { T.mesgul = false; }
+      T.mesgul = true; let k = null; const basGec = L.some(([x, y]) => y < x && (y - x + 40) % 40 !== 37 && !(y === 10 && hb.p[hb.k][2])), ms = basGec && d.ms && Number.isInteger(d.ms.t) && !d.ms.bek ? d.ms : null;
+      try {
+        k = await harita(ha, hb, L, d.son, d.kim, hb.n > ha.n);
+        // Kasa maaşı animasyon sürerken ödediyse de burada önce maaş görünür, sonra gelinen yer
+        if (k && ms) { T.d = { ...d, kip: 'bekle', alt: '', z: null, anahtar: null, yol: [], kutu: maasKutu(d.kim, ms.t) }; try { await haritadanCik(k); } catch (e) {} await bekle(2200); k = null; T.d = d; T.cizili = true; T.mesgul = false; const y = T.gelen; T.gelen = null; ciz(); if (y) return tIsle(y); return; }
+      } finally { T.mesgul = false; }
       T.d = d; T.cizili = true; if (k) { try { await haritadanCik(k); } catch (e) {} }
       if (T.gelen) { const y = T.gelen; T.gelen = null; if (k) return tIsle(y); d = y; }
       if (k) return;
@@ -949,9 +958,8 @@
     birer(d) { const D = taslak(), G = M.grupKare(d.v).filter(p => M.kimin(D, p) === P.kim && !D.m[p].ip), en = Math.min(...G.map(p => D.m[p].ev)); let L = P.isler; G.filter(p => D.m[p].ev === en).forEach(p => { L = ekleL(L, 'koy', p); }); taslakDene(L); },
     'tp-vaz'() { P.isler = []; panelCiz(); },
     'tp-onay'() { const D = taslak(); if (!P.isler.length) return; yapiSor(D, P.kim, () => { if (P) P.isler = []; yap(() => { S = D; return null; }, 1); kapat(); ciz(); soyle('Onaylandı'); }); },
-    'p-tapu': () => ac_('tapu', { kim: M.aktif(S), isler: [] }), 'tp-kim'(d) { if (P.isler.length) return soyle('Önce onayla ya da vazgeç'); P.kim = +d.v; panelCiz(); panel.scrollTop = 0; }, 'p-menu': () => ac_('menu'), 'p-masa': () => ac_('masa'), 'p-kayit': () => ac_('kayit'), 'p-kural': () => ac_('kural'), 'p-gecmis': gecmisAc,
+    'p-tapu': () => ac_('tapu', { kim: M.aktif(S), isler: [] }), 'p-menu': () => ac_('menu'), 'p-masa': () => ac_('masa'), 'p-kayit': () => ac_('kayit'), 'p-kural': () => ac_('kural'), 'p-gecmis': gecmisAc,
     'p-takas'() { const a = M.aktif(S), D = M.kalan(S).filter(x => x !== a); ac_('takas', { t: { a, b: D.length === 1 ? D[0] : null, am: [], bm: [], ap: 0, bp: 0, ak: 0, bk: 0 } }); },
-    'tk-ben'(d) { P.t = { a: +d.v, b: null, am: [], bm: [], ap: 0, bp: 0, ak: 0, bk: 0 }; panelCiz(); },
     'tk-kim'(d) { Object.assign(P.t, { b: +d.v, bm: [], bp: 0, bk: 0 }); panelCiz(); },
     'tk-mulk'(d) { const L = P.t[d.k + 'm'], i = L.indexOf(+d.v); i < 0 ? L.push(+d.v) : L.splice(i, 1); panelCiz(); },
     'tk-kart'(d) { P.t[d.k + 'k'] = P.t[d.k + 'k'] ? 0 : 1; panelCiz(); },

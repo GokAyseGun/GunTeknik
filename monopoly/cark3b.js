@@ -1,7 +1,7 @@
 // Çarkıfelek: dilimlerin resmi ve dönüş hesabı. Çizim tahta3b.js içindeki çark sahnesinde yapılır
 (function (g) {
   'use strict';
-  const TAU = Math.PI * 2, RT = { 0: '#23272F', 50: '#6B3FA0', 100: '#1F5FA8', 150: '#1C7A44', 200: '#B3261E' };
+  const TAU = Math.PI * 2, RT = { 0: '#23272F', 50: '#6B3FA0', 100: '#1F5FA8', 150: '#1C7A44', 200: '#B3261E', 300: '#C2620F', 400: '#0F7377', 500: '#A67A0C' };
   const koyu = (h, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
   // L: [{ y: yazı, r: renk, im: piyon resmi }]
   function resim(L) {
