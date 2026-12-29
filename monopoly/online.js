@@ -2,7 +2,8 @@
 // burası gelen adımları sırayla oynatır ve oyuncunun kararını yollar.
 (function (g) {
   'use strict';
-  const SUNUCU = g.MASA_SUNUCU || 'https://zfflnrerdevnflchscqe.supabase.co/functions/v1/masa', K = g.KAYIT, HRT = g.HARITA, RENK = g.RENKO, tl = g.MOTOR.tl, { nin } = g.MOTOR;
+  // Bölge veritabanıyla aynı: her işlemdeki birkaç okuma ve yazma yerinde biter
+  const SUNUCU = g.MASA_SUNUCU || 'https://zfflnrerdevnflchscqe.supabase.co/functions/v1/masa?forceFunctionRegion=ap-south-1', K = g.KAYIT, HRT = g.HARITA, RENK = g.RENKO, tl = g.MOTOR.tl, { nin } = g.MOTOR;
   const kac = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const az = matchMedia('(prefers-reduced-motion:reduce)').matches, el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
   const SAY = ['kahve', 'acik', 'pembe', 'turuncu', 'kirmizi', 'sari', 'yesil', 'mavi', 'ist', 'kamu'];
