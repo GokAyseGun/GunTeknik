@@ -159,7 +159,10 @@
   uniform mat4 VP,LP;out vec3 w,N;out vec2 U;out vec4 C;out vec4 G;void main(){w=p;N=n;U=u;C=r;G=LP*vec4(p+n*.02,1.);gl_Position=VP*vec4(p,1.);}`;
   const ORTAK = `#version 300 es
   precision highp float;precision highp sampler2DShadow;uniform sampler2DShadow gol;uniform vec3 goz,isik,VX,VY,VZ;uniform float gy;out vec4 o;
-  float golge(vec4 G){vec3 q=G.xyz/G.w*.5+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;float s=0.;for(int i=0;i<12;i++){float f=float(i);float a=f*2.39996+6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),r=sqrt((f+.5)/12.)*gy;s+=texture(gol,vec3(q.xy+vec2(cos(a),sin(a))*r,q.z-.0012));}return s/12.;}
+  float golge(vec4 G){vec3 q=G.xyz/G.w*.5+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;float s=0.,d=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+    #define OR(f) {float a=(f)*2.39996+d,r=sqrt(((f)+.5)/12.)*gy;s+=texture(gol,vec3(q.xy+vec2(cos(a),sin(a))*r,q.z-.0012));}
+    // önce çevredeki dört örnek: hepsi aynıysa gölge sınırı burada değildir, kalan sekizi atlanır
+    OR(8.)OR(9.)OR(10.)OR(11.)if(s<.001)return 0.;if(s>3.999)return 1.;OR(0.)OR(1.)OR(2.)OR(3.)OR(4.)OR(5.)OR(6.)OR(7.)return s/12.;}
   float s2(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}`;
   const FT = ORTAK + `
   in vec3 w,N;in vec2 U;in vec4 C;in vec4 G;uniform sampler2D k1,k2,h1,h2;uniform vec4 P[8];uniform int np;uniform vec4 hal;uniform vec4 hed;uniform vec2 hdA;uniform float yu;
@@ -168,7 +171,7 @@
     float s=golge(G);
     if(C.a>2.5){vec2 q=abs(w.xz+vec2(.10,-.10))-6.35;float d=yu<0.?9.:yu>0.?max(length(w.xz+vec2(.10,-.10))-yu,0.):length(max(q,0.));float a=.34*(1.-s)+.26*exp(-d*3.2)*(1.-.5*(1.-s));o=vec4(vec3(.10,.05,0.)*a,a);return;}
     vec3 n=normalize(N),k=C.rgb;float ko=1.;
-    if(C.a>.5){bool a=C.a<1.5;k=a?texture(k1,U).rgb:texture(k2,U).rgb;
+    if(C.a>.5){bool a=C.a<1.5;k=a?texture(k1,U,-.75).rgb:texture(k2,U,-.6).rgb;
       if(n.y>.5){vec2 e=a?vec2(1.4/2048.,1.4/1024.):vec2(1.2/768.);float hx,hz;
         if(a){hx=yuk(h1,U+vec2(e.x,0))-yuk(h1,U-vec2(e.x,0));hz=yuk(h1,U+vec2(0,e.y))-yuk(h1,U-vec2(0,e.y));ko=1.-.45*max(0.,.5-yuk(h1,U));}
         else{hx=yuk(h2,U+vec2(e.x,0))-yuk(h2,U-vec2(e.x,0));hz=yuk(h2,U+vec2(0,e.y))-yuk(h2,U-vec2(0,e.y));ko=1.-.3*max(0.,.5-yuk(h2,U));}
@@ -254,7 +257,7 @@
     const an = gl.getExtension('EXT_texture_filter_anisotropic'), doku = (w, h, yuk, fn) => {
       const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); fn(x); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.texImage2D(gl.TEXTURE_2D, 0, yuk ? gl.R8 : gl.RGBA8, yuk ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); c.width = 1; return t; };
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, yuk ? 1 : 8); c.width = 1; return t; };
     const seritler = (x, k, yuk) => { for (let s = 0; s < 4; s++) { x.save(); x.scale(k, k); x.translate(0, s * 512); x.beginPath(); x.rect(0, 0, 3392, 512); x.clip(); serit(x, yuk, s); x.restore(); } };
     const T = []; for (const [w, h, y, f] of [[4096 * kd, 2048 * kd, 0, x => seritler(x, kd, 0)], [1536, 1536, 0, x => orta(x, 0, 1536)], [2048, 1024, 1, x => seritler(x, .5, 1)], [768, 768, 1, x => orta(x, 1, 768)]]) { T.push(doku(w, h, y, f)); await ara(); }
     // gölge haritası
@@ -397,7 +400,7 @@
         const at = .55 + .45 * Math.sin(t / 130), hk = 1 - yum((t - bek + 100) / 250), kose = son % 10 === 0, hs = son === 10 ? 0 : yum((t - bek - git + 60) / 260), [hx, hz] = dondur(kose ? 5.3 : yerX(son % 10), 5.3, Math.floor(son / 10) * R90);
         ciz(c, P.concat(E, d.yakin || t >= (d.zarGec || 0) ? Z3 : []), { halka: [ben.x, ben.z, .62 + .10 * at, .95 * hk], hedef: [hx, hz, kose ? .8 : .5, hs], hedefA: [.8, Math.floor(son / 10) * R90] });
       }
-      return { sure, kare, vurus: d.kay ? [bek + git * .97] : Array.from({ length: N }, (_, i) => bek + (i + .82) * git / N) };
+      return { sure, bas: d.yakin ? 0 : bek, bit: bek + git, kare, vurus: d.kay ? [bek + git * .97] : Array.from({ length: N }, (_, i) => bek + (i + .82) * git / N) };
     }
     // Üstten serbest bakış: k = { hx, hz, uzak, yon }
     function bakis(k, piyonlar, ev) { const A = dizi(piyonlar, -1); ciz({ ...k, hy: 0, egim: 1.53, fov: FOV }, piyonlar.map((p, i) => ({ m: p.m, x: A[i].x, y: 0, z: A[i].z, yon: A[i].a, olcek: OLC[p.m] * A[i].k })).concat(evler(ev))); }

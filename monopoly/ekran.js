@@ -268,13 +268,13 @@
     if (at) {
       const bas = ZAR3.ciz.son() || bosDurus(), alt = ZAR3.masa(0, -(o.h / 2 + DIK) / o.b - .75)[2], AL = .2; // önce eldeki zarlar toplanır, sonra alttan atılır
       let t0 = 0; while (t0 < at.sure && at.kare(t0).every(d => d.p[2] > alt)) t0 += .015;
-      const son = at.sure - t0 + AL, olc = hizOlc(27, () => ZAR3.hafiflet()), ilk = await kareBekle();
+      const son = at.sure - t0 + AL, olc = hizOlc(34, () => ZAR3.hafiflet()); ZAR3.oynat(true); const ilk = await kareBekle();
       if (!sessiz) sesZar(at.vur.filter(v => v[0] >= t0).map(v => [v[0] - t0 + AL, v[1]]));
       for (let s = ilk; (s - ilk) / 1000 < son; s = await kareBekle()) {
         const t = Math.max(0, (s - ilk) / 1000); olc(s);
         if (t < AL) { const k = (t / AL) ** 2; ZAR3.ciz(bas.map(d => ({ p: [d.p[0] * (1 - k * .5), d.p[1] + k * 1.4, d.p[2] + (alt + 1.2 - d.p[2]) * k], r: d.r }))); } else ZAR3.ciz(at.kare(t - AL + t0));
       }
-      const L = at.kare(at.sure); ZAR3.ciz(L); sonAtis = { z: z.slice(), L, h: o.h };
+      const L = at.kare(at.sure); ZAR3.oynat(false); ZAR3.ciz(L); sonAtis = { z: z.slice(), L, h: o.h };
     } else { al.dataset.z = z.join(); al.dataset.bit = '1'; if (!sessiz) sesZar(); await bekle(az ? 60 : 350); alanKur(); }
     toplamYaz(z); $('#toplam').classList.add('vtt');
     await bekle(az ? 60 : dur);
@@ -312,15 +312,18 @@
   }
   const g3 = globalThis, bosta = f => (window.requestIdleCallback || (x => setTimeout(x, 900)))(f, { timeout: 4000 });
   function haritaHazirla() { if (!thKur && !az && (gorev === 'zar' && T.bagli || gorev === 'kasa' && zarli && S)) bosta(haritaKur); }
-  let thOlcek = 1;
+  // Çözünürlük: görüntü dururken ekranın kendi çözünürlüğü, hareket ederken telefon yetişemezse biraz altı. Her sahne kendi hızını ölçer
+  const OL = { harita: 1, cark: 1, dagit: 1, goz: 1 };
+  const cozum = (W, H, tam, ol) => Math.min(Math.min(devicePixelRatio || 1, 3) * (tam ? 1 : ol), Math.sqrt((tam ? 4e6 : 2.8e6) / (W * H)));
+  const boyutla = (c, W, H, o) => { const w = Math.round(W * o), y = Math.round(H * o); if (c.width !== w || c.height !== y) { c.width = w; c.height = y; } };
   // a: önceki özet, b: yeni özet, L: parçalar, z: ortada duracak zarlar, yeni: zar şimdi mi atıldı
   async function harita(a, b, L, z, adi, yeni) {
     if (kasaPenEl.open) { penIc = ''; kasaPenEl.close(); }
     acele = true; const h = await haritaKur(); acele = false; if (!h) return false;
     const el = document.createElement('div'); el.className = 'harita'; el.innerHTML = `<div class="hTuval"></div><div class="hAlt" style="--n:${Math.max(4, adi.length)}"><h1>${kacis(adi)}</h1><div class="hBilgi">${yeni && zarMi(z) ? `<b>${z[0] + z[1]}</b>` : ''}<span class="hYer"></span></div></div>`;
     const W = innerWidth, H = innerHeight, alt = Math.round(Math.min(170, H * .2)), ch = H - alt + 36, yer = el.querySelector('.hTuval'), hAd = el.querySelector('h1'), yaz = el.querySelector('.hYer');
-    const boyut = () => { const o = Math.min(devicePixelRatio || 1, 2) * thOlcek; h.c.width = Math.round(W * o); h.c.height = Math.round(ch * o); };
-    yer.style.height = ch + 'px'; el.querySelector('.hAlt').style.height = alt + 'px'; boyut(); yer.append(h.c);
+    const boyut = tam => boyutla(h.c, W, ch, cozum(W, ch, tam, OL.harita)); OL.harita = Math.min(1, OL.harita * 1.25);
+    yer.style.height = ch + 'px'; el.querySelector('.hAlt').style.height = alt + 'px'; boyut(1); yer.append(h.c);
     // sayfadaki zarlar ve isim haritadaki yerlerine süzülür
     const tuv = uyg.querySelector('.tuvalYeri'), kes = [], isR = uyg.querySelector('.isim h1');
     if (yeni && tuv && ZAR3.var) for (const i of [0, 1]) { const k = ZAR3.kes(i); if (!k) continue; tuv.append(k); kes.push([k, k.getBoundingClientRect(), i]); }
@@ -339,9 +342,9 @@
         const [x, y] = L[j], son = j === L.length - 1, iceri = son && y === 10 && !!b.p[b.k][2], gr = KARE[y].grup && GRUP[KARE[y].grup]; yaz.innerHTML = konum(iceri ? 'Kodes' : KARE[y].ad, gr ? gr.renk : '#C6DBC9'); // gideceği yer baştan yazar, gerçek piyon da yola çıksın
         yerler = yerler.map((q, i) => i === kim ? { ...q, poz: x, kodes: j ? 0 : kodes } : q);
         const oy = h.s.oyun({ piyonlar: yerler, kim, yeni: { poz: y, kodes: iceri ? 1 : 0 }, kay: iceri, geri: (y - x + 40) % 40 === 37, yakin: j > 0, ara: !son, evler, zar: zarMi(z) ? z : null, zarGec: kes.length ? 400 : 0 });
-        const t0 = await kareBekle(); let v = 0; const olc = hizOlc(30, () => { if (thOlcek > .5) { thOlcek *= .8; boyut(); } });
+        const t0 = await kareBekle(); let v = 0; const olc = hizOlc(36, () => { if (OL.harita > .55) OL.harita *= .85; });
         for (let s = t0; ; s = await kareBekle()) {
-          const t = Math.max(0, s - t0); if (gecildi || TH !== h) break; if (t < oy.sure) olc(s); oy.kare(Math.min(t, oy.sure));
+          const t = Math.max(0, s - t0); if (gecildi || TH !== h) break; const durgun = t < oy.bas || t > oy.bit + 60; if (!durgun) olc(s); boyut(durgun); oy.kare(Math.min(t, oy.sure));
           for (; v < oy.vurus.length && t >= oy.vurus[v]; v++) piyonSes(v === oy.vurus.length - 1);
           if (t >= oy.sure) break;
         }
@@ -376,7 +379,7 @@
   async function ckCizer(al, c, hizli) {
     const q = await ckResim(c); if (!hizli) await bekle(0); acele = !!hizli; const h = az ? null : await haritaKur(); acele = false; if (!al.isConnected) return null;
     const yer = al.querySelector('.ckTuval');
-    if (h) { const W = al.clientWidth + 32, H = al.clientHeight, b = tam => { const o = Math.min(devicePixelRatio || 1, tam ? 3 : 2) * (tam ? 1 : thOlcek); h.c.width = Math.round(W * o); h.c.height = Math.round(H * o); }; b(!hizli); if (h.c.parentNode !== yer) yer.replaceChildren(h.c); return { n: q.n, boyut: b, ciz: (aci, sap, vurgu) => { if (TH === h) h.s.cark({ resim: q.resim, n: q.n, aci, sap, vurgu }); } }; }
+    if (h) { const W = al.clientWidth + 32, H = al.clientHeight, b = tam => boyutla(h.c, W, H, cozum(W, H, tam, OL.cark)); if (hizli) OL.cark = Math.min(1, OL.cark * 1.25); b(!hizli); if (h.c.parentNode !== yer) yer.replaceChildren(h.c); return { n: q.n, boyut: b, ciz: (aci, sap, vurgu) => { if (TH === h) h.s.cark({ resim: q.resim, n: q.n, aci, sap, vurgu }); } }; }
     yer.classList.add('duz'); const R = q.resim; yer.replaceChildren(R); return { n: q.n, boyut() {}, ciz: aci => { R.style.transform = `translate(-50%,-50%) rotate(${aci}rad)`; } };
   }
   let ckAci = 0;
@@ -388,7 +391,7 @@
   async function carkAnim(c) {
     const al = uyg.querySelector('.carkAlan'); if (!al) return; al.querySelector('.ipucu').textContent = '';
     const z = await ckCizer(al, c, 1); if (!z) return; const son = ckYer(c, z.n, c.hedef); if (az) { z.ciz(son, 0, 1); return bekle(1200); }
-    const d = g3.CARK3.donus(z.n, g3.CARK3.acisi(z.n, 0, 0), son), olc = hizOlc(30, () => { if (thOlcek > .5) { thOlcek *= .8; z.boyut(); } }), t0 = await kareBekle(); let civi = d.civi(0), sonTik = 0;
+    const d = g3.CARK3.donus(z.n, g3.CARK3.acisi(z.n, 0, 0), son), olc = hizOlc(36, () => { if (OL.cark > .55) { OL.cark *= .85; z.boyut(); } }), t0 = await kareBekle(); let civi = d.civi(0), sonTik = 0;
     for (let s = t0; s - t0 < d.sure; s = await kareBekle()) { const t = Math.max(0, s - t0); olc(s); z.ciz(d.aci(t), d.sap(t), 0); const k = d.civi(t); if (k !== civi) { civi = k; if (s - sonTik > 45) { sonTik = s; carkTik(); } } }
     const b = c.adim ? tl(M.CARK[c.hedef]) : c.L[c.hedef][0], ip = al.querySelector('.ipucu'); ip.textContent = b; if (!c.adim || M.CARK[c.hedef]) sesPara();
     const t1 = await kareBekle(); for (let s = t1; s - t1 < 420; s = await kareBekle()) z.ciz(son, 0, (s - t1) / 420); z.boyut(1); z.ciz(son, 0, 1); await bekle(1900);
@@ -404,8 +407,8 @@
     const al = uyg.querySelector('.paraAlan'), g = dgVeri; if (!al || !g || az) return;
     await document.fonts.load('900 40px Gabarito', '₺0').catch(() => {}); acele = true; const h = await haritaKur(); acele = false; if (!h || !al.isConnected || !g3.PARA3) return;
     const bn = []; for (const [b, n] of ilkBn(g.para)) for (let i = 0; i < n; i++) bn.push(g3.PARA3.DEGER.indexOf(b)); while (bn.length > 16) bn.splice(Math.floor(bn.length / 2), 1);
-    const W = al.clientWidth + 32, H = al.clientHeight, boyut = () => { const o = Math.min(devicePixelRatio || 1, 2) * thOlcek; h.c.width = Math.round(W * o); h.c.height = Math.round(H * o); }; boyut(); al.querySelector('.ckTuval').replaceChildren(h.c);
-    const D = h.s.dagitim({ piyonlar: g.L.map(q => q[1]), banknot: bn, resim: g3.PARA3.resim() }), ad_ = [...al.querySelectorAll('.dgAd')], olc = hizOlc(30, () => { if (thOlcek > .5) { thOlcek *= .8; boyut(); } }), t0 = await kareBekle(); let say = -1, ilk = true;
+    const W = al.clientWidth + 32, H = al.clientHeight, boyut = () => boyutla(h.c, W, H, cozum(W, H, 0, OL.dagit)); boyut(); al.querySelector('.ckTuval').replaceChildren(h.c);
+    const D = h.s.dagitim({ piyonlar: g.L.map(q => q[1]), banknot: bn, resim: g3.PARA3.resim() }), ad_ = [...al.querySelectorAll('.dgAd')], olc = hizOlc(36, () => { if (OL.dagit > .55) { OL.dagit *= .85; boyut(); } }), t0 = await kareBekle(); let say = -1, ilk = true;
     for (let s = t0; al.isConnected && TH === h && h.c.parentNode && al.contains(h.c); s = await kareBekle()) {
       const t = Math.max(0, s - t0); olc(s); D.kare(t);
       if (ilk) { ilk = false; ad_.forEach((e, i) => { const [x, y] = D.yazi(i); e.style.left = x * W - 16 + 'px'; e.style.top = y * H + 'px'; e.style.opacity = 1; }); }
@@ -428,7 +431,7 @@
     const sinirla = () => { k.uzak = Math.min(EN, Math.max(5.2, k.uzak)); const b = birim(), [c, s] = sag(), kis = (v, yari) => { const m = Math.max(0, 6.6 - yari); return Math.min(m, Math.max(-m, v)); }; const a = kis(k.hx * c + k.hz * s, b * W / 2), y = kis(-k.hx * s + k.hz * c, b * H / 2); k.hx = a * c - y * s; k.hz = a * s + y * c; };
     const cizHar = () => { if (!S || TH !== h) return d.close(); const L = S.o.map((o, i) => ({ m: piyonu(o, i), poz: o.poz, kodes: o.kodes, yok: o.iflas })).filter(o => !o.yok), e = Array(40).fill(0); for (const x in S.m) e[x] = S.m[x].ev; h.s.bakis(k, L, e); };
     // hareket sürerken hafif, durunca keskin çizilir
-    const iste = hareket => { if (hareket) sonHar = performance.now(); if (kirli) return; kirli = true; requestAnimationFrame(() => { kirli = false; if (!GZ) return; const h2 = performance.now() - sonHar < 140; kalite(h2 ? Math.min(dur, 2 * thOlcek) : dur); sinirla(); cizHar(); clearTimeout(zam); if (h2) zam = setTimeout(() => iste(), 170); }); };
+    const iste = hareket => { if (hareket) sonHar = performance.now(); if (kirli) return; kirli = true; requestAnimationFrame(() => { kirli = false; if (!GZ) return; const h2 = performance.now() - sonHar < 140; kalite(cozum(W, H, !h2, .8)); sinirla(); cizHar(); clearTimeout(zam); if (h2) zam = setTimeout(() => iste(), 170); }); };
     const kaydir = (dx, dy) => { const b = birim(), [c, s] = sag(); k.hx -= (dx * c - dy * s) * b; k.hz -= (dx * s + dy * c) * b; };
     const olcekle = (o, x, y) => { const [c, s] = sag(), b0 = birim(); k.uzak = Math.min(EN, Math.max(5.2, k.uzak / o)); const f = b0 - birim(), dx = x - W / 2, dy = y - H / 2; k.hx += (dx * c - dy * s) * f; k.hz += (dx * s + dy * c) * f; };
     const yumusak = (fn, ms = 260) => { const t0 = performance.now(); let once = 0; const a = () => { if (!GZ) return; const t = Math.min(1, (performance.now() - t0) / ms), e = 1 - (1 - t) ** 3; fn(e - once); once = e; iste(1); if (t < 1) requestAnimationFrame(a); }; a(); };

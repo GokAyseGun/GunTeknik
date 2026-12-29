@@ -81,10 +81,12 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
   function masa(u, v, y = .5) { const h = [X[0] * u + Y[0] * v, Y[1] * v, Y[2] * v], d = [h[0] - cam[0], h[1] - cam[1], h[2] - cam[2]], t = (y - cam[1]) / d[1]; return [cam[0] + d[0] * t, y, cam[2] + d[2] * t]; }
 
   function boyut(w, h, b) {
-    B = b; W = w; H = h; const dpr = Math.min(g.devicePixelRatio || 1, 2) * olcek; olcekli(w, h, dpr);
+    B = b; W = w; H = h; const e = Math.min(g.devicePixelRatio || 1, 3); olcekli(w, h, oynuyor ? Math.min(e * olcek, Math.sqrt(1.9e6 / (w * h))) : Math.min(e, Math.sqrt(3.4e6 / (w * h))));
   }
-  let D = 1;
-  function olcekli(w, h, dpr) { D = Math.min(dpr, Math.sqrt(900000 / (w * h))); C.width = Math.max(1, Math.round(w * D)); C.height = Math.max(1, Math.round(h * D)); C.style.width = w + 'px'; C.style.height = h + 'px'; }
+  let D = 1, oynuyor = false;
+  // Zar dönerken gerekirse hafif, dururken ekranın kendi çözünürlüğünde çizilir
+  function oynat(v) { oynuyor = v; if (v) olcek = Math.min(1, olcek * 1.2); if (W) boyut(W, H, B); }
+  function olcekli(w, h, dpr) { D = dpr; C.width = Math.max(1, Math.round(w * D)); C.height = Math.max(1, Math.round(h * D)); C.style.width = w + 'px'; C.style.height = h + 'px'; }
   // zarlar: [{p:[x,y,z], r:matris}]
   function ciz(L, golgesiz) {
     son = L; if (!gl || gl.isContextLost()) return;
@@ -95,7 +97,7 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   ciz.son = () => son;
-  const hafiflet = () => { if (olcek > .45) { olcek *= .75; boyut(W, H, B); if (son) ciz(son); } };
+  const hafiflet = () => { if (olcek > .5) { olcek *= .82; boyut(W, H, B); if (son) ciz(son); } };
   const durus = (n, u, v, aci) => ({ p: masa(u, v), r: carp(donY(aci), esle(n, [0, 1, 0])) });
 
   // ── Fizik: tek küp, düz masa. Köşelerdeki sekiz küre masaya çarpar
@@ -169,7 +171,7 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
   const onbellek = {};
   function resim(n) {
     if (!var_) return null; if (onbellek[n]) return onbellek[n];
-    const e = [W, H, B, son], w0 = C.style.width, h0 = C.style.height; B = 1; C.width = C.height = 168; D = 108; const s = durus(n, 0, 0, .30);
+    const e = [W, H, B, son], w0 = C.style.width, h0 = C.style.height; B = 1; C.width = C.height = 280; D = 180; const s = durus(n, 0, 0, .30);
     const p = masa(0, .04); s.p = p; ciz([s, null], true); const u = C.toDataURL('image/png');
     if (e[0]) { boyut(e[0], e[1], e[2]); if (e[3]) ciz(e[3]); } else { C.style.width = w0; C.style.height = h0; }
     if (gl.isContextLost()) return null;
@@ -182,5 +184,5 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
     k.width = k.height = Math.round(b * D); k.getContext('2d').drawImage(C, Math.round((x - b / 2) * D), Math.round((y - b / 2) * D), k.width, k.height, 0, 0, k.width, k.height);
     k.style.cssText = `position:absolute;left:${x - b / 2}px;top:${y - b / 2}px;width:${b}px;height:${b}px`; return k;
   }
-  g.ZAR3 = { get var() { return var_ && !!gl; }, tuval: C, boyut, ciz, durus, masa, at, hazirla, resim, kes, hafiflet };
+  g.ZAR3 = { get var() { return var_ && !!gl; }, tuval: C, boyut, ciz, durus, masa, at, hazirla, resim, kes, hafiflet, oynat };
 })(window);
