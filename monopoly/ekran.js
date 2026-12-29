@@ -95,7 +95,7 @@
     if (mesaj.showPopover) { if (mesaj.matches(':popover-open')) mesaj.hidePopover(); mesaj.showPopover(); clearTimeout(soyle.t); soyle.t = setTimeout(() => mesaj.matches(':popover-open') && mesaj.hidePopover(), 2600); }
   }
 
-  // ── Ses, titreşim, ekranı açık tutma
+  // ── Ses, ekranı açık tutma
   let ac = null;
   function tik(t, guc, f) {
     const n = Math.floor(ac.sampleRate * .035), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
@@ -103,16 +103,15 @@
     const s = ac.createBufferSource(), y = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; y.type = 'bandpass'; y.frequency.value = f; y.Q.value = 1.4; g.gain.value = guc;
     s.connect(y).connect(g).connect(ac.destination); s.start(ac.currentTime + t);
   }
-  // vur: fizikten gelen [saniye, şiddet] çarpma anları; ses ve titreşim zarın masaya değdiği anda olur
+  // vur: fizikten gelen [saniye, şiddet] çarpma anları; ses zarın masaya değdiği anda olur
   function sesZar(vur) {
-    if (navigator.vibrate) { if (vur) { const d = []; let s = 0; vur.forEach(([t, g]) => { const b = Math.round(t * 1000) - s; if (b < 45) return; d.push(b, Math.round(8 + g * 26)); s += b + d[d.length - 1]; }); navigator.vibrate([0, ...d]); } else navigator.vibrate([25, 60, 25, 90, 25, 120, 45]); }
     if (!ayar.ses) return;
     if (vur) { try { ac = ac || new AudioContext(); ac.resume(); for (let t = 0; t < .2; t += .035 + Math.random() * .02) tik(t, .35, 2600 + Math.random() * 900); vur.forEach(([t, g]) => { tik(t, .5 + g * 2.2, 420 + Math.random() * 160); tik(t + .004, .25 + g * .9, 1900 + Math.random() * 700); }); } catch (e) {} return; }
     try { ac = ac || new AudioContext(); ac.resume(); let t = 0; while (t < .82) { tik(t, 1.1 - t * .5, 1500 + Math.random() * 1600); t += .05 + t * .1 + Math.random() * .03; } tik(.95, 2.2, 620); tik(1.04, 2, 720); } catch (e) {}
   }
   // Metal piyonun tahtaya değişi
   function piyonSes(son) {
-    if (navigator.vibrate) navigator.vibrate(son ? 22 : 7); if (!ayar.ses) return;
+    if (!ayar.ses) return;
     try { ac = ac || new AudioContext(); ac.resume(); tik(0, son ? 1.5 : .8, 760 + Math.random() * 120); tik(.003, son ? .5 : .28, 3100 + Math.random() * 500); } catch (e) {}
   }
   function sesPara() {
@@ -447,7 +446,7 @@
     const b = c.adim ? tl(M.CARK[c.hedef]) : c.L[c.hedef][0], ip = al.querySelector('.ipucu'); ip.textContent = b; if (!c.adim || M.CARK[c.hedef]) sesPara();
     const t1 = await kareBekle(); for (let s = t1; s - t1 < 420; s = await kareBekle()) z.ciz(son, 0, (s - t1) / 420); z.boyut(1); z.ciz(son, 0, 1); await bekle(1900);
   }
-  function carkTik() { if (navigator.vibrate) navigator.vibrate(5); if (!ayar.ses) return; try { ac = ac || new AudioContext(); ac.resume(); tik(0, .9, 2300 + Math.random() * 300); tik(.002, .5, 900); } catch (e) {} }
+  function carkTik() { if (!ayar.ses) return; try { ac = ac || new AudioContext(); ac.resume(); tik(0, .9, 2300 + Math.random() * 300); tik(.002, .5, 900); } catch (e) {} }
   // ── Oyun başında para dağıtımı: ortadaki desteden banknotlar sırayla oyuncuların önüne uçar, bitince toplanıp baştan başlar
   const dagitAl = g => g && Array.isArray(g.L) && g.L.length > 1 && g.L.length < 7 && g.L.every(q => Array.isArray(q) && PIYON[q[1]]) && Number.isInteger(g.para) && g.para > 0 ? g : null;
   let dgVeri = null;
@@ -703,7 +702,7 @@
       <div class="hbKay" aria-hidden="true"><p>${Array(4).fill(kayan).join(' <i></i> ')}</p></div></div>`;
   }
   function haberSes(sert, bt) {
-    if (navigator.vibrate) navigator.vibrate(sert ? [400, 80, 300, 60, 500, 80, 250] : [60, 60, 60]); if (!ayar.ses) return;
+    if (!ayar.ses) return;
     try { ac = ac || new AudioContext(); ac.resume(); const t = ac.currentTime;
       if (sert) for (let i = 0; i < 26; i++) tik(i * .055, 2.4 * (1 - i / 30), 70 + Math.random() * 60);
       (bt ? [[1047, 0], [784, .2]] : [[784, 0], [784, .16], [1047, .32]]).forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + d); g.gain.linearRampToValueAtTime(.05, t + d + .01); g.gain.exponentialRampToValueAtTime(.001, t + d + (d > .3 ? .5 : .13)); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + .52); });
