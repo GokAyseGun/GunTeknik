@@ -4,7 +4,7 @@
   'use strict';
   const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
   const FS = `precision highp float;
-uniform vec2 uM;uniform float uB;uniform vec3 uP0,uP1;uniform mat3 uR0,uR1;uniform vec2 uV;uniform vec3 uC,uX,uY;uniform float uG;
+uniform vec2 uM;uniform float uB;uniform vec3 uP0,uP1,uP2;uniform mat3 uR0,uR1,uR2;uniform vec3 uV;uniform vec3 uC,uX,uY;uniform float uG;
 const vec3 L=vec3(-.42,.80,.43);
 float kup(vec3 p){vec3 q=abs(p)-.385;float k=length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-.115;float s=length(p)-.735;float h=max(.06-abs(k-s),0.)/.06;return max(k,s)+h*h*.015;}
 float yarim(vec3 p,vec3 P,mat3 R){return kup(R*(p-P));}
@@ -17,26 +17,31 @@ float ortam(vec3 r){float e=.30+.34*smoothstep(-.4,1.,r.y);e+=1.5*smoothstep(.80
 float nokta(float n,vec2 u,out vec2 y){float d=.235,m=9.;vec2 c;
 #define K(X,Y) c=u-vec2(X,Y);if(length(c)<m){m=length(c);y=c;}
 if(n==1.||n==3.||n==5.){K(0.,0.)}if(n>1.){K(-d,d)K(d,-d)}if(n>3.){K(d,d)K(-d,-d)}if(n==6.){K(-d,0.)K(d,0.)}return m;}
+float dik(vec2 p,vec2 b){vec2 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,q.y),0.);}
+// Hız zarının özel yüzleri: 4 otobüs, 5 ve 6 tapu
+float ozel(float n,vec2 p){if(n==4.){float d=dik(p-vec2(0.,.03),vec2(.20,.115))-.035;float c=dik(vec2(abs(p.x)-.145,p.y-.065),vec2(.042,.045))-.010;c=min(c,dik(p-vec2(0.,.065),vec2(.052,.045))-.010);d=max(d,-c);float t=length(vec2(abs(p.x)-.125,p.y+.145));return min(max(d,.062-t),t-.050);}
+ float k=dik(p,vec2(.155,.205))-.03,d=abs(k)-.019;d=min(d,max(k,.095-p.y));d=min(d,dik(p-vec2(0.,.005),vec2(.095,.013)));return min(d,dik(p+vec2(.025,.095),vec2(.070,.013)));}
 void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-uC);float px=1./uB;
- float T=99.,w=0.,en=9.;if(uV.x>.5)vurus(uP0,uR0,rd,0.,T,en,w);if(uV.y>.5)vurus(uP1,uR1,rd,1.,T,en,w);bool vur=T<90.;vec3 p=uC+rd*T;
+ float T=99.,w=0.,en=9.;if(uV.x>.5)vurus(uP0,uR0,rd,0.,T,en,w);if(uV.y>.5)vurus(uP1,uR1,rd,1.,T,en,w);if(uV.z>.5)vurus(uP2,uR2,rd,2.,T,en,w);bool vur=T<90.;vec3 p=uC+rd*T;
  float kenar=vur?1.:clamp(1.-en/px,0.,1.);
- if(!vur&&kenar>0.){float b0=uV.x>.5?length(cross(uC-uP0,rd)):9.,b1=uV.y>.5?length(cross(uC-uP1,rd)):9.;w=b0<b1?0.:1.;vec3 o=uC-(w<.5?uP0:uP1);p=uC-rd*dot(o,rd);}
+ if(!vur&&kenar>0.){float b0=uV.x>.5?length(cross(uC-uP0,rd)):9.,b1=uV.y>.5?length(cross(uC-uP1,rd)):9.;b1=min(b1,9.);float b2=uV.z>.5?length(cross(uC-uP2,rd)):9.;w=b2<min(b0,b1)?2.:b0<b1?0.:1.;vec3 o=uC-(w<.5?uP0:w<1.5?uP1:uP2);p=uC-rd*dot(o,rd);}
  // masa: yumuşak gölge
- float golge=0.;if(kenar<1.&&uG>.5&&rd.y<0.){vec3 m=uC+rd*(-uC.y/rd.y);float f=1.,d=9.;if(uV.x>.5){f=min(f,yerGolge(m,uP0,uR0));if(length(m-uP0)<1.3)d=min(d,yarim(m+vec3(0.,.02,0.),uP0,uR0));}if(uV.y>.5){f=min(f,yerGolge(m,uP1,uR1));if(length(m-uP1)<1.3)d=min(d,yarim(m+vec3(0.,.02,0.),uP1,uR1));}f=clamp(f,0.,1.);float ao=1.-smoothstep(0.,.42,d);golge=clamp((1.-f)*.42+ao*ao*.42,0.,.72);}
+ float golge=0.;if(kenar<1.&&uG>.5&&rd.y<0.){vec3 m=uC+rd*(-uC.y/rd.y);float f=1.,d=9.;if(uV.x>.5){f=min(f,yerGolge(m,uP0,uR0));if(length(m-uP0)<1.3)d=min(d,yarim(m+vec3(0.,.02,0.),uP0,uR0));}if(uV.y>.5){f=min(f,yerGolge(m,uP1,uR1));if(length(m-uP1)<1.3)d=min(d,yarim(m+vec3(0.,.02,0.),uP1,uR1));}if(uV.z>.5){f=min(f,yerGolge(m,uP2,uR2));if(length(m-uP2)<1.3)d=min(d,yarim(m+vec3(0.,.02,0.),uP2,uR2));}f=clamp(f,0.,1.);float ao=1.-smoothstep(0.,.42,d);golge=clamp((1.-f)*.42+ao*ao*.42,0.,.72);}
  if(kenar<=0.&&golge<=0.){gl_FragColor=vec4(0.);return;}
  vec3 col=vec3(0.);
- if(kenar>0.){mat3 R=w<.5?uR0:uR1;vec3 P=w<.5?uP0:uP1,q=R*(p-P);vec2 e=vec2(.0015,0.);vec3 n=normalize(vec3(kup(q+e.xyy)-kup(q-e.xyy),kup(q+e.yxy)-kup(q-e.yxy),kup(q+e.yyx)-kup(q-e.yyx)))*R;vec3 a=abs(q);float no;vec2 u;vec3 U,V;
+ if(kenar>0.){bool hz=w>1.5;mat3 R=uR0;vec3 P=uP0;if(hz){R=uR2;P=uP2;}else if(w>.5){R=uR1;P=uP1;}vec3 q=R*(p-P);vec2 e=vec2(.0015,0.);vec3 n=normalize(vec3(kup(q+e.xyy)-kup(q-e.xyy),kup(q+e.yxy)-kup(q-e.yxy),kup(q+e.yyx)-kup(q-e.yyx)))*R;vec3 a=abs(q);float no;vec2 u;vec3 U,V;
   if(a.x>a.y&&a.x>a.z){no=q.x>0.?3.:4.;u=q.yz;U=vec3(0,1,0);V=vec3(0,0,1);}else if(a.y>a.z){no=q.y>0.?1.:6.;u=q.xz;U=vec3(1,0,0);V=vec3(0,0,1);}else{no=q.z>0.?2.:5.;u=q.xy;U=vec3(1,0,0);V=vec3(0,1,0);}
   vec2 y;float m=nokta(no,u,y),r=no==1.?.115:.088;float ic=1.-smoothstep(r-px*.8,r+px*.8,m);
+  if(hz&&no>3.5){vec2 g=no==6.?u:vec2(u.x,-u.y);ic=1.-smoothstep(-px*.8,px*.8,ozel(no,g));m=9.;y=vec2(0.);}
   // oyuk nokta: kenarda içeri kıvrılan yüzey
   float cu=smoothstep(r+.012,r-.02,m);vec3 eg=(U*y.x+V*y.y)*R;n=normalize(n-eg*cu*7.5);
   vec3 vd=-rd,rf=reflect(rd,n);float df=dot(n,L),fr=pow(1.-max(dot(n,vd),0.),4.);
-  float gl=1.;{vec3 k=p+n*.02;if(uV.x>.5)gl=min(gl,ustGolge(k,uP0,uR0));if(uV.y>.5)gl=min(gl,ustGolge(k,uP1,uR1));gl=clamp(gl,0.,1.);}
+  float gl=1.;{vec3 k=p+n*.02;if(uV.x>.5)gl=min(gl,ustGolge(k,uP0,uR0));if(uV.y>.5)gl=min(gl,ustGolge(k,uP1,uR1));if(uV.z>.5)gl=min(gl,ustGolge(k,uP2,uR2));gl=clamp(gl,0.,1.);}
   float yer=.5+.5*n.y;float ya=smoothstep(-.1,1.,p.y);
-  vec3 fil=vec3(.965,.935,.865);vec3 sic=vec3(1.,.86,.62);
+  vec3 fil=hz?vec3(.115,.185,.47):vec3(.965,.935,.865);vec3 sic=vec3(1.,.86,.62);
   vec3 isik=vec3(.60)*max(df*.75+.25,0.)*mix(.45,1.,gl)+mix(vec3(.30,.22,.10),vec3(.44,.45,.48),yer)*mix(.65,1.,ya);
   col=fil*isik*1.09+fil*sic*.07*(1.-abs(df));
-  vec3 boya=vec3(.035,.05,.12)*(.5+isik);col=mix(col,boya,ic);
+  vec3 boya=hz?vec3(.97,.93,.82)*isik*1.12:vec3(.035,.05,.12)*(.5+isik);col=mix(col,boya,ic);
   float par=ortam(rf);float ka=mix(.055,.075,ic)+.40*fr;col+=vec3(par)*ka+vec3(1.)*pow(max(dot(rf,L),0.),90.)*mix(.55,.8,ic)*gl;
   col*=1.-.30*smoothstep(r+.03,r,m)*(1.-ic);
   col=col/(1.+.10*col);col=pow(clamp(col,0.,1.),vec3(.92));}
@@ -53,7 +58,7 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
       const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false;
       gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      ['uM', 'uB', 'uP0', 'uP1', 'uR0', 'uR1', 'uV', 'uC', 'uX', 'uY', 'uG'].forEach(n => { U[n] = gl.getUniformLocation(p, n); });
+      ['uM', 'uB', 'uP0', 'uP1', 'uP2', 'uR0', 'uR1', 'uR2', 'uV', 'uC', 'uX', 'uY', 'uG'].forEach(n => { U[n] = gl.getUniformLocation(p, n); });
     } catch (e) { console.warn('zar', e); gl = null; return false; }
     return true;
   }
@@ -77,6 +82,13 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
     if (c < -.5) { k = Math.abs(a[1]) > .5 ? [1, 0, 0] : [0, 1, 0]; return [2 * k[0] * k[0] - 1, 2 * k[0] * k[1], 2 * k[0] * k[2], 2 * k[0] * k[1], 2 * k[1] * k[1] - 1, 2 * k[1] * k[2], 2 * k[0] * k[2], 2 * k[1] * k[2], 2 * k[2] * k[2] - 1]; }
     const [x, y, z] = k; return [x * x, x * y - z * s, x * z + y * s, x * y + z * s, y * y, y * z - x * s, x * z - y * s, y * z + x * s, z * z];
   }
+  // Hız zarının resimli yüzü düz dursun: dört çeyrek dönüşten, resmin üstünü ekranın üstüne en çok çevireni seçilir
+  const UST_ = { 1: [0, 0, -1], 6: [0, 0, 1], 3: [0, 0, 1], 4: [0, 0, -1], 2: [0, 1, 0], 5: [0, -1, 0] };
+  function duz(r0, n) {
+    const [x, y, z] = EKSEN[n], u = UST_[n]; let en = null, ei = 9;
+    for (let k = 0; k < 4; k++) { const c = [1, 0, -1, 0][k], s = [0, 1, 0, -1][k], d = 1 - c, q = [x * x * d + c, x * y * d - z * s, x * z * d + y * s, x * y * d + z * s, y * y * d + c, y * z * d - x * s, x * z * d - y * s, y * z * d + x * s, z * z * d + c], r = carp(r0, q), w = r[6] * u[0] + r[7] * u[1] + r[8] * u[2]; if (w < ei) { ei = w; en = q; } }
+    return en;
+  }
   // Ekrandaki konum (zar boyu biriminde, ortadan) → masadaki nokta
   function masa(u, v, y = .5) { const h = [X[0] * u + Y[0] * v, Y[1] * v, Y[2] * v], d = [h[0] - cam[0], h[1] - cam[1], h[2] - cam[2]], t = (y - cam[1]) / d[1]; return [cam[0] + d[0] * t, y, cam[2] + d[2] * t]; }
 
@@ -98,8 +110,8 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
     son = L; if (!gl || gl.isContextLost()) return;
     gl.viewport(0, 0, C.width, C.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(U.uM, C.width / 2, C.height / 2); gl.uniform1f(U.uB, B * D); gl.uniform1f(U.uG, golgesiz ? 0 : 1);
-    gl.uniform3fv(U.uC, cam); gl.uniform3fv(U.uX, X); gl.uniform3fv(U.uY, Y); gl.uniform2f(U.uV, L[0] ? 1 : 0, L[1] ? 1 : 0);
-    [0, 1].forEach(i => { const z = L[i] || { p: [0, -9, 0], r: [1, 0, 0, 0, 1, 0, 0, 0, 1] }; gl.uniform3fv(U['uP' + i], z.p); gl.uniformMatrix3fv(U['uR' + i], false, z.r); }); // satır listesi = ters dönüşün sütunları
+    gl.uniform3fv(U.uC, cam); gl.uniform3fv(U.uX, X); gl.uniform3fv(U.uY, Y); gl.uniform3f(U.uV, L[0] ? 1 : 0, L[1] ? 1 : 0, L[2] ? 1 : 0);
+    [0, 1, 2].forEach(i => { const z = L[i] || { p: [0, -9, 0], r: [1, 0, 0, 0, 1, 0, 0, 0, 1] }; gl.uniform3fv(U['uP' + i], z.p); gl.uniformMatrix3fv(U['uR' + i], false, z.r); }); // satır listesi = ters dönüşün sütunları
     // Yalnız zarların ve gölgelerinin düştüğü dikdörtgenler hesaplanır, boş zemin hiç işlenmez
     const K = kutular(L, golgesiz); gl.enable(gl.SCISSOR_TEST); for (const [a, b, c, d] of K) { gl.scissor(a, b, c - a, d - b); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.SCISSOR_TEST);
   }
@@ -116,7 +128,7 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
     return K;
   }
   ciz.son = () => son;
-  const durus = (n, u, v, aci) => ({ p: masa(u, v), r: carp(donY(aci), esle(n, [0, 1, 0])) });
+  const durus = (n, u, v, aci, hz) => { let r = carp(donY(aci), esle(n, [0, 1, 0])); if (hz) r = carp(r, duz(r, n)); return { p: masa(u, v), r }; };
 
   // ── Fizik: tek küp, düz masa. Köşelerdeki sekiz küre masaya çarpar
   function benzet() {
@@ -158,10 +170,10 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
   function* ara(hedef) {
     let en = null;
     for (let den = 0; den < 260; den++) {
-      yield; const A = [benzet(), benzet()]; if (!A[0] || !A[1] || A.some(a => a.sure < .85 || a.sure > 1.75)) continue;
+      yield; const A = hedef.map(benzet); if (A.some(a => !a) || A.some(a => a.sure < .85 || a.sure > 1.75)) continue;
       const T = A.map((a, i) => { const s = a.Y[a.Y.length - 1][0], h = masa(hedef[i][0], hedef[i][1]); return [h[0] - s[0], h[2] - s[2]]; });
-      const sure = Math.max(A[0].sure, A[1].sure), poz = (i, t) => { const a = A[i], q = a.Y[Math.min(a.Y.length - 1, Math.max(0, Math.round(t * 120)))]; return [q[0][0] + T[i][0], q[0][1], q[0][2] + T[i][1]]; };
-      let yakin = 9; for (let t = 0; t < sure; t += .02) { const a = poz(0, t), b = poz(1, t); yakin = Math.min(yakin, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
+      const sure = Math.max(...A.map(a => a.sure)), poz = (i, t) => { const a = A[i], q = a.Y[Math.min(a.Y.length - 1, Math.max(0, Math.round(t * 120)))]; return [q[0][0] + T[i][0], q[0][1], q[0][2] + T[i][1]]; };
+      let yakin = 9; for (let t = 0; t < sure; t += .02) { const N = A.map((_, i) => poz(i, t)); for (let i = 0; i < N.length; i++) for (let j = 0; j < i; j++) yakin = Math.min(yakin, Math.hypot(N[i][0] - N[j][0], N[i][1] - N[j][1], N[i][2] - N[j][2])); }
       if (yakin < 1.28 && den < 250) { if (!en || yakin > en.yakin) en = { A, T, sure, yakin }; continue; }
       en = { A, T, sure, yakin }; break;
     }
@@ -176,7 +188,7 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
     if (!hazir || hazir.a !== a) hazir = { a, it: ara(hedef), en: null };
     if (!hazir.en) { let q; do q = hazir.it.next(); while (!q.done); hazir.en = q.value; } en = hazir.en; hazir = null;
     if (!en) return null;
-    const { A, T, sure } = en, E = A.map((a, i) => esle(z[i], a.us));
+    const { A, T, sure } = en, E = A.map((a, i) => { const e = esle(z[i], a.us); return i === 2 ? carp(e, duz(carp(qm(a.Y[a.Y.length - 1][1]), e), z[i])) : e; });
     const kare = t => A.map((a, i) => {
       const f = Math.min(a.Y.length - 1, Math.max(0, t * 120)), k = Math.floor(f), o = f - k, q = a.Y[k], s = a.Y[Math.min(k + 1, a.Y.length - 1)], ka = f / (a.Y.length - 1);
       const nk = q[1][0] * s[1][0] + q[1][1] * s[1][1] + q[1][2] * s[1][2] + q[1][3] * s[1][3] < 0 ? -1 : 1; let c = q[1].map((x, j) => x * (1 - o) + s[1][j] * nk * o); const l = Math.hypot(...c); c = c.map(x => x / l);
@@ -187,13 +199,13 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
 
   // Duran zarın küçük resmi (üst bar, alt satır)
   const onbellek = {};
-  function resim(n) {
-    if (!var_) return null; if (onbellek[n]) return onbellek[n];
-    const e = [W, H, B, son], w0 = C.style.width, h0 = C.style.height; B = 1; C.width = C.height = 280; D = 180; const s = durus(n, 0, 0, .30);
-    const p = masa(0, .04); s.p = p; ciz([s, null], true); const u = C.toDataURL('image/png');
+  function resim(n, hz) {
+    const ad = (hz ? 'h' : '') + n; if (!var_) return null; if (onbellek[ad]) return onbellek[ad];
+    const e = [W, H, B, son], w0 = C.style.width, h0 = C.style.height; B = 1; C.width = C.height = 280; D = 180; const s = durus(n, 0, 0, hz ? .12 : .30, hz);
+    const p = masa(0, .04); s.p = p; ciz(hz ? [null, null, s] : [s, null], true); const u = C.toDataURL('image/png');
     if (e[0]) { boyut(e[0], e[1], e[2]); if (e[3]) ciz(e[3]); } else { C.style.width = w0; C.style.height = h0; }
     if (gl.isContextLost()) return null;
-    return onbellek[n] = u;
+    return onbellek[ad] = u;
   }
   // Tuvaldeki bir zarı ayrı bir katmana keser (küçülme geçişi için). Dönen: {el, x, y, b}
   function kes(i) {

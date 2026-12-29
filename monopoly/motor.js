@@ -1,7 +1,7 @@
 // Oyun motoru: ekrandan bağımsız. Bütün oyun tek bir düz nesnede (S) durur, kaydedilir ve geri alınır.
 (function (g) {
   'use strict';
-  const { KARE, KART, GRUP, MAAS, KODES, KEFALET, EV, OTEL } = g.VERI;
+  const { KARE, KART, GRUP, HABER, MAAS, KODES, KEFALET, EV, OTEL } = g.VERI;
   const tl = n => '₺' + Number(n).toLocaleString('tr-TR');
   // Türkçe ekler: Ayşe'ye / Ayşe'nin, Mehmet'e / Mehmet'in, Barış'a / Barış'ın
   const sonUnlu = ad => { const a = ad.toLocaleLowerCase('tr-TR'), u = a.match(/[aeıioöuü]/g); return [u ? u[u.length - 1] : 'e', /[aeıioöuü]$/.test(a)]; };
@@ -26,7 +26,7 @@
   }
 
   // Oyun başında açılıp kapanan kurallar; oyun boyunca değişmez
-  const KURAL0 = { otopark: true, esit: false, setsiz: false, yardim: false, cark: false };
+  const KURAL0 = { otopark: true, esit: false, setsiz: false, yardim: false, cark: false, tapu: false, otel3: false, sure: false, sureDk: 60, hedef: false, hedefTl: 5000, ilkiflas: false, ciftmaas: false, hizzar: false, cift1: false, zarf: false, hapiskira: false, haber: false };
   const kr = S => S.kural || KURAL0;
   // Çarktaki tutarlar (dilim sırası) ve yüzde ihtimalleri. İsim çarkında ihtimal fakirlik sırasına göre artar
   const CARK = [50, 500, 100, 300, 0, 200, 150, 400], CARKP = { 500: 3, 400: 5, 0: 8, 300: 10, 200: 14, 150: 17, 100: 20, 50: 23 };
@@ -35,6 +35,12 @@
   function carkPay(S, L) { const V = L.map(i => servet(S, i)); return V.map(v => { const zengin = V.filter(x => x > v).length, esit = V.filter(x => x === v).length; return 2 * zengin + esit + 1; }); }
   const havuz = S => kr(S).otopark ? 'otopark' : 'banka'; // vergi ve cezaların gittiği yer
   const satis = (S, poz) => (KARE[poz].ev || 0) / (kr(S).esit ? 1 : 2); // bir yapının kasaya satış fiyatı
+  const esik = S => kr(S).otel3 ? 3 : 4; // otelden önce gereken ev sayısı
+  const birim = (S, n) => n === 5 ? esik(S) + 1 : n; // yapının kaç ev parası ettiği
+  // Aynı fiyata satış kuralında, kampanyada yarı fiyatına alınan yapı (uc) alındığı fiyata geri satılır
+  const satisTop = (S, p) => birim(S, S.m[p].ev) * satis(S, p) - (kr(S).esit ? (S.m[p].uc || 0) * (KARE[p].ev || 0) / 2 : 0);
+  const evFiyat = (S, poz) => (KARE[poz].ev || 0) / (haberVar(S, 'kampanya') ? 2 : 1);
+  const haberVar = (S, k) => S.haber && S.asama !== 'haber' && S.haber.ak.find(h => h.k === k) || null;
   function yeni(adlar, para, tohum, id, kasaci = null, kural = null) {
     // kasaci: kasayı tutan oyuncu, dagit: başlangıç paraları daha dağıtılmadı
     const S = {
@@ -46,7 +52,16 @@
     };
     for (let i = 0; i < 16; i++) rast(S);
     S.deste = { sans: karistir(S, KART.sans.length), fon: karistir(S, KART.fon.length) };
+    if (S.kural.tapu) { const T = KARE.map((k, i) => k.fiyat ? i : 0).filter(Boolean), d = karistir(S, T.length); S.tapuD = adlar.map((_, i) => [T[d[2 * i]], T[d[2 * i + 1]]].sort((x, y) => x - y)); }
     return S;
+  }
+
+  // Kasa paraları dağıttı. Tapu dağıtımı kuralında ikinci adımda herkes iki tapusunu alıp parasını öder
+  function dagitTamam(S) {
+    if (S.asama !== 'ilk' || !S.dagit) return 'Dağıtım bitti';
+    if (S.dagit === true && S.tapuD) { S.dagit = 'tapu'; return null; }
+    if (S.dagit === 'tapu') S.tapuD.forEach((L, i) => { for (const p of L) { S.m[p] = { s: i, ev: 0, ip: false }; S.o[i].para -= KARE[p].fiyat; } S.log.push(`${S.o[i].ad} başlangıçta ${KARE[L[0]].ad} ve ${KARE[L[1]].ad} tapularını aldı.`); });
+    S.dagit = false; return null;
   }
 
   // ── Yardımcılar
@@ -65,10 +80,20 @@
   // Şu an para bulması / işlem yapması gereken kişi
   const aktif = S => S.is[0] && S.is[0].tip === 'ode' ? S.is[0].kim : S.sira;
   // Ev, otel, ipotek ve takas yalnız sırası gelende; başkasının borcu bekliyorsa para bulabilsin diye onda
-  const sirasiz = (S, kim) => kim !== aktif(S) ? 'Sıra kendisinde değil' : null;
+  // Kapalı zarf sürerken yazılan tekliflerin karşılığı eksilmesin diye kimse işlem yapmaz
+  const zarfta = S => S.is[0] && S.is[0].tip === 'zarf' ? 'Önce kapalı zarf bitsin' : null;
+  const sirasiz = (S, kim) => zarfta(S) || (kim !== aktif(S) ? 'Sıra kendisinde değil' : null);
   const borc = is => is.kalem.reduce((t, k) => t + k.tutar, 0);
 
-  function kira(S, poz, zarToplam, kat) {
+  // Haberin bu yerin kirasına etkisi: çarpan (1: etkisi yok)
+  function haberKat(S, poz) {
+    const k = KARE[poz], y = haberVar(S, 'yol'); let t = 1;
+    if (haberVar(S, 'turizm') && HABER.turizm.yer.includes(poz) || haberVar(S, 'derbi') && HABER.derbi.yer.includes(poz)) t = 2;
+    if (k.tip === 'kamu' && haberVar(S, 'kesinti') || k.tip === 'ist' && haberVar(S, 'lodos')) t = 0;
+    return y && y.grup === k.grup ? t / 2 : t;
+  }
+  function kira(S, poz, zarToplam, kat) { return Math.floor(kiraHam(S, poz, zarToplam, kat) * haberKat(S, poz)); }
+  function kiraHam(S, poz, zarToplam, kat) {
     const k = KARE[poz], m = S.m[poz];
     if (!m || m.ip) return 0;
     if (k.tip === 'ist') return 25 * Math.pow(2, grupKare('ist').filter(p => kimin(S, p) === m.s).length - 1) * (kat || 1);
@@ -78,13 +103,15 @@
   }
   function servet(S, i) {
     let t = S.o[i].para;
-    for (const p of mulkler(S, i)) t += (S.m[p].ip ? ipotekDeger(p) : KARE[p].fiyat) + S.m[p].ev * (KARE[p].ev || 0);
+    for (const p of mulkler(S, i)) t += (S.m[p].ip ? ipotekDeger(p) : KARE[p].fiyat) + birim(S, S.m[p].ev) * (KARE[p].ev || 0);
     return t;
   }
 
   // ── Zar
+  // Kaç zar atılacak: trafik haberinde bir, hız zarı kuralında Başlangıç'tan bir kez geçmiş oyuncuya üç. Kodeste hep iki
+  function zarSay(S) { const p = S.o[S.sira]; return S.asama !== 'zar' || p.kodes ? 2 : haberVar(S, 'trafik') ? 1 : kr(S).hizzar && p.gecis > 0 ? 3 : 2; }
   function zarAt(S) {
-    const a = sayi(S, 6) + 1, b = sayi(S, 6) + 1, top = a + b;
+    const kac = zarSay(S), a = sayi(S, 6) + 1, b = kac === 1 ? 0 : sayi(S, 6) + 1, top = a + b, hz = kac === 3 ? sayi(S, 6) + 1 : 0; // hız zarının yüzleri: 1, 2, 3, 4 otobüs, 5 ve 6 tapu
     // Başlayanı ve oyun bitirilirken kazananı belirleyen zar turu
     if (S.asama === 'ilk' || S.asama === 'final') {
       const I = S[S.asama], final = S.asama === 'final'; if (S.dagit && !final) return 'Önce kasa paraları dağıtsın'; if (I.kazanan !== null) return final ? 'Kazanan belli' : 'Başlayan belli';
@@ -99,7 +126,7 @@
     }
     if (S.asama !== 'zar') return 'Şimdi zar atılmaz';
     const p = S.o[S.sira]; if (p.kodes && !S.kodesZar) return 'Önce kodesten nasıl çıkacağını seç';
-    S.kodesZar = false; S.zar = [a, b]; S.olay = []; S.yol = [p.poz]; S.hamle++; S.asama = 'hamle'; S.tekrar = false;
+    S.kodesZar = false; S.zar = kac === 1 ? [a] : hz ? [a, b, hz] : [a, b]; S.olay = []; S.yol = [p.poz]; S.hamle++; S.asama = 'hamle'; S.tekrar = false;
     if (p.kodes) {
       if (a === b) { p.kodes = false; p.deneme = 0; yaz(S, `${p.ad} çift attı, kodesten çıktı.`); S.is.push({ tip: 'ilerle', n: top }); }
       else if (++p.deneme >= 3) {
@@ -107,10 +134,32 @@
         S.is.push({ tip: 'ode', kim: S.sira, neden: 'Kodes çıkış ücreti', kalem: [{ kime: havuz(S), tutar: KEFALET }] }, { tip: 'cikis' }, { tip: 'ilerle', n: top });
       } else yaz(S, `${p.ad} çift atamadı, kodeste kaldı.`);
     } else if (a === b && ++S.cift === 3) { yaz(S, 'Üst üste üçüncü çift!'); kodese(S); }
-    else { S.tekrar = a === b; S.is.push({ tip: 'ilerle', n: top }); }
-    isle(S); return null;
+    else {
+      S.tekrar = a === b;
+      if (hz === 4) S.is.push({ tip: 'otobus', sec: [...new Set([a, b, top])].sort((x, y) => x - y) });
+      else S.is.push({ tip: 'ilerle', n: hz && hz < 4 ? top + hz : top });
+      if (hz > 4) S.is.push({ tip: 'tapuGit' });
+    }
+    isle(S);
+    if (kr(S).cift1 && a === 1 && b === 1) S.is.unshift({ tip: 'kasa', tur: 'cift1', kim: S.sira, tutar: 100 });
+    return null;
   }
-  function baslat(S) { S.sira = S.ilkKisi = S.ilk.kazanan; S.tur = 1; S.asama = 'zar'; S.zar = null; S.log.push(`${S.o[S.sira].ad} başlıyor.`); return null; }
+  // Hız zarında otobüs: bir zar, öbür zar ya da toplam kadar gidilir
+  function otobusSec(S, n) {
+    const i = S.is[0]; if (!i || i.tip !== 'otobus') return 'Otobüs yok'; if (!i.sec.includes(n)) return 'Kaç kare gideceğini seç';
+    S.is.shift(); yaz(S, `${S.o[S.sira].ad} otobüsle ${n} kare gitti.`); S.is.unshift({ tip: 'ilerle', n }); isle(S); return null;
+  }
+  // Hız zarında tapu yüzü: sıradaki boş tapuya, hepsi satıldıysa kira ödenecek ilk yere kaç kare var
+  function tapuYol(S) {
+    const poz = S.o[S.sira].poz, K = Array.from({ length: 39 }, (_, i) => i + 1), t = n => (poz + n) % 40;
+    return K.find(n => KARE[t(n)].fiyat && !S.m[t(n)]) || K.find(n => { const m = S.m[t(n)]; return m && m.s !== S.sira && !m.ip && haberKat(S, t(n)) && !(kr(S).hapiskira && S.o[m.s].kodes); }) || 0;
+  }
+  function baslat(S) {
+    S.sira = S.ilkKisi = S.ilk.kazanan; S.tur = 1; S.asama = 'zar'; S.zar = null; S.log.push(`${S.o[S.sira].ad} başlıyor.`);
+    if (kr(S).sure) S.sure = { gecen: 0, son: Date.now() };
+    if (kr(S).haber) S.haber = { deste: haberKar(S), sonra: 1 + 2 + sayi(S, 3), ak: [], bir: false };
+    return null;
+  }
 
   function kodese(S) {
     const p = S.o[S.sira]; p.poz = KODES; p.kodes = true; p.deneme = 0; p.kodesSay++; S.tekrar = false; S.yol.push(KODES);
@@ -124,16 +173,19 @@
   // Kasanın vereceği para sıraya iş olarak girer, Tamam'a basılınca işlenir. Maaş, gelinen yerin ödemesinden önce verilir
   // Sosyal yardım açıksa o andaki varlıklara bakılır: geçen kişi tek başına en fakirse maaşı iki katı olur
   function maasEkle(S) {
-    const i = { tip: 'kasa', tur: 'maas', kim: S.sira, tutar: MAAS };
-    if (kr(S).yardim) { i.hesap = kalan(S).map(x => [x, servet(S, x)]).sort((a, b) => a[1] - b[1]); if (i.hesap[0][0] === S.sira && i.hesap[1] && i.hesap[1][1] > i.hesap[0][1]) i.tutar = MAAS * 2; }
-    S.is.unshift(i); S.maas = { n: S.hamle, kim: i.kim, tutar: i.tutar };
+    const i = { tip: 'kasa', tur: 'maas', kim: S.sira, tutar: MAAS }, p = S.o[S.sira];
+    if (haberVar(S, 'zam')) { i.zam = 1; i.tutar += 100; }
+    if (kr(S).ciftmaas && p.poz === 0) { i.tam = 1; i.tutar += MAAS; }
+    if (kr(S).yardim) { i.hesap = kalan(S).map(x => [x, servet(S, x)]).sort((a, b) => a[1] - b[1]); if (i.hesap[0][0] === S.sira && i.hesap[1] && i.hesap[1][1] > i.hesap[0][1]) { i.yar = 1; i.tutar += MAAS; } }
+    S.is.unshift(i); S.maas = { n: S.hamle, kim: i.kim, tutar: i.tutar, yar: i.yar || 0 };
   }
   function yuru(S, n, op) { const g = ileri(S, n); varis(S, op); if (g) maasEkle(S); }
   function kasaTamam(S) {
     const i = S.is[0]; if (!i || i.tip !== 'kasa') return 'Kasanın bekleyen işi yok';
     const p = S.o[i.kim]; p.para += i.tutar;
     if (i.tur === 'otopark') { S.otopark -= i.tutar; yaz(S, `Otoparkta biriken ${tl(i.tutar)} ${nin(p.ad)} oldu.`); }
-    else yaz(S, `${p.ad} ${i.tutar > MAAS ? 'sosyal yardımla ' : ''}Başlangıç maaşını aldı: ${tl(i.tutar)}.`);
+    else if (i.tur === 'cift1') yaz(S, `${p.ad} çift 1 attı, kasadan ${tl(i.tutar)} aldı.`);
+    else yaz(S, `${p.ad} ${i.yar ? 'sosyal yardımla ' : ''}Başlangıç maaşını aldı: ${tl(i.tutar)}.`);
     S.is.shift(); isle(S); return null;
   }
 
@@ -143,16 +195,25 @@
       const i = S.is[0];
       if (i.tip === 'ilerle') { S.is.shift(); yuru(S, i.n, {}); }
       else if (i.tip === 'cikis') { S.is.shift(); S.o[S.sira].kodes = false; S.o[S.sira].deneme = 0; }
+      else if (i.tip === 'tapuGit') {
+        S.is.shift(); const p = S.o[S.sira], n = p.kodes || p.iflas ? 0 : tapuYol(S); if (!n) continue;
+        yaz(S, `Hız zarı: ${p.ad} ${KARE[(p.poz + n) % 40].ad} karesine geçti.`); yuru(S, n, {});
+      }
+      else if (i.tip === 'artirma' && kr(S).zarf) S.is[0] = zarfIs(S, i.poz, kalan(S));
       else return;
     }
   }
   function varis(S, op) {
     const p = S.o[S.sira], poz = p.poz, k = KARE[poz]; S.ugrak[poz]++;
+    // Bedava ulaşım haberi: istasyona gelen isterse bir sonrakine geçer
+    if (k.tip === 'ist' && !op.ul && haberVar(S, 'ulasim')) { S.ugrak[poz]--; S.is.unshift({ tip: 'ulasim', poz, op }); return; }
     if (k.fiyat) {
       const m = S.m[poz];
       if (!m) S.is.unshift({ tip: 'al', poz });
       else if (m.s === S.sira) yaz(S, 'Kendi yerinde, ödeme yok.');
       else if (m.ip) yaz(S, `${k.ad} ipotekli, kira yok.`);
+      else if (kr(S).hapiskira && S.o[m.s].kodes) yaz(S, `${S.o[m.s].ad} kodeste, kira alamıyor.`);
+      else if (!haberKat(S, poz)) yaz(S, `${k.tip === 'ist' ? 'Lodos var, seferler iptal' : 'Kesinti var'}, kira ödenmedi.`);
       else if (k.tip === 'kamu') S.is.unshift({ tip: 'kamuZar', poz, kat: tamSet(S, m.s, 'kamu') ? 10 : 4 });
       else S.is.unshift({ tip: 'ode', kim: S.sira, poz, neden: 'Kira', kalem: [{ kime: m.s, tutar: kira(S, poz, 0, op.kat) }] });
     } else if (k.tip === 'vergi') S.is.unshift({ tip: 'ode', kim: S.sira, poz, neden: k.ad, kalem: [{ kime: havuz(S), tutar: k.tutar }] });
@@ -162,6 +223,12 @@
       if (S.otopark) S.is.unshift({ tip: 'kasa', tur: 'otopark', kim: S.sira, tutar: S.otopark });
       else yaz(S, kr(S).otopark ? 'Otoparkta birikmiş para yok.' : 'Ücretsiz otopark, işlem yok.');
     }
+  }
+
+  function ulasimSec(S, git) {
+    const i = S.is[0]; if (!i || i.tip !== 'ulasim') return 'Ulaşım seçimi yok'; S.is.shift();
+    if (git) { yaz(S, `${S.o[S.sira].ad} bedava ulaşımla ${KARE[(i.poz + 10) % 40].ad} karesine geçti.`); yuru(S, 10, { ul: 1 }); } else varis(S, { ...i.op, ul: 1 });
+    isle(S); return null;
   }
 
   // ── Kartlar
@@ -219,7 +286,31 @@
   }
   function almadi(S) {
     const i = S.is[0]; if (!i || i.tip !== 'al') return 'Satılık yer yok';
-    S.is[0] = { tip: 'artirma', poz: i.poz }; return null;
+    // Kapalı zarfta tapuyu almayan ya da alamayan teklif veremez
+    S.is[0] = kr(S).zarf ? zarfIs(S, i.poz, kalan(S).filter(x => x !== S.sira)) : { tip: 'artirma', poz: i.poz }; return null;
+  }
+  // Kapalı zarf: teklif verecekler sırayla yazar (t), herkes yazınca son: { kim, tutar }
+  function zarfIs(S, poz, aday) { const i = { tip: 'zarf', poz, herkes: aday, aday, i: 0, t: {}, tur: 1, son: null }; zarfGec(S, i); return i; }
+  // ₺10'u olmayan atlanır; herkes yazdıysa sonuç çıkar, en yüksek teklif eşitse yalnız onlar yeniden yazar
+  function zarfGec(S, i) {
+    while (i.i < i.aday.length && S.o[i.aday[i.i]].para < 10) i.t[i.aday[i.i++]] = 0;
+    if (i.i < i.aday.length) return;
+    const en = Math.max(0, ...i.aday.map(x => i.t[x])), L = i.aday.filter(x => i.t[x] === en);
+    if (!en) i.son = { kim: null, tutar: 0 }; else if (L.length === 1) i.son = { kim: L[0], tutar: en };
+    else if (i.tur > 3) i.son = { kim: L[sayi(S, L.length)], tutar: en, kura: 1 }; else { i.aday = L; i.i = 0; i.tur++; i.esit = en; }
+  }
+  function zarfYaz(S, tutar) {
+    const i = S.is[0]; if (!i || i.tip !== 'zarf' || i.son) return 'Kapalı zarf yok';
+    const kim = i.aday[i.i], p = S.o[kim]; if (tutar !== 0 && !(Number.isInteger(tutar) && tutar >= 10)) return 'Teklif en az ₺10 olur';
+    if (tutar > p.para) return `${nin(p.ad)} parası ${tl(p.para)}`;
+    i.t = { ...i.t, [kim]: tutar }; i.i++; zarfGec(S, i); return null;
+  }
+  function zarfTamam(S) {
+    const i = S.is[0]; if (!i || i.tip !== 'zarf' || !i.son) return 'Teklifler bitmedi';
+    const { kim, tutar } = i.son, ad = KARE[i.poz].ad;
+    if (kim === null) yaz(S, `${ad} kapalı zarfta satılmadı.`);
+    else { S.o[kim].para -= tutar; S.m[i.poz] = { s: kim, ev: 0, ip: false }; yaz(S, `${ad} kapalı zarfta ${tl(tutar)} ile ${nin(S.o[kim].ad)} oldu.`); }
+    S.is.shift(); isle(S); return null;
   }
   function artirma(S, kim, fiyat) {
     const i = S.is[0]; if (!i || i.tip !== 'artirma') return 'Açık artırma yok';
@@ -251,7 +342,7 @@
     S.is.shift(); isle(S); return null;
   }
   // Bütün yapıları satıp bütün tapuları ipotek etse eline geçecek en çok para
-  const enCok = (S, kim) => mulkler(S, kim).reduce((t, x) => t + S.m[x].ev * satis(S, x) + (S.m[x].ip ? 0 : ipotekDeger(x)), S.o[kim].para);
+  const enCok = (S, kim) => mulkler(S, kim).reduce((t, x) => t + satisTop(S, x) + (S.m[x].ip ? 0 : ipotekDeger(x)), S.o[kim].para);
   // Oyundan çıkanın nesi kime geçer. borcu: ödenemeyen borç, boşsa oyuncu kendi isteğiyle ayrılıyor.
   // yol: 'kisi' tek alacaklı, 'hepsi' herkese borç, 'kasa' kasaya ya da otoparka borç
   function cikisPlan(S, kim, borcu) {
@@ -263,7 +354,7 @@
   }
   function cikar(S, kim, borcu) {
     const P = cikisPlan(S, kim, borcu), p = S.o[kim]; p.iflas = true; S.cikan.push(kim);
-    for (const x of P.tapu) S.m[x].ev = 0; // yapılar kasaya döner, karşılığı kimseye verilmez
+    for (const x of P.tapu) { S.m[x].ev = 0; delete S.m[x].uc; } // yapılar kasaya döner, karşılığı kimseye verilmez
     if (P.yol === 'kisi') {
       const al = S.o[P.alan]; al.para += P.para + P.ipotek; al.kart.push(...p.kart);
       for (const x of P.tapu) S.m[x] = { s: P.alan, ev: 0, ip: true };
@@ -282,11 +373,12 @@
     if (enCok(S, kim) >= borc(i)) return 'Ev satıp ipotek ederek ödeyebilir, iflas edemez';
     S.is.shift();
     S.is = S.is.filter(x => !(x.tip === 'ode' && (x.kim === kim || x.kalem.some(k => k.kime === kim))));
-    if (kim === S.sira) { S.tekrar = false; S.is = S.is.filter(x => x.tip === 'artirma'); }
+    if (kim === S.sira) { S.tekrar = false; S.is = S.is.filter(x => x.tip === 'artirma' || x.tip === 'zarf'); }
     const P = cikar(S, kim, i);
     yaz(S, `${p.ad} iflas etti.` + (P.yol === 'kisi' ? ` Parası${P.tapu.length ? ' ve ipotekli tapuları' : ''} ${ye(S.o[P.alan].ad)} geçti.` : (P.yol === 'hepsi' && P.para ? ' Parası eşit paylaşıldı.' : '') + (P.tapu.length ? P.yol === 'hepsi' ? ' Tapuları kasaya döndü.' : ' Tapuları açık artırmaya çıkıyor.' : '')));
     if (P.ipotek) yaz(S, `Kasa, devredilen tapuların ipotek parasını ${ye(S.o[P.alan].ad)} ödedi: ${tl(P.ipotek)}.`);
     if (kalan(S).length === 1) { S.is = []; return bitir(S); }
+    if (kr(S).ilkiflas) return servetBitir(S, 'iflas');
     isle(S); return null;
   }
   // Batmadan ayrılmak: kasaya batmış gibi işlenir
@@ -304,6 +396,7 @@
     if (kalan(S).length === 1) { S.is = []; return bitir(S); }
     if (kim === S.sira) { S.tekrar = false; if (zarda) { S.asama = 'hamle'; S.zar = null; S.yol = []; S.kodesZar = false; } }
     else if (zarda && P.tapu.length) { S.asama = 'hamle'; S.don = true; S.zar = null; S.yol = []; } // artırmalar bitince zar sırası aynı kişide kalır
+    isle(S);
     return null;
   }
 
@@ -323,8 +416,8 @@
 
   // ── Ev, otel, ipotek. *Engel fonksiyonları neden yapılamayacağını söyler (yapılabiliyorsa null)
   function koyEngel(S, poz) {
-    const k = KARE[poz], m = S.m[poz];
-    if (!m || k.tip !== 'arsa') return 'Buraya yapı kurulmaz';
+    const k = KARE[poz], m = S.m[poz], es = esik(S), f = evFiyat(S, poz);
+    if (!m || k.tip !== 'arsa') return 'Buraya yapı kurulmaz'; if (haberVar(S, 'yasak')) return 'İnşaat yasağı var';
     const i = m.s; if (sirasiz(S, i)) return sirasiz(S, i);
     const G = grupKare(k.grup);
     if (kr(S).setsiz) { if (m.ip) return 'İpotekli yere yapı kurulmaz'; }
@@ -333,33 +426,33 @@
     if (m.ev === 5) return 'Otel var, daha fazlası olmaz';
     if (G.some(p => kimin(S, p) === i && !S.m[p].ip && S.m[p].ev < m.ev)) return 'Önce takımın diğer arsalarına';
     const y = yapi(S);
-    if (m.ev === 4 ? !y.otel : !y.ev) return m.ev === 4 ? 'Kasada otel kalmadı' : 'Kasada ev kalmadı';
-    if (S.o[i].para < k.ev) return `${tl(k.ev - S.o[i].para)} eksik`;
+    if (m.ev === es ? !y.otel : !y.ev) return m.ev === es ? 'Kasada otel kalmadı' : 'Kasada ev kalmadı';
+    if (S.o[i].para < f) return `${tl(f - S.o[i].para)} eksik`;
     return null;
   }
   // Borcu varken yapı alıp satanın eline geçen: batarsa bu para da alacaklıya değil kasaya gider
   const yapiPara = (S, i, t) => { const b = S.is[0]; if (b && b.tip === 'ode' && b.kim === i) b.yapi = Math.max(0, (b.yapi || 0) + t); };
   function koy(S, poz) {
     const e = koyEngel(S, poz); if (e) return e;
-    const m = S.m[poz], p = S.o[m.s]; p.para -= KARE[poz].ev; m.ev++; yapiPara(S, m.s, -KARE[poz].ev);
+    const m = S.m[poz], p = S.o[m.s], f = evFiyat(S, poz); p.para -= f; m.ev = m.ev === esik(S) ? 5 : m.ev + 1; if (f < KARE[poz].ev) m.uc = (m.uc || 0) + 1; yapiPara(S, m.s, -f);
     yaz(S, `${p.ad}, ${KARE[poz].ad} arsasına ${m.ev === 5 ? 'otel' : m.ev + '. evi'} koydu.`); return null;
   }
   function sokEngel(S, poz) {
     const k = KARE[poz], m = S.m[poz];
     if (!m || !m.ev) return 'Satılacak yapı yok'; if (sirasiz(S, m.s)) return sirasiz(S, m.s);
     if (grupKare(k.grup).some(p => kimin(S, p) === m.s && S.m[p].ev > m.ev)) return 'Önce takımda daha çok yapı olan arsadan';
-    if (m.ev === 5 && yapi(S).ev < 4) return 'Kasada 4 ev yok, takımı birlikte boşalt';
+    if (m.ev === 5 && yapi(S).ev < esik(S)) return `Kasada ${esik(S)} ev yok, takımı birlikte boşalt`;
     return null;
   }
   function sok(S, poz) {
     const e = sokEngel(S, poz); if (e) return e;
-    const m = S.m[poz], p = S.o[m.s], t = satis(S, poz); const otel = m.ev === 5; m.ev--; p.para += t; yapiPara(S, m.s, t);
+    const m = S.m[poz], p = S.o[m.s], once = satisTop(S, poz), otel = m.ev === 5; m.ev = otel ? esik(S) : m.ev - 1; if (m.uc && !--m.uc) delete m.uc; const t = once - satisTop(S, poz); p.para += t; yapiPara(S, m.s, t);
     yaz(S, `${p.ad}, ${KARE[poz].ad} arsasından ${otel ? 'oteli' : 'bir evi'} ${tl(t)} karşılığı geri verdi.`); return null;
   }
   function bosalt(S, grup, i) {
     if (sirasiz(S, i)) return sirasiz(S, i);
     const G = grupKare(grup).filter(p => kimin(S, p) === i && S.m[p].ev); if (!G.length) return 'Satılacak yapı yok';
-    let t = 0; for (const p of G) { t += S.m[p].ev * satis(S, p); S.m[p].ev = 0; }
+    let t = 0; for (const p of G) { t += satisTop(S, p); S.m[p].ev = 0; delete S.m[p].uc; }
     S.o[i].para += t; yapiPara(S, i, t); yaz(S, `${S.o[i].ad}, ${GRUP[grup].ad} takımındaki yapıları ${tl(t)} karşılığı kasaya verdi.`); return null;
   }
   // Tapunun ipotek ve takasını engelleyen yapı: takım kuralında bütün takıma, setsiz kuralda yalnız o arsaya bakılır
@@ -381,6 +474,7 @@
   const takasUygun = (S, poz) => !!S.m[poz] && !yapiVar(S, poz);
   function takasEngel(S, t) {
     const A = S.o[t.a], B = S.o[t.b]; if (S.asama !== 'zar' && S.asama !== 'hamle') return 'Şimdi takas olmaz';
+    if (zarfta(S)) return zarfta(S);
     if (!A || !B || t.a === t.b || A.iflas || B.iflas) return 'Takas yapılacak kişiyi seç';
     if (t.a !== aktif(S)) return 'Takası sırası gelen yapar';
     if (!(t.am.length || t.bm.length || t.ap || t.bp || t.ak || t.bk)) return 'Takasa bir şey ekle';
@@ -410,13 +504,98 @@
   function siradaki(S) { let i = S.sira; do { i = (i + 1) % S.o.length; } while (S.o[i].iflas); return i; }
   function sonraki(S) {
     if (S.asama !== 'hamle' || S.is.length) return 'Önce bu hamleyi bitir';
-    if (S.don) { S.don = false; S.asama = 'zar'; S.olay = []; return null; }
+    hedefBak(S);
+    if (S.don) { // haberin ya da ayrılanın ödemeleri bitti, zar sırası aynı kişide
+      S.don = false; if (S.o[S.sira].iflas) S.sira = siradaki(S); if (S.carkBek) carkAc(S); else zaraGec(S); return null;
+    }
     let yeniTur = false;
     if (S.tekrar) S.tekrar = false;
     else { const y = siradaki(S); let i = S.sira; do { i = (i + 1) % S.o.length; if (i === S.ilkKisi) yeniTur = true; } while (i !== y); S.sira = y; S.cift = 0; if (yeniTur) S.tur = (S.tur || 1) + 1; }
-    S.asama = 'zar'; S.olay = []; S.kodesZar = false;
-    // Çarkıfelek: üç tur bitince, turu açan kişi zar atmadan önce
-    if (yeniTur && kr(S).cark && (S.tur - 1) % 3 === 0) { S.asama = 'cark'; S.cark = { aday: kalan(S), n1: null, n2: null }; }
+    S.kodesZar = false; if (!yeniTur) { zaraGec(S); return null; }
+    // Yeni tur: önce süre ya da hedef bitişi, sonra haber, sonra çarkıfelek
+    if (S.sure && kalanSure(S) <= 0) return servetBitir(S, 'sure');
+    if (S.sonTur && S.tur > S.sonTur) return servetBitir(S, 'hedef');
+    S.carkBek = kr(S).cark && (S.tur - 1) % 3 === 0;
+    if (S.haber) { S.haber.ak = []; if (S.tur >= S.haber.sonra) { haberAc(S); return null; } }
+    if (S.carkBek) carkAc(S); else zaraGec(S); return null;
+  }
+  // Çarkıfelek: üç tur bitince, turu açan kişi zar atmadan önce
+  function carkAc(S) { S.carkBek = false; S.asama = 'cark'; S.olay = []; S.cark = { aday: kalan(S), n1: null, n2: null }; }
+  function zaraGec(S) {
+    S.asama = 'zar'; S.olay = []; const p = S.o[S.sira];
+    if (p.kodes && haberVar(S, 'af')) { p.kodes = false; p.deneme = 0; S.log.push(`${p.ad} genel afla kodesten çıktı.`); }
+  }
+
+  // ── Oyunun kısa bitişleri: süre, servet hedefi, ilk iflas. Kazanan en varlıklı olandır
+  // Süre yalnız oynanırken işler: üç dakikadan uzun aralar sayılmaz
+  const ARA = 180000, gecenSure = S => S.sure.gecen + Math.min(ARA, Math.max(0, Date.now() - S.sure.son));
+  const kalanSure = S => kr(S).sureDk * 60000 - gecenSure(S);
+  function zaman(S) { if (S.sure && S.asama !== 'bitti') { S.sure.gecen = gecenSure(S); S.sure.son = Date.now(); } }
+  function hedefBak(S) {
+    if (!kr(S).hedef || S.sonTur) return; const w = kalan(S).find(i => servet(S, i) >= kr(S).hedefTl); if (w === undefined) return;
+    S.sonTur = S.tur + 1; S.hedefKim = w; S.log.push(`${S.o[w].ad} ${tl(kr(S).hedefTl)} hedefine ulaştı. Bir sonraki tur son tur.`);
+  }
+  function servetBitir(S, neden) {
+    S.is = []; S.don = S.tekrar = false; S.asama = 'bitti'; S.bitis = Date.now(); S.bitNeden = neden;
+    S.sonuc = kalan(S).map(i => ({ i, servet: servet(S, i) })).sort((x, y) => y.servet - x.servet || S.o[y.i].para - S.o[x.i].para).concat(S.cikan.slice().reverse().map(i => ({ i, servet: 0 })));
+    return null;
+  }
+
+  // ── Şehir haberleri: hepsi deste gibi karılır, hepsi çıkmadan hiçbiri tekrar etmez. Etkileri bir tur sürer
+  const HB = Object.keys(HABER), haberKar = S => karistir(S, HB.length).map(i => HB[i]), bosTapu = S => KARE.map((k, i) => k.fiyat && !S.m[i] ? i : -1).filter(i => i >= 0);
+  const TERS = { kampanya: ['yasak', 'deprem'], yasak: ['kampanya', 'deprem'], deprem: ['kampanya', 'yasak'], lodos: ['ulasim'], ulasim: ['lodos'], muzayede: ['emlak', 'bayram'], emlak: ['muzayede', 'bayram'], bayram: ['muzayede', 'emlak'] };
+  // Karşılığı olmayan haber (yıkılacak yapı, kalkacak ipotek, satılacak tapu yoksa) destede bekler
+  function haberUygun(S, k) {
+    const M = Object.values(S.m);
+    return k === 'deprem' ? M.some(m => m.ev) : k === 'ipotek' ? M.some(m => m.ip) : k === 'muzayede' ? bosTapu(S).length > 0 : k === 'emlak' ? M.length > 0 : true;
+  }
+  function haberSec(S, once) {
+    const H = S.haber, ok = k => haberUygun(S, k) && !(once && (once === k || (TERS[once] || []).includes(k)));
+    // Boş tapular tükenmeden müzayede çıksın
+    let n = H.deste.includes('muzayede') && ok('muzayede') && bosTapu(S).length <= 9 ? H.deste.indexOf('muzayede') : H.deste.findIndex(ok);
+    if (n < 0) { if (once) return null; const b = H.deste; H.deste = b.concat(haberKar(S).filter(k => !b.includes(k))); H.bir = true; n = H.deste.findIndex(ok); }
+    const k = H.deste.splice(n, 1)[0]; if (!H.deste.length) { H.deste = haberKar(S); H.bir = true; }
+    return k;
+  }
+  // Oyunun kaç turda bitebileceği: ölçülen oyunların en kısa onda birinin tur sayısı. Süre ve hedefte gidişata bakılır
+  function beklenenTur(S) {
+    const K = kr(S), n = S.o.length; let t = [0, 0, 40, 36, 35, 36, 35][n] * (K.setsiz ? .5 : 1) * (K.hizzar ? .78 : 1) * .95;
+    if (K.ilkiflas && n > 2) t = Math.min(t, [0, 0, 0, 25, 19, 15, 14][n]);
+    if (S.sure && S.tur > 1) t = Math.min(t, S.tur + kalanSure(S) / Math.max(1, gecenSure(S) / (S.tur - 1)));
+    if (K.hedef) { const en = Math.max(...kalan(S).map(i => servet(S, i))) - S.ilkPara; if (en > 0) t = Math.min(t, (K.hedefTl - S.ilkPara) / en * S.tur + 1); }
+    return t;
+  }
+  function haberAc(S) {
+    const H = S.haber, kalanH = H.bir ? 0 : H.deste.length, kalanT = Math.max(2, beklenenTur(S) - S.tur + 1), sik = kalanH * 3 > kalanT, cift = sik ? Math.min(.95, Math.max(0, kalanH * 2.6 / kalanT - 1)) : 0;
+    const k1 = haberSec(S), k2 = sayi(S, 1000) < cift * 1000 && !H.bir ? haberSec(S, k1) : null;
+    H.ak = [k1, k2].filter(Boolean).map(k => haberKur(S, k)); H.say = (H.say || 0) + H.ak.length; H.cikan = (H.cikan || []).concat(H.ak.map(h => h.k));
+    H.sonra = S.tur + (sik ? [2, 2, 2, 2, 2, 3, 3, 3, 4, 4][sayi(S, 10)] : 2 + sayi(S, 3));
+    S.asama = 'haber'; S.olay = []; S.zar = null; S.yol = [];
+  }
+  function haberKur(S, k) {
+    const h = { k }, K = kalan(S);
+    if (k === 'yol') { const G = Object.keys(GRUP).filter(x => KARE[grupKare(x)[0]].tip === 'arsa'), D = G.filter(x => grupKare(x).some(p => S.m[p] && !S.m[p].ip)), L = D.length ? D : G; h.grup = L[sayi(S, L.length)]; }
+    if (k === 'muzayede') { const B = bosTapu(S); h.poz = B[sayi(S, B.length)]; }
+    if (k === 'emlak') h.L = K.map(i => [i, mulkler(S, i).length * 10]).filter(x => x[1]);
+    if (k === 'bayram') { const V = K.map(i => servet(S, i)), en = Math.max(...V), L = K.filter((_, i) => V[i] === en); h.kim = L[sayi(S, L.length)]; }
+    if (k === 'af') h.L = K.filter(i => S.o[i].kodes);
+    if (k === 'ipotek') h.L = Object.keys(S.m).map(Number).filter(p => S.m[p].ip);
+    if (k === 'deprem') { const y = yapi(S); h.ev = EV - y.ev; h.otel = OTEL - y.otel; }
+    return h;
+  }
+  // Kasa haberi okudu: hemen olan etkiler işlenir. Parası yetmeyen borçlu kalır
+  function haberTamam(S) {
+    if (S.asama !== 'haber') return 'Haber yok'; const H = S.haber; S.asama = 'zar'; S.olay = [];
+    for (const h of H.ak) {
+      S.log.push(`Haber: ${HABER[h.k].b}.`);
+      if (h.k === 'deprem') for (const p in S.m) { S.m[p].ev = 0; delete S.m[p].uc; }
+      if (h.k === 'ipotek') for (const p of h.L) { S.m[p].ip = false; delete S.m[p].fz; }
+      if (h.k === 'emlak') for (const [i, t] of h.L) { if (S.o[i].para >= t) { S.o[i].para -= t; if (kr(S).otopark) S.otopark += t; } else S.is.push({ tip: 'ode', kim: i, neden: 'Emlak vergisi', kalem: [{ kime: havuz(S), tutar: t }] }); }
+      if (h.k === 'bayram') { const D = kalan(S).filter(x => x !== h.kim), t = 50 * D.length; if (S.o[h.kim].para >= t) { S.o[h.kim].para -= t; D.forEach(x => { S.o[x].para += 50; }); } else S.is.push({ tip: 'ode', kim: h.kim, neden: 'Bayram harçlığı', kalem: D.map(x => ({ kime: x, tutar: 50 })) }); }
+      if (h.k === 'af') for (const i of h.L) { S.o[i].kodes = false; S.o[i].deneme = 0; }
+      if (h.k === 'muzayede') S.is.push(zarfIs(S, h.poz, kalan(S)));
+    }
+    if (S.is.length) { S.asama = 'hamle'; S.don = true; S.cift = 0; } else if (S.carkBek) carkAc(S); else zaraGec(S);
     return null;
   }
   // İlk çevirme kişiyi, ikincisi tutarı belirler; para kasa Tamam deyince verilir
@@ -428,13 +607,13 @@
   function carkTamam(S) {
     const C = S.cark; if (S.asama !== 'cark' || !C || C.n2 === null) return 'Çark daha bitmedi';
     const p = S.o[C.aday[C.n1]], t = CARK[C.n2]; p.para += t; S.log.push(`Çarkıfelek: ${p.ad} ${t ? tl(t) + ' kazandı' : 'boş çıktı'}.`);
-    S.cark = null; S.asama = 'zar'; return null;
+    S.cark = null; zaraGec(S); return null;
   }
   // Oyunu bitirme: kalanlar sırayla zar atar, en yüksek atan kazanır
   function finalAc(S) {
     if (S.asama === 'final' || S.asama === 'bitti') return 'Oyun zaten bitiyor';
     S.final = { aday: kalan(S), i: 0, sonuc: {}, tur: {}, esit: false, kazanan: null };
-    S.asama = 'final'; S.cark = null; S.is = []; S.zar = null; S.tekrar = S.don = S.kodesZar = false; S.log.push('Oyun bitiriliyor, kazananı zar belirleyecek.'); return null;
+    S.asama = 'final'; S.cark = null; S.is = []; S.zar = null; S.tekrar = S.don = S.kodesZar = S.carkBek = false; S.log.push('Oyun bitiriliyor, kazananı zar belirleyecek.'); return null;
   }
   function bitir(S) {
     const F = S.asama === 'final' ? S.final : null, K = kalan(S);
@@ -446,7 +625,7 @@
     return null;
   }
 
-  g.MOTOR = { KURAL0, kr, CARK, havuz, satis, carkPay, CARKP, carkCevir, carkTamam, tl, ye, nin, den, kasaTamam, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, enCok, cikisPlan, ayril, ayrilEngel, finalAc, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
+  g.MOTOR = { dagitTamam, zarSay, otobusSec, tapuYol, ulasimSec, zarfYaz, zarfTamam, haberVar, haberKat, haberTamam, zaman, kalanSure, servetBitir, esik, birim, satisTop, evFiyat, HB, beklenenTur, KURAL0, kr, CARK, havuz, satis, carkPay, CARKP, carkCevir, carkTamam, tl, ye, nin, den, kasaTamam, yeni, zarAt, baslat, kartUygula, guncelle, kamuZar, al, almadi, artirma, ode, iflas, enCok, cikisPlan, ayril, ayrilEngel, finalAc, kefalet, cikisKarti, kodesZar, koyEngel, koy, sokEngel, sok, bosalt,
     ipotekEngel, ipotek, ipotekDeger, ipotekBedel, kaldirBedel, ipotekFaiz, takasUygun, takasEngel, takas, sonraki, siradaki, bitir,
     kimin, grupKare, tamSet, mulkler, yapi, kalan, aktif, borc, kira, servet };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
