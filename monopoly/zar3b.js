@@ -43,7 +43,7 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
  float al=kenar+(1.-kenar)*golge;vec3 gc=vec3(.20,.12,.02);gl_FragColor=vec4(col*kenar+gc*golge*(1.-kenar),al);}`;
 
   const C = document.createElement('canvas'); C.className = 'tuval';
-  let gl = null, U = {}, B = 100, W = 0, H = 0, olcek = 1;
+  let gl = null, U = {}, B = 100, W = 0, H = 0, olcek = .72;
   // Kamera: masaya yukarıdan, hafif eğik bakar
   const EG = 1.08, UZ = 11, cam = [0, Math.sin(EG) * UZ, Math.cos(EG) * UZ], X = [1, 0, 0], Y = [0, Math.cos(EG), -Math.sin(EG)];
   function kur() {
@@ -81,11 +81,17 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
   function masa(u, v, y = .5) { const h = [X[0] * u + Y[0] * v, Y[1] * v, Y[2] * v], d = [h[0] - cam[0], h[1] - cam[1], h[2] - cam[2]], t = (y - cam[1]) / d[1]; return [cam[0] + d[0] * t, y, cam[2] + d[2] * t]; }
 
   function boyut(w, h, b) {
-    B = b; W = w; H = h; const e = Math.min(g.devicePixelRatio || 1, 3); olcekli(w, h, oynuyor ? Math.min(e * olcek, Math.sqrt(1.9e6 / (w * h))) : Math.min(e, Math.sqrt(3.4e6 / (w * h))));
+    B = b; W = w; H = h; const e = Math.min(g.devicePixelRatio || 1, 3); olcekli(w, h, oynuyor ? Math.min(e * olcek, Math.sqrt(1.5e6 / (w * h))) : Math.min(e, Math.sqrt(3.4e6 / (w * h))));
   }
   let D = 1, oynuyor = false;
   // Zar dönerken gerekirse hafif, dururken ekranın kendi çözünürlüğünde çizilir
-  function oynat(v) { oynuyor = v; if (v) olcek = Math.min(1, olcek * 1.2); if (W) boyut(W, H, B); }
+  function oynat(v) { oynuyor = v; if (W) boyut(W, H, B); }
+  // Çözünürlük yalnız atışlar arasında ayarlanır, zar dönerken hiç değişmez. A: kare aralıkları (ms); hedef saniyede 60 kare
+  function ogren(A) {
+    const L = A.filter(x => x > 0 && x < 250).sort((a, b) => a - b); if (L.length < 12) return; const o = L[L.length >> 1], u = L[Math.floor(L.length * .85)];
+    if (o > 19 || u > 26) olcek = Math.max(.42, olcek * (o > 30 ? .7 : .85)); else if (o < 17.6 && u < 18.5) olcek = Math.min(1, olcek * 1.06); try { localStorage.setItem('mono_zarolcek', olcek.toFixed(3)); } catch (e) {}
+  }
+  try { const v = +localStorage.getItem('mono_zarolcek'); if (v >= .42 && v <= 1) olcek = v; } catch (e) {}
   function olcekli(w, h, dpr) { D = dpr; C.width = Math.max(1, Math.round(w * D)); C.height = Math.max(1, Math.round(h * D)); C.style.width = w + 'px'; C.style.height = h + 'px'; }
   // zarlar: [{p:[x,y,z], r:matris}]
   function ciz(L, golgesiz) {
@@ -94,10 +100,22 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
     gl.uniform2f(U.uM, C.width / 2, C.height / 2); gl.uniform1f(U.uB, B * D); gl.uniform1f(U.uG, golgesiz ? 0 : 1);
     gl.uniform3fv(U.uC, cam); gl.uniform3fv(U.uX, X); gl.uniform3fv(U.uY, Y); gl.uniform2f(U.uV, L[0] ? 1 : 0, L[1] ? 1 : 0);
     [0, 1].forEach(i => { const z = L[i] || { p: [0, -9, 0], r: [1, 0, 0, 0, 1, 0, 0, 0, 1] }; gl.uniform3fv(U['uP' + i], z.p); gl.uniformMatrix3fv(U['uR' + i], false, z.r); }); // satır listesi = ters dönüşün sütunları
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // Yalnız zarların ve gölgelerinin düştüğü dikdörtgenler hesaplanır, boş zemin hiç işlenmez
+    const K = kutular(L, golgesiz); gl.enable(gl.SCISSOR_TEST); for (const [a, b, c, d] of K) { gl.scissor(a, b, c - a, d - b); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.SCISSOR_TEST);
+  }
+  const IS = [-.42, .80, .43], ILERI = cam.map(x => -x / UZ); // IS: gölgeleyicideki ışık yönü L ile aynı
+  function kutular(L, golgesiz) {
+    const K = [], cw = C.width, ch = C.height, ek = (p, r) => {
+      const d = [p[0] - cam[0], p[1] - cam[1], p[2] - cam[2]], z = d[0] * ILERI[0] + d[1] * ILERI[1] + d[2] * ILERI[2]; if (z < r + .3) { K.push([0, 0, cw, ch]); return; }
+      const o = UZ / z * B * D, x = cw / 2 + (d[0] * X[0] + d[1] * X[1] + d[2] * X[2]) * o, y = ch / 2 + (d[0] * Y[0] + d[1] * Y[1] + d[2] * Y[2]) * o, q = r * UZ / (z - r) * B * D + 3;
+      const k = [Math.max(0, Math.floor(x - q)), Math.max(0, Math.floor(y - q)), Math.min(cw, Math.ceil(x + q)), Math.min(ch, Math.ceil(y + q))]; if (k[2] > k[0] && k[3] > k[1]) K.push(k);
+    };
+    for (const z of L) if (z) { ek(z.p, .84); if (!golgesiz && z.p[1] > -.5) { const t = Math.max(0, z.p[1]) / IS[1]; ek([z.p[0] - IS[0] * t, 0, z.p[2] - IS[2] * t], .80 + .11 * (t + .8) + .45); } }
+    const alan = k => (k[2] - k[0]) * (k[3] - k[1]), bir = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+    for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) { const u = bir(K[i], K[j]); if (alan(u) <= (alan(K[i]) + alan(K[j])) * 1.08) { K[i] = u; K.splice(j, 1); i = -1; break; } }
+    return K;
   }
   ciz.son = () => son;
-  const hafiflet = () => { if (olcek > .5) { olcek *= .82; boyut(W, H, B); if (son) ciz(son); } };
   const durus = (n, u, v, aci) => ({ p: masa(u, v), r: carp(donY(aci), esle(n, [0, 1, 0])) });
 
   // ── Fizik: tek küp, düz masa. Köşelerdeki sekiz küre masaya çarpar
@@ -184,5 +202,5 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
     k.width = k.height = Math.round(b * D); k.getContext('2d').drawImage(C, Math.round((x - b / 2) * D), Math.round((y - b / 2) * D), k.width, k.height, 0, 0, k.width, k.height);
     k.style.cssText = `position:absolute;left:${x - b / 2}px;top:${y - b / 2}px;width:${b}px;height:${b}px`; return k;
   }
-  g.ZAR3 = { get var() { return var_ && !!gl; }, tuval: C, boyut, ciz, durus, masa, at, hazirla, resim, kes, hafiflet, oynat };
+  g.ZAR3 = { get var() { return var_ && !!gl; }, tuval: C, boyut, ciz, durus, masa, at, hazirla, resim, kes, oynat, ogren };
 })(window);

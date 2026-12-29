@@ -268,13 +268,15 @@
     if (at) {
       const bas = ZAR3.ciz.son() || bosDurus(), alt = ZAR3.masa(0, -(o.h / 2 + DIK) / o.b - .75)[2], AL = .2; // önce eldeki zarlar toplanır, sonra alttan atılır
       let t0 = 0; while (t0 < at.sure && at.kare(t0).every(d => d.p[2] > alt)) t0 += .015;
-      const son = at.sure - t0 + AL, olc = hizOlc(34, () => ZAR3.hafiflet()); ZAR3.oynat(true); const ilk = await kareBekle();
-      if (!sessiz) sesZar(at.vur.filter(v => v[0] >= t0).map(v => [v[0] - t0 + AL, v[1]]));
+      const son = at.sure - t0 + AL, ara = [];
+      // ses ve tuval hareket başlamadan hazırlanır; iki kare beklenir ki hareket takılmadan başlasın
+      if (!sessiz) sesZar(at.vur.filter(v => v[0] >= t0).map(v => [v[0] - t0 + AL + .03, v[1]]));
+      ZAR3.oynat(true); ZAR3.ciz(bas); await kareBekle(); let onceki = await kareBekle(); const ilk = onceki;
       for (let s = ilk; (s - ilk) / 1000 < son; s = await kareBekle()) {
-        const t = Math.max(0, (s - ilk) / 1000); olc(s);
+        const t = Math.max(0, (s - ilk) / 1000); if (s > onceki) ara.push(s - onceki); onceki = s;
         if (t < AL) { const k = (t / AL) ** 2; ZAR3.ciz(bas.map(d => ({ p: [d.p[0] * (1 - k * .5), d.p[1] + k * 1.4, d.p[2] + (alt + 1.2 - d.p[2]) * k], r: d.r }))); } else ZAR3.ciz(at.kare(t - AL + t0));
       }
-      const L = at.kare(at.sure); ZAR3.oynat(false); ZAR3.ciz(L); sonAtis = { z: z.slice(), L, h: o.h };
+      const L = at.kare(at.sure); ZAR3.oynat(false); ZAR3.ciz(L); ZAR3.ogren(ara); sonAtis = { z: z.slice(), L, h: o.h };
     } else { al.dataset.z = z.join(); al.dataset.bit = '1'; if (!sessiz) sesZar(); await bekle(az ? 60 : 350); alanKur(); }
     toplamYaz(z); $('#toplam').classList.add('vtt');
     await bekle(az ? 60 : dur);
