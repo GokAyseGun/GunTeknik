@@ -24,21 +24,33 @@
     ['sure', 'Süreli oyun', KISA, 'Süre dolunca o tur tamamlanır, en varlıklı oyuncu kazanır. Süre yalnız oynarken işler.'],
     ['hedef', 'Servet hedefi', KISA, 'Biri bu varlığa ulaşınca bir tur daha oynanır, en varlıklı oyuncu kazanır.'],
     ['ilkiflas', 'İlk iflasta oyun biter', KISA, 'Biri batınca oyun biter, kalanların en varlıklısı kazanır.'],
-    ['hizzar', 'Hız zarı', KISA, 'Başlangıç’tan bir kez geçen üçüncü zarı da atar. 1, 2, 3 toplama eklenir. Otobüs: zarlardan biri ya da toplam kadar gidilir. Tapu: hamleden sonra sıradaki boş tapuya, hepsi satıldıysa kira ödenecek ilk yere geçilir.'],
     ['setsiz', 'Takım olmadan ev kurulur', 'çok kısaltır', 'Tek tapuya da ev ve otel yapılır. Kapalıysa renk takımının tamamı gerekir.'],
     ['otopark', 'Otoparkta biriken alınır', 'biraz kısaltır', 'Vergi ve cezalar otoparkta birikir, Ücretsiz Otopark’a gelen hepsini alır. Kapalıysa bu paralar kasaya gider.'],
     ['ciftmaas', 'Başlangıç’a tam basana çift maaş', 'biraz kısaltır', 'Tam Başlangıç karesinde duran ₺200 yerine ₺400 alır.'],
     ['cift1', 'Çift 1 ikramiyesi', 'biraz kısaltır', 'İki zar da 1 gelirse kasa ₺100 verir. Çift attığı için yine tekrar oynar.'],
+    ['hizzar', 'Hız zarı', 'biraz uzatır', 'Başlangıç’tan bir kez geçen üçüncü zarı da atar, altı yüzü de farklıdır. 1, 2, 3 toplama eklenir. Otobüs: zarlardan biri ya da toplam kadar gidilir. Tapu: hamleden sonra sıradaki boş tapuya, hepsi satıldıysa kira ödenecek ilk yere geçilir. Dur: hareket yok, sıra geçer.'],
     ['yardim', 'Sosyal devlet yardımı', 'biraz uzatır', 'Başlangıçtan geçen, o anda varlığı en az olan kişiyse maaşına ₺200 eklenir.'],
     ['cark', 'Çarkıfelek', 'biraz uzatır', 'Her 3 turda bir, sıra ilk başlayana gelince açılır. Çarktan çıkan kişi ₺0 ile ₺500 arası kazanır.'],
     ['zarf', 'Kapalı zarf açık artırma', 'biraz uzatır', 'Teklifler zar telefonunda sırayla gizlice yazılır, en yüksek yazan alır. Tapuyu almayan ya da alamayan katılamaz. İki kişi kalınca teklif en az liste fiyatının yarısı olur.'],
     ['hapiskira', 'Kodesteyken kira yok', UZUN, 'Kodesteki oyuncunun yerlerine gelen kira ödemez.'],
     ['esit', 'Yapılar aynı fiyata geri satılır', UZUN, 'Ev ve otel kasaya alış fiyatına satılır. Kapalıysa yarı fiyatına.'],
-    ['haber', 'Şehir haberleri', UZUN, '2 ile 4 tur arasında, beklenmedik anda haber çıkar. Derbi, lodos, inşaat yasağı, deprem gibi 16 haber var, etkileri bir tur sürer.']
+    ['haber', 'Şehir haberleri', UZUN, 'Yazdığın tur sayısında bir haber çıkar. Derbi, lodos, inşaat yasağı, deprem gibi 16 haber var, hangisinin geleceği belli olmaz. Etkisi bir sonraki habere kadar sürer.']
   ];
   const acikSay = () => KURALLAR.filter(([k]) => ayar.kural[k]).length, acikYazi = () => acikSay() ? `${acikSay()} kural açık` : 'Hepsi kapalı';
-  // Hız zarı üçüncü zardır: 1, 2, 3 toplama girer; 4 otobüs, 5 ve 6 tapu
+  // Hız zarı üçüncü zardır: 1, 2, 3 toplama girer; 4 otobüs, 5 tapu, 6 dur
   const topla = z => z[0] + (z[1] || 0) + (z[2] < 4 ? z[2] : 0);
+  const toplaY = z => z[2] === 6 ? '' : topla(z); // dur gelince gidilecek sayı yok
+  // Hız zarının bu atışta ne yaptığı, tek cümle. D: atıştan sonraki durum
+  function hizYazi(D) {
+    const z = D && D.zar, h = D && D.hz || {}; if (!z || z.length !== 3) return ''; const [a, b, n] = z, t = a + b;
+    if (n === 6) return 'Dur: hareket yok, sıra geçiyor.'; if (h.kodes) return 'Üst üste üçüncü çift, kodese gidiyor. Hız zarı sayılmadı.';
+    if (n < 4) return `Hız zarı ${n}: toplama eklendi, ${topla(z)} kare gidiyor.`;
+    if (n === 4) return h.oto ? `Otobüs: ${h.oto} kare gitmeyi seçti.` : `Otobüs: ${a === b ? '' : `${Math.min(a, b)}, `}${Math.max(a, b)} ya da ${t} kare gidebilir, kendi seçer.`;
+    if (h.olmaz) return 'Tapu: kodese girdiği için boş tapuya geçemedi.'; if (h.yok) return 'Tapu: gidecek yer kalmadı.';
+    if (h.git !== undefined) return h.bos ? `Tapu: sıradaki boş tapuya geçti, ${KARE[h.git].ad}.` : `Tapu: boş tapu kalmadı, kira ödeyeceği ilk yere geçti, ${KARE[h.git].ad}.`;
+    return `Tapu: ${t} kare gider, orada işi bitince ${KARE.some((k, i) => k.fiyat && !D.m[i]) ? 'sıradaki boş tapuya' : 'kira ödeyeceği ilk yere'} geçer.`;
+  }
+  const hizNot = y => y ? `<p class="hzNot">${kacis(String(y).slice(0, 140))}</p>` : '';
   // Üstte ince şerit: kalan süre, son tur ve etkisi süren haberler
   const yerler_ = L => L.map(p => KARE[p].ad).join(', ').replace(/, ([^,]*)$/, ' ve $1');
   const haberDol = (h, y) => y.replace('{yer}', h.grup ? yerler_(M.grupKare(h.grup)) : h.poz !== undefined ? KARE[h.poz].ad : '').replace('{kim}', h.kim !== undefined ? S.o[h.kim].ad : '');
@@ -73,9 +85,9 @@
   const NOKTA = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
   const mini = (n, c) => ZAR3.var && ZAR3.resim(n) ? `<img class="mini gercek ${c || ''}" src="${ZAR3.resim(n)}" alt="Zar ${n}" decoding="sync" draggable="false">` : `<svg class="mini ${c || ''}" viewBox="0 0 44 44" role="img" aria-label="Zar ${n}"><rect x="1.5" y="1.5" width="41" height="41" rx="10" fill="#fff" stroke="#1F2E63" stroke-width="3"/>${NOKTA[n].map(k => `<circle cx="${12 + ((k - 1) % 3) * 10}" cy="${12 + Math.floor((k - 1) / 3) * 10}" r="4" fill="#1F2E63"/>`).join('')}</svg>`;
   // Zarın atıldığı alan. Zarların kendisi ciz() sonrası alanKur() ile tuvale çizilir
-  const miniH = (n, c) => { const y = n < 4 ? `Hız zarı ${n}` : n === 4 ? 'Hız zarı, otobüs' : 'Hız zarı, tapu', r = ZAR3.var && ZAR3.resim(n, 1); return r ? `<img class="mini gercek ${c || ''}" src="${r}" alt="${y}" decoding="sync" draggable="false">` : `<span class="mini miniH ${c || ''}">${n < 4 ? n : n === 4 ? 'Oto' : 'Tapu'}</span>`; };
+  const miniH = (n, c) => { const y = n < 4 ? `Hız zarı ${n}` : n === 4 ? 'Hız zarı, otobüs' : n === 5 ? 'Hız zarı, tapu' : 'Hız zarı, dur', r = ZAR3.var && ZAR3.resim(n, 1); return r ? `<img class="mini gercek ${c || ''}" src="${r}" alt="${y}" decoding="sync" draggable="false">` : `<span class="mini miniH ${c || ''}">${n < 4 ? n : n === 4 ? 'Oto' : n === 5 ? 'Tapu' : 'Dur'}</span>`; };
   const miniler = (z, vt) => z.map((n, i) => (i === 2 ? miniH : mini)(n, vt ? 'vt' + (i + 1) : '')).join('');
-  const bosZ = n => [6, 5, 5].slice(0, n);
+  const bosZ = n => [6, 5, 2].slice(0, n);
   const alanHtml = (is, z, bit, yazi) => `<button class="alan" data-is="${is}" data-z="${z.join()}" data-n="${z.length}"${bit ? ' data-bit="1"' : ''} aria-label="Zar at"><span class="tuvalYeri"></span><span class="toplam" id="toplam"></span><span class="ipucu">${yazi}</span></button>`;
 
   function soyle(m) {
@@ -186,6 +198,7 @@
     const kr = ayar.kural;
     if (kr.tapu && para < 800) return soyle('Tapu dağıtımı için başlangıç parası en az ₺800 olsun');
     if (kr.sure && !(kr.sureDk >= 10 && kr.sureDk <= 600)) return soyle('Oyun süresi 10 ile 600 dakika arasında olsun');
+    if (kr.haber && !(kr.haberTur >= 1 && kr.haberTur <= 20)) return soyle('Haberler 1 ile 20 tur arasında bir çıksın');
     if (kr.hedef && !(kr.hedefTl >= para + 500)) return soyle(`Servet hedefi en az ${tl(para + 500)} olsun`);
     ayar.para = para; ayarKaydet();
     S = M.yeni(L, para, [...crypto.getRandomValues(new Uint32Array(4))], crypto.randomUUID(), ayar.kasaci, ayar.kural); S.o.forEach((o, i) => { o.piyon = ayar.piyon[i]; }); H = []; kaydet(); ciz(); scrollTo(0, 0);
@@ -274,12 +287,14 @@
   const YAN = 16, DIK = 72; // tuval alanın dışına taşar: gölge kesilmez, zar alttan bütün olarak girer
   let sonAtis = null;
   function alanOlcu(al) {
-    const n = +al.dataset.n || 2, w = al.clientWidth + 2 * YAN, h = al.clientHeight, b = n === 3 ? Math.max(38, Math.min(w * .29, h * .255, 150)) : Math.max(40, Math.min(w * .335, h * .285, 165));
+    const n = +al.dataset.n || 2, w = al.clientWidth + 2 * YAN, H_ = al.clientHeight, pay = n === 3 ? 84 : 0, h = H_ - pay, b =  // üç zarda altta hız zarının açıklamasına yer kalır
+      n === 3 ? Math.max(38, Math.min(w * .29, h * .255, 150)) : Math.max(40, Math.min(w * .335, h * .285, 165));
     const u = Math.min(n === 3 ? 1.3 : 1.25, (w / 2 - b * .80) / b), v = Math.max(.2, Math.min(n === 3 ? 1.5 : 1.45, (h / 2 - b * .74) / b));
     al.style.setProperty('--t', (n === 1 ? Math.min(w * .3, h * .27, 150) : n === 3 ? Math.min(w * .32, h * .25, 160) : Math.min(w * .44, h * .36, 210)) + 'px');
-    return { w, h, b, hedef: n === 1 ? [[0, v * .55]] : n === 3 ? [[-u, v], [u, v], [0, -v]] : [[-u, v], [u, -v]] };
+    const k = pay / 2 / b; al.style.setProperty('--ka', pay / 2 + 'px');
+    return { w, h: H_, b, hedef: n === 1 ? [[0, v * .55]] : n === 3 ? [[-u, v + k], [u, v + k], [0, k - v]] : [[-u, v], [u, -v]] };
   }
-  const bosDurus = (n = 2) => n === 1 ? [ZAR3.durus(6, 0, 0, .24)] : n === 3 ? [ZAR3.durus(6, -.72, .58, .24), ZAR3.durus(5, .74, .62, -.33), ZAR3.durus(5, .02, -.72, .12, 1)] : [ZAR3.durus(6, -.68, -.02, .24), ZAR3.durus(5, .68, .02, -.33)];
+  const bosDurus = (n = 2) => n === 1 ? [ZAR3.durus(6, 0, 0, .24)] : n === 3 ? [ZAR3.durus(6, -.72, .58, .24), ZAR3.durus(5, .74, .62, -.33), ZAR3.durus(2, .02, -.72, .12, 1)] : [ZAR3.durus(6, -.68, -.02, .24), ZAR3.durus(5, .68, .02, -.33)];
   function alanKur() {
     const al = uyg.querySelector('.alan'); if (!al || !al.clientHeight) return;
     const o = alanOlcu(al), z = al.dataset.z.split(',').map(Number), bit = !!al.dataset.bit, yer = al.querySelector('.tuvalYeri');
@@ -289,12 +304,12 @@
     } else yer.innerHTML = z.map((n, i) => { const [u, v] = bit || z.length !== 2 ? o.hedef[i] : [i ? .68 : -.68, 0]; return `<span class="duzZar" style="width:${o.b}px;height:${o.b}px;left:${o.w / 2 + (u - .5) * o.b}px;top:${o.h / 2 + DIK - (v + .5) * o.b}px">${(i === 2 ? miniH : mini)(n)}</span>`; }).join('');
     if (bit) toplamYaz(z, true); else if (ZAR3.var && !az) ZAR3.hazirla(o.hedef, bosta);
   }
-  function toplamYaz(z, dur) { const t = $('#toplam'); t.textContent = topla(z); t.style.animation = dur ? 'none' : ''; t.classList.add('var'); }
+  function toplamYaz(z, dur) { const t = $('#toplam'); t.textContent = toplaY(z); t.style.animation = dur ? 'none' : ''; t.classList.add('var'); }
   // Ekranın kendi kare saati döner: hareket kareler arasında eşit aralıkla ilerler
   const kareBekle = () => new Promise(r => { const s = setTimeout(() => r(performance.now()), 120); requestAnimationFrame(t => { clearTimeout(s); r(t); }); });
   // Kare aralıklarının ortancası: tek bir takılma görüntü kalitesini düşürmez, sürekli yavaşlık düşürür
   function hizOlc(sinir, dusur) { let L = [], once = 0; return t => { if (once && t > once) L.push(t - once); once = t; if (L.length === 14) { const o = L.sort((a, b) => a - b)[7]; L = []; if (o > sinir) { dusur(); once = 0; } } }; }
-  async function zarAnim(z, dur = 1000, sessiz) {
+  async function zarAnim(z, dur = 1000, sessiz, not) {
     const al = uyg.querySelector('.alan'); if (!al) return;
     al.querySelector('.ipucu').textContent = ''; $('#toplam').classList.remove('var'); $('#toplam').style.animation = '';
     al.dataset.n = z.length; const o = alanOlcu(al), at = ZAR3.var && !az ? ZAR3.at(z, o.hedef) : null;
@@ -312,7 +327,8 @@
       const L = at.kare(at.sure); ZAR3.oynat(false); ZAR3.ciz(L); ZAR3.ogren(ara); sonAtis = { z: z.slice(), L, h: o.h };
     } else { al.dataset.z = z.join(); al.dataset.bit = '1'; if (!sessiz) sesZar(); await bekle(az ? 60 : 350); alanKur(); }
     toplamYaz(z); $('#toplam').classList.add('vtt');
-    await bekle(az ? 60 : dur);
+    if (not) al.querySelector('.ipucu').innerHTML = hizNot(not);
+    await bekle(az ? 60 : not ? Math.max(dur, 4200) : dur); // açıklama okunacak kadar kalsın
   }
   // Zarlar küçülüp yerine giderken ayrı parçalar olarak taşınır; geçişten hemen önce kesilir
   function gecis() {
@@ -352,11 +368,11 @@
   const cozum = (W, H, tam, ol) => Math.min(Math.min(devicePixelRatio || 1, 3) * (tam ? 1 : ol), Math.sqrt((tam ? 4e6 : 2.8e6) / (W * H)));
   const boyutla = (c, W, H, o) => { const w = Math.round(W * o), y = Math.round(H * o); if (c.width !== w || c.height !== y) { c.width = w; c.height = y; } };
   // a: önceki özet, b: yeni özet, L: parçalar, z: ortada duracak zarlar, yeni: zar şimdi mi atıldı
-  async function harita(a, b, L, z, adi, yeni) {
+  async function harita(a, b, L, z, adi, yeni, not) {
     if (kasaPenEl.open) { penIc = ''; kasaPenEl.close(); }
     acele = true; const h = await haritaKur(); acele = false; if (!h) return false;
-    const el = document.createElement('div'); el.className = 'harita'; el.innerHTML = `<div class="hTuval"></div><div class="hAlt" style="--n:${Math.max(4, adi.length)}"><h1>${kacis(adi)}</h1><div class="hBilgi">${yeni && zarMi(z) ? `<b>${topla(z)}</b>${z[2] ? miniH(z[2]) : ''}` : ''}<span class="hYer"></span></div></div>`;
-    const W = innerWidth, H = innerHeight, alt = Math.round(Math.min(170, H * .2)), ch = H - alt + 36, yer = el.querySelector('.hTuval'), hAd = el.querySelector('h1'), yaz = el.querySelector('.hYer');
+    const el = document.createElement('div'); el.className = 'harita'; el.innerHTML = `<div class="hTuval"></div><div class="hAlt" style="--n:${Math.max(4, adi.length)}"><h1>${kacis(adi)}</h1><div class="hBilgi">${yeni && zarMi(z) ? `<b>${topla(z)}</b>${z[2] ? miniH(z[2]) : ''}` : ''}<span class="hYer"></span></div>${hizNot(not)}</div>`;
+    const W = innerWidth, H = innerHeight, alt = Math.round(Math.min(170, H * .2)) + (not ? 48 : 0), ch = H - alt + 36, yer = el.querySelector('.hTuval'), hAd = el.querySelector('h1'), yaz = el.querySelector('.hYer');
     const boyut = tam => boyutla(h.c, W, ch, cozum(W, ch, tam, OL.harita)); OL.harita = Math.min(1, OL.harita * 1.25);
     yer.style.height = ch + 'px'; el.querySelector('.hAlt').style.height = alt + 'px'; boyut(1); yer.append(h.c);
     // sayfadaki zarlar ve isim haritadaki yerlerine süzülür
@@ -494,8 +510,8 @@
       yayin();
       // Zar ayrı telefondaysa burada animasyon yok: kasa sonucu hemen görür, ödemeleri hazırlar
       if (!zarli) { AR = null; ciz(); return; }
-      await zarAnim(S.zar, S.asama === 'hamle' && S.yol.length > 1 ? ZAR_BEKLE : 1000, sessiz);
-      AR = null; const b = harOz(), L = S.asama === 'hamle' && bacak(once, b), k = L && await harita(once, b, L, S.zar, S.o[S.sira].ad, true);
+      await zarAnim(S.zar, S.asama === 'hamle' && S.yol.length > 1 ? ZAR_BEKLE : 1000, sessiz, hizYazi(S));
+      AR = null; const b = harOz(), L = S.asama === 'hamle' && bacak(once, b), k = L && await harita(once, b, L, S.zar, S.o[S.sira].ad, true, hizYazi(S));
       if (k) await haritadanCik(k);
       else if (document.startViewTransition && !az && S.asama === 'hamle') await gecis(); else ciz();
       scrollTo(0, 0);
@@ -675,28 +691,30 @@
 
   // ── Şehir haberi: önce son dakika ekranı, sonra kasanın yapacağı işler
   let HG = null, hbSes = null; // HG: tek telefonda okunup geçilen haberin sırası
-  const haberVeri = () => S.haber.ak.map(h => ({ k: h.k, b: HABER[h.k].b, m: haberDol(h, HABER[h.k].m) }));
+  const bitenVar = () => !!(S.haber.biten && S.haber.biten.length); // önce sona erenler, sonra yeni haber
+  const haberVeri = () => bitenVar() ? S.haber.biten.map(h => ({ k: h.k, b: HABER[h.k].bb, m: haberDol(h, HABER[h.k].bm) })) : S.haber.ak.map(h => ({ k: h.k, b: HABER[h.k].b, m: haberDol(h, HABER[h.k].m) }));
   const haberIsi = () => S.haber.ak.some(h => ['deprem', 'emlak', 'bayram'].includes(h.k) || h.k === 'ipotek' && h.L.length || h.k === 'af' && h.L.length);
   const haberAl = L => Array.isArray(L) && L.length > 0 && L.length < 3 && L.every(h => h && HABERC.var(h.k)) ? L : null;
-  function haberGovde(L, key) {
-    if (hbSes !== key) { hbSes = key; setTimeout(() => haberSes(L.some(h => h.k === 'deprem')), 60); }
+  function haberGovde(L, key, bt) {
+    if (hbSes !== key) { hbSes = key; setTimeout(() => haberSes(!bt && L.some(h => h.k === 'deprem'), bt), 60); }
     const kayan = L.map(h => yaziAl(h.b, 60)).join(' <i></i> ');
-    return `<div class="hbKutu${L.length > 1 ? ' iki' : ''}${L.some(h => h.k === 'deprem') ? ' sars' : ''}" aria-live="assertive"><header class="hbBas"><b>Son dakika</b><span>Şehir haberleri</span></header>
+    return `<div class="hbKutu${bt ? ' bitti' : ''}${L.length > 1 ? ' iki' : ''}${L.some(h => h.k === 'deprem') ? ' sars' : ''}" aria-live="assertive"><header class="hbBas"><b>${bt ? 'Sona erdi' : 'Son dakika'}</b><span>Şehir haberleri</span></header>
       ${L.map(h => `<article class="hbH"><div class="hbR">${HABERC.resim(h.k)}</div><h1>${yaziAl(h.b, 60)}</h1><p>${yaziAl(h.m, 220)}</p></article>`).join('')}
       <div class="hbKay" aria-hidden="true"><p>${Array(4).fill(kayan).join(' <i></i> ')}</p></div></div>`;
   }
-  function haberSes(sert) {
+  function haberSes(sert, bt) {
     if (navigator.vibrate) navigator.vibrate(sert ? [400, 80, 300, 60, 500, 80, 250] : [60, 60, 60]); if (!ayar.ses) return;
     try { ac = ac || new AudioContext(); ac.resume(); const t = ac.currentTime;
       if (sert) for (let i = 0; i < 26; i++) tik(i * .055, 2.4 * (1 - i / 30), 70 + Math.random() * 60);
-      [[784, 0], [784, .16], [1047, .32]].forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + d); g.gain.linearRampToValueAtTime(.05, t + d + .01); g.gain.exponentialRampToValueAtTime(.001, t + d + (d > .3 ? .5 : .13)); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + .52); });
+      (bt ? [[1047, 0], [784, .2]] : [[784, 0], [784, .16], [1047, .32]]).forEach(([f, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t + d); g.gain.linearRampToValueAtTime(.05, t + d + .01); g.gain.exponentialRampToValueAtTime(.001, t + d + (d > .3 ? .5 : .13)); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + .52); });
     } catch (e) {}
   }
-  const haberKey = () => `${S.id}-${S.haber.say}`;
-  const haberEkrani = () => zarli ? `<main class="ekran tam hbE">${ustCubuk()}${haberGovde(haberVeri(), haberKey())}<button class="dugme" data-is="haberGec">Devam</button></main>`
-    : `<main class="ekran hamle">${ustCubuk()}<h1>Şehir haberi</h1>${haberVeri().map(h => `<p><b>${h.b}.</b> ${kacis(h.m)}</p>`).join('')}${masaListe()}</main>`;
+  const haberKey = () => `${S.id}-${S.haber.say}${bitenVar() ? 'b' : ''}`;
+  const haberEkrani = () => zarli ? `<main class="ekran tam hbE">${ustCubuk()}${haberGovde(haberVeri(), haberKey(), bitenVar())}<button class="dugme" data-is="haberGec">Devam</button></main>`
+    : `<main class="ekran hamle">${ustCubuk()}<h1>${bitenVar() ? 'Sona erdi' : 'Şehir haberi'}</h1>${haberVeri().map(h => `<p><b>${h.b}.</b> ${kacis(h.m)}</p>`).join('')}${masaListe()}</main>`;
   function haberPen() {
-    if (zarli && HG !== S.haber.say) return '';
+    if (zarli && (bitenVar() || HG !== S.haber.say)) return '';
+    if (bitenVar()) return pen('Sona erdi', '#1A6F40', '#fff', haberVeri().map(v => `<p class="buyuk">${v.b}</p><p>${kacis(v.m)}</p>`).join('<hr class="hbAra">') + '<p class="not">Tamam’a basınca yeni haber çıkacak.</p>', tamamD('haberTamam'), 1);
     const L = S.haber.ak.map((h, n) => {
       const v = haberVeri()[n]; let ic = '';
       if (h.k === 'deprem') ic = yapilacak(['Tahtadaki bütün evleri ve otelleri kasaya topla', `Kasaya ${h.ev} ev ve ${h.otel} otel dönüyor`]);
@@ -704,7 +722,7 @@
       else if (h.k === 'bayram') { const D = M.kalan(S).filter(x => x !== h.kim); ic = S.o[h.kim].para < 50 * D.length ? `<p class="uyari">${ad(h.kim)} toplam ${tl(50 * D.length)} verecek, parası yetmiyor. Sonraki pencerede tamamlanacak.</p>` : D.map(x => hareket(h.kim, x, 50, [[50, 1]])).join(''); }
       else if (h.k === 'ipotek' && h.L.length) ic = `<p class="alirsa">Bu tapuları düz çevir, para alma:</p><div class="secim">${h.L.map(p => `<span class="mulk" style="--c:${renk(p)};min-height:0">${KARE[p].ad} (${ad(S.m[p].s)})</span>`).join('')}</div>`;
       else if (h.k === 'af' && h.L.length) ic = yapilacak([`${h.L.map(ad).join(', ')} kodesten bedava çıkıyor`]);
-      else if (h.k === 'muzayede') ic = '<p class="not">Tamam’a basınca teklifler sırayla yazılacak.</p>'; else ic = '<p class="not">Bu tur boyunca geçerli, hesabı uygulama yapar.</p>';
+      else if (h.k === 'muzayede') ic = '<p class="not">Tamam’a basınca teklifler sırayla yazılacak.</p>'; else ic = '<p class="not">Bir sonraki habere kadar geçerli, hesabı uygulama yapar.</p>';
       return `<p class="buyuk">${v.b}</p><p>${kacis(v.m)}</p>${ic}`;
     });
     return pen('Son dakika', '#C22A33', '#fff', L.join('<hr class="hbAra">'), tamamD('haberTamam'), 1);
@@ -755,7 +773,7 @@
     return `<main class="ekran hamle">${ustCubuk()}${kasaBar()}${seritHtml(seritler())}
       <header class="kisi">${pul(S.sira)}<h1>${ad(S.sira)}</h1><span class="para">${tl(p.para)}</span></header>
       ${S.tekrar ? '<p class="ciftY sol">Çift geldi, tekrar atacak</p>' : p.iflas ? `<p class="ciftY sol battiY">${cikti(p)}</p>` : ''}
-      ${yolu()}
+      ${hizNot(hizYazi(S))}${yolu()}
       ${S.olay.length ? `<ul class="olay" aria-live="polite">${S.olay.slice(-5).map(o => `<li>${kacis(o)}</li>`).join('')}</ul>` : ''}
       ${yetmiyor || S.o[M.aktif(S)].iflas ? '' : '<div class="sira2"><button class="dugme ikinci dar" data-is="p-tapu">Ev, otel, ipotek</button><button class="dugme ikinci dar" data-is="p-takas">Takas</button></div>'}
       ${masaListe()}
@@ -769,7 +787,7 @@
     const atan = ilk ? bit ? I.kazanan : I.aday[I.i] : S.sira, son = ilk ? bit ? null : I.aday[I.i + 1] : S.asama === 'hamle' && (S.tekrar || S.don) ? S.sira : M.siradaki(S);
     const kisi = (b, i) => `<div><small>${b}</small>${i === null || i === undefined ? '<b>–</b>' : `${pul(i)}<b>${ad(i)}</b>`}</div>`;
     const z = S.asama === 'hamle' && S.zar;
-    return `<section class="kbar">${kisi(bit ? S.asama === 'final' ? 'Kazanan' : 'Başlıyor' : 'Atan', atan)}<div class="kz"><small>Zar</small>${z ? `<span class="${z.length > 2 ? 'uc' : ''}">${miniler(z, zarli)}</span><b class="kt${zarli ? ' vtt' : ''}">${topla(z)}</b>` : `<b class="kb">${bit || S.asama === 'hamle' ? '–' : S.asama === 'zar' && S.o[S.sira].kodes && !S.kodesZar ? 'Önce seçim' : zarBagli() ? 'Bekleniyor' : 'Telefon bağlı değil'}</b>`}</div>${kisi('Sıradaki', son)}</section>`;
+    return `<section class="kbar">${kisi(bit ? S.asama === 'final' ? 'Kazanan' : 'Başlıyor' : 'Atan', atan)}<div class="kz"><small>Zar</small>${z ? `<span class="${z.length > 2 ? 'uc' : ''}">${miniler(z, zarli)}</span><b class="kt${zarli ? ' vtt' : ''}">${toplaY(z) || '–'}</b>` : `<b class="kb">${bit || S.asama === 'hamle' ? '–' : S.asama === 'zar' && S.o[S.sira].kodes && !S.kodesZar ? 'Önce seçim' : zarBagli() ? 'Bekleniyor' : 'Telefon bağlı değil'}</b>`}</div>${kisi('Sıradaki', son)}</section>`;
   }
   function donenBar() {
     const D = JSON.parse(H[H.length - 1]), I = D.asama === 'ilk' || D.asama === 'final' ? D[D.asama] : null, kim = I ? I.aday[I.i] : D.sira;
@@ -860,11 +878,11 @@
     },
     ek() {
       const kutu = (k, y, b) => `<label class="ekGir">${y}<input class="alan1" data-kr="${k}" inputmode="numeric" maxlength="6" value="${ayar.kural[k] || ''}"><span>${b}</span></label>`;
-      return pBas('Ek Kurallar') + `<div class="pic"><p>Açtıkların bu telefonda hatırlanır, oyun boyunca değişmez.</p><section class="kurallar">${KURALLAR.map(([k, a, e, y]) => `<div class="kuralK"><button class="kuralS" role="switch" data-is="kr-sec" data-v="${k}" aria-checked="${!!ayar.kural[k]}"><span><b>${a} <em class="${e.includes(KISA) ? 'kisa' : 'uzun'}">(${e})</em></b><small>${y}</small></span><i></i></button>${ayar.kural[k] ? k === 'sure' ? kutu('sureDk', 'Oyun süresi', 'dakika') : k === 'hedef' ? kutu('hedefTl', 'Hedef varlık', 'lira') : '' : ''}</div>`).join('')}</section><button class="dugme" data-is="kapat">Tamam</button></div>`;
+      return pBas('Ek Kurallar') + `<div class="pic"><p>Açtıkların bu telefonda hatırlanır, oyun boyunca değişmez.</p><section class="kurallar">${KURALLAR.map(([k, a, e, y]) => `<div class="kuralK"><button class="kuralS" role="switch" data-is="kr-sec" data-v="${k}" aria-checked="${!!ayar.kural[k]}"><span><b>${a} <em class="${e.includes(KISA) ? 'kisa' : 'uzun'}">(${e})</em></b><small>${y}</small></span><i></i></button>${ayar.kural[k] ? k === 'sure' ? kutu('sureDk', 'Oyun süresi', 'dakika') : k === 'hedef' ? kutu('hedefTl', 'Hedef varlık', 'lira') : k === 'haber' ? kutu('haberTur', 'Haber aralığı', 'tur') : '' : ''}</div>`).join('')}</section><button class="dugme" data-is="kapat">Tamam</button></div>`;
     },
     kayit() { return pBas('Oyunun kaydı') + `<div class="pic"><ul class="liste">${S.log.slice().reverse().map(l => `<li>${kacis(l)}</li>`).join('') || '<li>Henüz hamle yok.</li>'}</ul></div>`; },
     kural() {
-      return pBas('Uygulanan kurallar') + `<div class="pic"><h3>Bu oyunda seçilenler</h3><ul class="secili">${KURALLAR.map(([k, a, e]) => `<li><b>${a}${k === 'sure' && kr_()[k] ? `, ${kr_().sureDk} dakika` : k === 'hedef' && kr_()[k] ? `, ${tl(kr_().hedefTl)}` : ''} (${e})</b><span class="${M.kr(S || { kural: ayar.kural })[k] ? 'acik' : ''}">${M.kr(S || { kural: ayar.kural })[k] ? 'Açık' : 'Kapalı'}</span></li>`).join('')}</ul><h3>Her oyunda geçerli olanlar</h3><ul class="duz"><li>Başlangıçtan geçen de üstüne gelen de ₺200 alır.</li><li>Çift atan tekrar oynar, üst üste üçüncü çiftte kodese girer.</li><li>Kodesten kartla, ₺50 ödeyerek ya da çift atarak çıkılır. Çift için üç hak vardır, üçüncüde de gelmezse ₺50 ödenir ve atılan kadar ilerlenir. Çift atıp çıkan yeniden atmaz.</li><li>${kr_().hapiskira ? 'Kodesteki oyuncu kira alamaz.' : 'Kodesteki oyuncu kira almaya devam eder.'}</li><li>${kr_().zarf ? 'Alınmayan yer kapalı zarfa çıkar. Tapuyu almayan ya da alamayan katılamaz, teklif en az ₺10 olur. Tek kişi katılabiliyorsa en az liste fiyatının yarısını yazar. En yüksek teklif eşitse yalnız eşit kalanlar yeniden yazar.' : 'Alınmayan yer ₺10’dan açık artırmaya çıkar, almayan da teklif verebilir.'} Kimse istemezse kasada kalır.</li><li>Elektrik ve Sular İdaresi’nin kirası için ayrıca zar atılır. Sahibinin tek idaresi varsa 4 katı, ikisi de varsa 10 katı ödenir. Şans kartıyla gelince de böyledir.</li><li>Ev, otel, ipotek ve takas işlemini yalnız sırası gelen yapar. Takas, sırası gelenle seçtiği kişi arasında olur.</li><li>Evler aynı renkteki tapulara dengeli dikilir ve satılır. Kasada 32 ev, 12 otel vardır. Bitince alınamaz, geri dönenler yeniden alınabilir.</li><li>İpotekli yer kira almaz. Kaldırırken yüzde 10 faiz ödenir. İpotekli tapu el değiştirirse yeni sahibi yüzde 10 öder, aynı hamlede kaldırırsa faizi ikinci kez ödemez.</li><li>Parası yetmeyen ev satabilir, ipotek ve takas yapabilir. Oyuncular birbirine borç vermez. Bunlar da yetmezse iflas eder ve oyundan çıkar.</li><li>İflas edenin evleri ve otelleri kasaya döner, karşılığında kimseye para verilmez.</li><li>Bir oyuncuya batanın parası ve bütün tapuları ona geçer. Tapular ipotekli geçer, ipotek paralarını kasa alacaklıya öder. Yeni sahibi istediğini ipotek kaldırma parasıyla açar.</li><li>Kasaya batanın tapuları açık artırmaya çıkar. Herkese birden borçlu batarsa parası eşit paylaştırılır, tapuları kasaya döner ve yeniden alınabilir.</li><li>Oyundan ayrılan, kasaya batmış sayılır.</li><li>Oyun bitirilirken kalanlar sırayla zar atar, en yüksek atan kazanır. Tek kişi kaldıysa o kazanır.</li><li>Geri alınca aynı zar gelir, yeniden şans denenmez.</li></ul></div>`;
+      return pBas('Uygulanan kurallar') + `<div class="pic"><h3>Bu oyunda seçilenler</h3><ul class="secili">${KURALLAR.map(([k, a, e]) => `<li><b>${a}${k === 'sure' && kr_()[k] ? `, ${kr_().sureDk} dakika` : k === 'hedef' && kr_()[k] ? `, ${tl(kr_().hedefTl)}` : k === 'haber' && kr_()[k] ? `, ${kr_().haberTur || 3} turda bir` : ''} (${e})</b><span class="${M.kr(S || { kural: ayar.kural })[k] ? 'acik' : ''}">${M.kr(S || { kural: ayar.kural })[k] ? 'Açık' : 'Kapalı'}</span></li>`).join('')}</ul><h3>Her oyunda geçerli olanlar</h3><ul class="duz"><li>Başlangıçtan geçen de üstüne gelen de ₺200 alır.</li><li>Çift atan tekrar oynar, üst üste üçüncü çiftte kodese girer.</li><li>Kodesten kartla, ₺50 ödeyerek ya da çift atarak çıkılır. Çift için üç hak vardır, üçüncüde de gelmezse ₺50 ödenir ve atılan kadar ilerlenir. Çift atıp çıkan yeniden atmaz.</li><li>${kr_().hapiskira ? 'Kodesteki oyuncu kira alamaz.' : 'Kodesteki oyuncu kira almaya devam eder.'}</li><li>${kr_().zarf ? 'Alınmayan yer kapalı zarfa çıkar. Tapuyu almayan ya da alamayan katılamaz, teklif en az ₺10 olur. Tek kişi katılabiliyorsa en az liste fiyatının yarısını yazar. En yüksek teklif eşitse yalnız eşit kalanlar yeniden yazar.' : 'Alınmayan yer ₺10’dan açık artırmaya çıkar, almayan da teklif verebilir.'} Kimse istemezse kasada kalır.</li><li>Elektrik ve Sular İdaresi’nin kirası için ayrıca zar atılır. Sahibinin tek idaresi varsa 4 katı, ikisi de varsa 10 katı ödenir. Şans kartıyla gelince de böyledir.</li><li>Ev, otel, ipotek ve takas işlemini yalnız sırası gelen yapar. Takas, sırası gelenle seçtiği kişi arasında olur.</li><li>Evler aynı renkteki tapulara dengeli dikilir ve satılır. Kasada 32 ev, 12 otel vardır. Bitince alınamaz, geri dönenler yeniden alınabilir.</li><li>İpotekli yer kira almaz. Kaldırırken yüzde 10 faiz ödenir. İpotekli tapu el değiştirirse yeni sahibi yüzde 10 öder, aynı hamlede kaldırırsa faizi ikinci kez ödemez.</li><li>Parası yetmeyen ev satabilir, ipotek ve takas yapabilir. Oyuncular birbirine borç vermez. Bunlar da yetmezse iflas eder ve oyundan çıkar.</li><li>İflas edenin evleri ve otelleri kasaya döner, karşılığında kimseye para verilmez.</li><li>Bir oyuncuya batanın parası ve bütün tapuları ona geçer. Tapular ipotekli geçer, ipotek paralarını kasa alacaklıya öder. Yeni sahibi istediğini ipotek kaldırma parasıyla açar.</li><li>Kasaya batanın tapuları açık artırmaya çıkar. Herkese birden borçlu batarsa parası eşit paylaştırılır, tapuları kasaya döner ve yeniden alınabilir.</li><li>Oyundan ayrılan, kasaya batmış sayılır.</li><li>Oyun bitirilirken kalanlar sırayla zar atar, en yüksek atan kazanır. Tek kişi kaldıysa o kazanır.</li><li>Geri alınca aynı zar gelir, yeniden şans denenmez.</li></ul></div>`;
     },
     gecmis() {
       const L = P.L, d = { giris: 'Kayıtlar şimdilik bu telefonda. Supabase’e yazılması için ERP hesabınla gir.', ag: 'İnternet yok. Kayıtlar bağlantı gelince gönderilecek.', yetki: 'Bu hesap ERP üyesi değil, kayıtlar telefonda kalıyor.', hata: 'Sunucu kaydı kabul etmedi. Kayıtlar telefonda duruyor, sonra tekrar denenecek.' }[P.durum];
@@ -927,9 +945,9 @@
   const zarBagli = () => Date.now() - sonPing < 10000;
   function ozet() {
     if (!S) return { kip: 'yok' };
-    const o = S.id.slice(0, 8), i0 = S.is[0], p = S.o[S.sira], d = { oyun: o, say: S.r[3], son: i0 && i0.zar || S.zar, kim: p.ad, piyon: piyonu(p, S.sira), h: harOz(), st: seritler() };
+    const o = S.id.slice(0, 8), i0 = S.is[0], p = S.o[S.sira], d = { oyun: o, say: S.r[3], son: i0 && i0.zar || S.zar, kim: p.ad, piyon: piyonu(p, S.sira), h: harOz(), st: seritler(), hz: i0 && i0.zar ? '' : hizYazi(S) };
     const kisi = i => { d.kim = S.o[i].ad; d.piyon = piyonu(S.o[i], i); };
-    const at = (kip, alt, fn) => { const D = JSON.parse(JSON.stringify(S)); fn(D); return Object.assign(d, { kip, alt, ms: kip === 'kamu' && S.maas && S.maas.n === S.hamle ? { n: S.maas.n, t: S.maas.tutar, yar: S.maas.yar, bek: false } : null, anahtar: `${o}-${S.r[3]}-${kip}`, z: kip === 'kamu' ? D.is[0].zar : D.zar }); };
+    const at = (kip, alt, fn) => { const D = JSON.parse(JSON.stringify(S)); fn(D); return Object.assign(d, { kip, alt, ms: kip === 'kamu' && S.maas && S.maas.n === S.hamle ? { n: S.maas.n, t: S.maas.tutar, yar: S.maas.yar, bek: false } : null, anahtar: `${o}-${S.r[3]}-${kip}`, z: kip === 'kamu' ? D.is[0].zar : D.zar, hz: kip === 'zar' ? hizYazi(D) : '' }); };
     if (S.asama === 'ilk' && S.dagit) return Object.assign(d, { kip: 'dagit', son: null, g: { para: S.ilkPara, L: S.o.map((q, i) => [q.ad, piyonu(q, i)]), T: S.dagit === 'tapu' ? S.tapuD.map(L => L.map(x => [KARE[x].ad, renk(x)])) : null } });
     if (turda()) {
       const I = S[S.asama], Y = turYazi(); if (I.kazanan !== null) { kisi(I.kazanan); return Object.assign(d, { kip: 'bilgi', son: null, alt: Y.bit, kutu: { b: 'Atılan zarlar', r: '#1F2E63', y: '#ffffff', m: I.aday.map(i => `${S.o[i].ad} ${I.sonuc[i]}`).join(', '), k: '' } }); }
@@ -937,7 +955,7 @@
     }
     if (S.asama === 'zar' && p.kodes && !S.kodesZar) return Object.assign(d, { kip: 'secim', son: null, alt: 'Kodesten nasıl çıkacak?', yol3: kodesYazi(p).map((y, i) => [...y, i === 0 && !p.kart.length || i === 1 && p.para < KEFALET ? 1 : 0]) });
     if (S.asama === 'zar') return Object.assign(at('zar', p.kodes ? `Kodeste. Çift atarsa çıkar, ${hak(p)} hakkı var` : '', M.zarAt), { yer: p.kodes ? null : [KARE[p.poz].ad, renk(p.poz)], cift: !p.kodes && S.cift > 0 });
-    if (S.asama === 'haber') return Object.assign(d, { kip: 'haber', son: null, hb: haberVeri(), hk: haberKey() });
+    if (S.asama === 'haber') return Object.assign(d, { kip: 'haber', son: null, hb: haberVeri(), hk: haberKey(), bt: bitenVar() });
     if (S.asama === 'cark') { const c = carkDurum(); return Object.assign(d, { kip: 'cark', son: null, c, anahtar: `${o}-${S.r[3]}-cark${c.adim}` }); }
     if (S.asama === 'bitti') { kisi(S.sonuc[0].i); return Object.assign(d, { kip: 'bilgi', son: null, alt: 'Oyunu kazandı' }); }
     if (i0 && i0.tip === 'zarf') {
@@ -961,6 +979,7 @@
     if (i && i.tip === 'kart') return { b: i.deste === 'sans' ? 'Şans' : 'Kamu Fonu', r: i.deste === 'sans' ? '#DD7A22' : '#2C5FB8', y: i.deste === 'sans' ? '#1F1408' : '#ffffff', m: KART[i.deste][i.no].y, k: '' };
     if (i && i.tip === 'ode') return { ...kare(i.poz === undefined ? p.poz : i.poz), m: odeMetni(i), k: eksikYazi(i) || kiraNeden(i) };
     if (ks) return ks.tur === 'maas' ? maasKutu(p.ad, ks.tutar, ks.yar) : ks.tur === 'cift1' ? { b: 'Çift 1 ikramiyesi', r: '#6B3FA0', y: '#ffffff', m: `${M.ye(p.ad)} kasadan ${tl(ks.tutar)} veriliyor`, k: 'İki zarda da 1 geldi.' } : { ...kare(p.poz), m: `Biriken ${tl(ks.tutar)} ${M.nin(p.ad)}`, k: '' };
+    if (S.asama === 'hamle' && S.zar && S.zar[2] === 6 && !S.don && !p.iflas) return { b: 'Dur', r: '#B02A24', y: '#ffffff', m: `${p.ad} hareket edemiyor`, k: `Sıra ${M.ye(S.o[M.siradaki(S)].ad)} geçiyor.` };
     if (p.iflas) { const n = S.olay.findIndex(o => /iflas etti|oyundan ayrıldı/.test(o)); return { b: cikti(p), r: '#B02A24', y: '#ffffff', m: S.olay[n] || cikti(p), k: n >= 0 && S.olay[n + 1] || '' }; }
     return { ...kare(p.poz), m: S.olay.length ? S.olay[S.olay.length - 1] : 'Burada işlem yok', k: '' };
   }
@@ -999,7 +1018,7 @@
     if (atilir(d)) return `<main class="ekran tam zarK${q ? ' sik' : ''}" data-is="t-at">${ust}${st}
       <header class="kimde" aria-live="polite">${bas}${d.cift ? '<p class="ciftY">Çift geldi, tekrar atıyor</p>' : ''}${d.alt ? `<p>${kacis(d.alt)}</p>` : ''}${Array.isArray(d.yer) ? konum(yaziAl(d.yer[0], 40), renkAl(d.yer[1], '#fff')) : ''}</header>${kutuH ? `<div class="kamuK">${kutuH}</div>` : ''}
       ${alanHtml('t-at', bosZ(d.z.length), false, 'Zara dokun')}</main>`;
-    if (d.kip === 'haber') { const L = haberAl(d.hb); return `<main class="ekran tam zarK hbE" data-is="t-at">${ust}${L ? haberGovde(L, String(d.hk)) : ''}</main>`; }
+    if (d.kip === 'haber') { const L = haberAl(d.hb); return `<main class="ekran tam zarK hbE" data-is="t-at">${ust}${L ? haberGovde(L, String(d.hk), !!d.bt) : ''}</main>`; }
     if (d.kip === 'zarf' && d.zf) { const f = d.zf; return `<main class="ekran tam zarK sik zfE">${ust}<div class="serit zfYer" style="--c:${renkAl(f.r, '#1F2E63')};--y:${renkAl(f.y, '#fff')}">${yaziAl(f.b, 40)}<small>Kapalı zarf</small></div><header class="kimde" aria-live="polite">${bas}<p>Teklifini yaz, kimseye gösterme</p></header>${zarfGovde({ ...f, key: String(f.key), f: +f.f, para: +f.para, esit: +f.esit || 0, en: +f.en || 10 }, 1)}</main>`; }
     if (d.kip === 'zarfSon' && d.zs) { const f = d.zs; return `<main class="ekran tam sonucK" data-is="t-at">${ust}<header class="kimde" aria-live="polite">${f.yok ? `<h1 class="zfYok">${kacis(d.alt)}</h1>` : `${bas}<p class="ciftY">${kacis(d.alt)}</p>`}</header><div class="orta"><section class="tapu"><div class="serit" style="--c:${renkAl(f.r, '#1F2E63')};--y:${renkAl(f.y, '#fff')}">${yaziAl(f.b, 40)}</div><div class="govde">${zfListeH((Array.isArray(f.L) ? f.L : []).slice(0, 6).filter(q => Array.isArray(q) && PIYON[q[1]] && RENK[q[4]]))}</div></section></div></main>`; }
     if (d.kip === 'dagit') { const g = dagitAl(d.g); if (g && Array.isArray(d.g.T)) return `<main class="ekran tam sonucK" data-is="t-at">${ust}<header class="kimde dgBas"><h1>Tapular dağıtılıyor</h1><p>Herkes iki tapusunu alıp parasını kasaya ödüyor</p></header><div class="orta">${g.L.map((q, i) => `<section class="tapuVer"><h3>${pulCiz(q[1], i % 6, 1)}${yaziAl(q[0], 20)}</h3><div class="secim">${(Array.isArray(d.g.T[i]) ? d.g.T[i] : []).slice(0, 2).map(x => `<span class="mulk" style="--c:${renkAl(x[1], '#1F2E63')};min-height:0">${yaziAl(x[0], 40)}</span>`).join('')}</div></section>`).join('')}</div></main>`; return `<main class="ekran tam zarK sik" data-is="t-at">${ust}${g ? dagitGovde(g) : ''}</main>`; }
@@ -1012,10 +1031,10 @@
     return `<main class="ekran tam zarK sonucK" data-is="t-at">${ust}${st}
       <header class="kimde" aria-live="polite">${bas}${d.kip === 'bekle' && d.cift ? '<p class="ciftY">Çift geldi, tekrar atacak</p>' : ''}${d.alt ? `<p class="yer">${kacis(d.alt)}</p>` : ''}</header>
       <div class="orta">${Y.length > 1 ? `<ol class="yol">${Y.map(y => `<li style="--c:${renkAl(y[1], '#fff')}">${yaziAl(y[0], 40)}</li>`).join('')}</ol>` : ''}${kutuH}</div>
-      ${zarMi(d.son) ? `<footer class="zarAlt">${miniler(d.son, 1)}<b class="vtt">${topla(d.son)}</b></footer>` : ''}</main>`;
+      ${zarMi(d.son) ? hizNot(d.hz) : ''}${zarMi(d.son) ? `<footer class="zarAlt">${miniler(d.son, 1)}<b class="vtt">${toplaY(d.son)}</b></footer>` : ''}</main>`;
   }
   const ZAR_BEKLE = 2000; // zar durduktan sonra harita açılana kadar
-  async function tDondur(z, yurur) { T.mesgul = true; try { await zarAnim(z, yurur ? ZAR_BEKLE : 900); } finally { T.mesgul = false; } }
+  async function tDondur(z, yurur, not) { T.mesgul = true; try { await zarAnim(z, yurur ? ZAR_BEKLE : 900, false, not); } finally { T.mesgul = false; } }
   async function tCark(c) { T.mesgul = true; try { await carkAnim(c); } finally { T.mesgul = false; } }
   async function tIsle(d) {
     if (T.mesgul) { T.gelen = d; return; }
@@ -1025,14 +1044,14 @@
     // Yalnız üstteki şerit değiştiyse (kalan dakika) ekran baştan çizilmez
     if (o && T.cizili && JSON.stringify({ ...o, st: 0 }) === JSON.stringify({ ...d, st: 0 })) { T.d = d; const e = uyg.querySelector('.hSerit'), y = seritHtml(Array.isArray(d.st) ? d.st : []); if (e && y && e.outerHTML !== y) e.outerHTML = y; return; }
     // Zar kasadan atıldıysa burada da dönsün
-    if (!benimdi && T.cizili && atilir(o) && o.oyun === d.oyun && ((d.say - o.say) | 0) > 0 && zarMi(d.son)) await tDondur(d.son, o.kip === 'zar');
+    if (!benimdi && T.cizili && atilir(o) && o.oyun === d.oyun && ((d.say - o.say) | 0) > 0 && zarMi(d.son)) await tDondur(d.son, o.kip === 'zar', o.hz);
     if (!benimdi && T.cizili && cevrilir(o) && o.oyun === d.oyun && ((d.say - o.say) | 0) > 0) await tCark(o.c);
     if (T.gelen) { d = T.gelen; T.gelen = null; }
     const ha = o && T.cizili && o.oyun === d.oyun && harAl(o.h), hb = ha && harAl(d.h), L = hb && bacak(ha, hb);
     if (L) {
       T.mesgul = true; let k = null; const basGec = L.some(([x, y]) => y < x && (y - x + 40) % 40 !== 37 && !(y === 10 && hb.p[hb.k][2])), ms = basGec && d.ms && Number.isInteger(d.ms.t) && !d.ms.bek ? d.ms : null;
       try {
-        k = await harita(ha, hb, L, d.son, d.kim, hb.n > ha.n);
+        k = await harita(ha, hb, L, d.son, d.kim, hb.n > ha.n, d.hz);
         // Kasa maaşı animasyon sürerken ödediyse de burada önce maaş görünür, sonra gelinen yer
         if (k && ms) { T.d = { ...d, kip: 'bekle', alt: '', z: null, anahtar: null, yol: [], kutu: maasKutu(d.kim, ms.t, ms.yar) }; try { await haritadanCik(k); } catch (e) {} await bekle(2200); k = null; T.d = d; T.cizili = true; T.mesgul = false; const y = T.gelen; T.gelen = null; ciz(); if (y) return tIsle(y); return; }
       } finally { T.mesgul = false; }
@@ -1049,7 +1068,7 @@
     if (tip === 'baglandi') return BAG.gonder('ping');
     if (tip !== 'durum' || !v.kip) return;
     T.sonGelen = Date.now(); if (!T.bagli) { T.bagli = true; T.cizili = false; }
-    if (v.kip !== 'yok') { v.kim = String(v.kim || '').slice(0, 20); v.alt = String(v.alt || '').slice(0, 60); if (!PIYON[v.piyon]) v.piyon = -1; }
+    if (v.kip !== 'yok') { v.kim = String(v.kim || '').slice(0, 20); v.alt = String(v.alt || '').slice(0, 60); v.hz = String(v.hz || '').slice(0, 140); if (!PIYON[v.piyon]) v.piyon = -1; }
     tIsle(v);
   }
   async function tAt() {
@@ -1058,7 +1077,7 @@
     const a = d.anahtar; T.benim = a; let n = 0;
     BAG.gonder('at', { a });
     const tt = setInterval(() => { if (T.benim !== a || T.gelen && T.gelen.anahtar !== a) return clearInterval(tt); if (++n > 12) { clearInterval(tt); T.benim = null; T.cizili = false; return; } BAG.gonder('at', { a }); }, 1000);
-    if (cevrilir(d)) await tCark(d.c); else await tDondur(d.z, d.kip === 'zar');
+    if (cevrilir(d)) await tCark(d.c); else await tDondur(d.z, d.kip === 'zar', d.hz);
     if (T.gelen) { const y = T.gelen; T.gelen = null; tIsle(y); }
   }
   // Kapalı zarf teklifi kasaya gider; kasa işleyip sıradakine geçene kadar yeniden gönderilir
@@ -1090,7 +1109,7 @@
   const git = (fn, ses) => {
     const once = zarli && S ? harOz() : null; if (!yap(fn, ses)) return false;
     const b = once && S && S.asama === 'hamle' ? harOz() : null, L = b && bacak(once, b); if (!L) { ciz(); return true; }
-    donuyor = true; harita(once, b, L, S.zar, S.o[S.sira].ad).then(k => k ? haritadanCik(k) : ciz()).finally(() => { donuyor = false; kasaPenCiz(); }); return true;
+    donuyor = true; harita(once, b, L, S.zar, S.o[S.sira].ad, false, hizYazi(S)).then(k => k ? haritadanCik(k) : ciz()).finally(() => { donuyor = false; kasaPenCiz(); }); return true;
   };
   async function gecmisAc() { ac_('gecmis', { L: null }); const r = await K.liste(); if (P && P.ad === 'gecmis') { Object.assign(P, r); panelCiz(); } }
   const IS = {
@@ -1104,9 +1123,9 @@
     'z-cik': () => ac_('onay', { bas: 'Ana sayfa', soru: 'Zar kısmı kapanacak. İsimler ana sayfada yazılı kalır.', evet: 'Ana sayfaya dön', fn() { Z = null; zKaydet(); ciz(); } }),
     basla, zar: () => zarAt(() => M.zarAt(S)), baslat: () => git(() => M.baslat(S)),
     'ks-sec'(d) { const i = +d.v; ayar.kasaci = ayar.kasaci === i ? null : i; ayarKaydet(); uyg.querySelectorAll('.kasaSec').forEach((b, x) => { b.setAttribute('aria-pressed', ayar.kasaci === x); b.disabled = ayar.kasaci !== null && ayar.kasaci !== x; }); },
-    'kr-sec'(d) { ayar.kural[d.v] = !ayar.kural[d.v]; ayarKaydet(); panelCiz(); const e = $('#ekSay'); if (e) e.textContent = acikYazi(); const g = panel.querySelector(`[data-kr=${d.v === 'sure' ? 'sureDk' : 'hedefTl'}]`); if (g && (d.v === 'sure' || d.v === 'hedef')) g.focus(); }, 'p-ek': () => ac_('ek'),
+    'kr-sec'(d) { ayar.kural[d.v] = !ayar.kural[d.v]; ayarKaydet(); panelCiz(); const e = $('#ekSay'); if (e) e.textContent = acikYazi(); const g = panel.querySelector(`[data-kr=${{ sure: 'sureDk', hedef: 'hedefTl', haber: 'haberTur' }[d.v] || 'x'}]`); if (g) { g.focus(); g.select(); } }, 'p-ek': () => ac_('ek'),
     otobus: d => { if (git(() => M.otobusSec(S, +d.v))) scrollTo(0, 0); }, ulasim: d => { if (git(() => M.ulasimSec(S, +d.v === 1))) scrollTo(0, 0); },
-    haberGec() { HG = S.haber.say; if (haberIsi()) kasaPenCiz(); else haberBitir(); }, haberTamam: haberBitir, zarfTamam: () => { ZF.bura = false; git(() => M.zarfTamam(S), 1); },
+    haberGec() { if (bitenVar()) return haberBitir(); HG = S.haber.say; if (haberIsi()) kasaPenCiz(); else haberBitir(); }, haberTamam: haberBitir, zarfTamam: () => { ZF.bura = false; git(() => M.zarfTamam(S), 1); },
     'zf-t'(d) { if (T.benim && gorev === 'zar' || ZF.v.length > 5) return; ZF.v = String(+(ZF.v + d.v) || ''); zfGoster(); }, 'zf-sil'() { ZF.v = ZF.v.slice(0, -1); zfGoster(); }, 'zf-tamam'() { if (!ZF.v) return soyle('Tutarı yaz ya da teklif verme'); zfGonder(+ZF.v); }, 'zf-yok': () => zfGonder(0), 'zf-bura'() { ZF.bura = true; kasaPenCiz(); },
     'p-kasaci': () => ac_('kasaci'), 'kc-sec'(d) { const i = +d.v; S.kasaci = S.kasaci === i ? null : i; kaydet(); ciz(); },
     geri() { koKapat(); if (!H.length || donuyor) return; const sr = S.sure; S = JSON.parse(H.pop()); if (sr && S.sure) S.sure = sr; AR = null; HG = null; ZF.v = ''; kaydet(); ciz(); soyle('Son işlem geri alındı'); },

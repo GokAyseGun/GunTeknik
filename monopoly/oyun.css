@@ -397,6 +397,7 @@ dialog[open]{animation:cik .22s ease-out}
 /* Hız zarı */
 .miniH{display:grid;place-items:center;border-radius:10px;background:var(--lacivert);color:#fff;font-weight:800;font-size:13px}
 .alan[data-n="1"] .toplam{top:78%}
+.alan[data-n="3"] .toplam{top:calc(50% - var(--ka,0px))}
 .kbar .kz .uc{gap:2px}
 .kbar .kz .uc .mini{width:31px;height:31px}
 .zarAlt .mini:nth-child(3){margin-left:-2px}
@@ -458,3 +459,14 @@ dialog[open]{animation:cik .22s ease-out}
 .hbKutu.sars{animation:hbS .13s linear 14}
 @keyframes hbS{0%{transform:translate(0)}25%{transform:translate(-6px,4px) rotate(-.7deg)}50%{transform:translate(5px,-4px) rotate(.6deg)}75%{transform:translate(-4px,-3px) rotate(.4deg)}}
 .hbAra{border:0;border-top:2px solid var(--buz2);margin:4px 0}
+
+/* Hız zarının açıklaması */
+.hzNot{padding:9px 14px;border-radius:12px;background:#2C4190;color:#fff;font-size:18px;font-weight:700;line-height:1.3;text-align:center;text-wrap:balance}
+.alan .ipucu:has(.hzNot){z-index:2;bottom:10px}
+.ipucu .hzNot,.hAlt .hzNot{animation:hbY .35s cubic-bezier(.2,.9,.3,1) both}
+.hAlt .hzNot{font-size:16.500px;padding:7px 14px}
+
+/* Haberin sona erdiği ekran */
+.bitti .hbBas b{background:var(--yesil);animation:hbB .5s cubic-bezier(.2,.9,.3,1) both}
+.bitti .hbR svg{filter:grayscale(.85) opacity(.75)}
+.bitti .hbKay i{background:var(--yesil)}

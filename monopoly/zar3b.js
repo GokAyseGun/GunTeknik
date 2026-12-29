@@ -18,7 +18,12 @@ float nokta(float n,vec2 u,out vec2 y){float d=.235,m=9.;vec2 c;
 #define K(X,Y) c=u-vec2(X,Y);if(length(c)<m){m=length(c);y=c;}
 if(n==1.||n==3.||n==5.){K(0.,0.)}if(n>1.){K(-d,d)K(d,-d)}if(n>3.){K(d,d)K(-d,-d)}if(n==6.){K(-d,0.)K(d,0.)}return m;}
 float dik(vec2 p,vec2 b){vec2 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,q.y),0.);}
-// Hız zarının özel yüzleri: 4 otobüs, 5 ve 6 tapu
+// Hız zarının özel yüzleri: 4 otobüs, 5 tapu, 6 dur levhası (sekizgen ve içindeki DUR yazısı ayrı)
+float sekiz(vec2 p){vec2 q=abs(p);return max(max(q.x,q.y),(q.x+q.y)*.7071)-.262;}
+float dur(vec2 p){vec2 a=p+vec2(.135,0.),b=p,c=p-vec2(.135,0.);float k=.016;
+ float d=max(length(vec2(max(a.x+.040,0.)*.95,a.y))-.075,-a.x-.040);d=max(abs(d+.014)-k,-a.x-.056);
+ float u=max(abs(dik(b,vec2(.018,.045))-.014)-k,0.);u=abs(dik(b-vec2(0.,.05),vec2(.012,.09))-.020)-k;u=max(u,b.y-.066);u=max(u,-b.y-.070);
+ float r=dik(c+vec2(.034,0.),vec2(k,.067));r=min(r,abs(dik(c-vec2(-.004,.032),vec2(.012,.013))-.020)-k);vec2 e=c-vec2(-.002,0.),g=vec2(.036,-.067);float h=clamp(dot(e,g)/dot(g,g),0.,1.);r=min(r,length(e-g*h)-k);r=max(r,abs(c.y)-.067);return min(d,min(u,r));}
 float ozel(float n,vec2 p){if(n==4.){float d=dik(p-vec2(0.,.03),vec2(.20,.115))-.035;float c=dik(vec2(abs(p.x)-.145,p.y-.065),vec2(.042,.045))-.010;c=min(c,dik(p-vec2(0.,.065),vec2(.052,.045))-.010);d=max(d,-c);float t=length(vec2(abs(p.x)-.125,p.y+.145));return min(max(d,.062-t),t-.050);}
  float k=dik(p,vec2(.155,.205))-.03,d=abs(k)-.019;d=min(d,max(k,.095-p.y));d=min(d,dik(p-vec2(0.,.005),vec2(.095,.013)));return min(d,dik(p+vec2(.025,.095),vec2(.070,.013)));}
 void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-uC);float px=1./uB;
@@ -31,8 +36,8 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
  vec3 col=vec3(0.);
  if(kenar>0.){bool hz=w>1.5;mat3 R=uR0;vec3 P=uP0;if(hz){R=uR2;P=uP2;}else if(w>.5){R=uR1;P=uP1;}vec3 q=R*(p-P);vec2 e=vec2(.0015,0.);vec3 n=normalize(vec3(kup(q+e.xyy)-kup(q-e.xyy),kup(q+e.yxy)-kup(q-e.yxy),kup(q+e.yyx)-kup(q-e.yyx)))*R;vec3 a=abs(q);float no;vec2 u;vec3 U,V;
   if(a.x>a.y&&a.x>a.z){no=q.x>0.?3.:4.;u=q.yz;U=vec3(0,1,0);V=vec3(0,0,1);}else if(a.y>a.z){no=q.y>0.?1.:6.;u=q.xz;U=vec3(1,0,0);V=vec3(0,0,1);}else{no=q.z>0.?2.:5.;u=q.xy;U=vec3(1,0,0);V=vec3(0,1,0);}
-  vec2 y;float m=nokta(no,u,y),r=no==1.?.115:.088;float ic=1.-smoothstep(r-px*.8,r+px*.8,m);
-  if(hz&&no>3.5){vec2 g=no==6.?u:vec2(u.x,-u.y);ic=1.-smoothstep(-px*.8,px*.8,ozel(no,g));m=9.;y=vec2(0.);}
+  vec2 y;float m=nokta(no,u,y),r=no==1.?.115:.088;float ic=1.-smoothstep(r-px*.8,r+px*.8,m),levha=0.;
+  if(hz&&no>3.5){vec2 g=no==6.?u:vec2(u.x,-u.y);if(no<5.5)ic=1.-smoothstep(-px*.8,px*.8,ozel(no,g));else{float o=sekiz(g);ic=1.-smoothstep(-px*.8,px*.8,o);levha=ic*(1.-smoothstep(-px*.8,px*.8,o+.028))*smoothstep(-px*.8,px*.8,dur(g));}m=9.;y=vec2(0.);}
   // oyuk nokta: kenarda içeri kıvrılan yüzey
   float cu=smoothstep(r+.012,r-.02,m);vec3 eg=(U*y.x+V*y.y)*R;n=normalize(n-eg*cu*7.5);
   vec3 vd=-rd,rf=reflect(rd,n);float df=dot(n,L),fr=pow(1.-max(dot(n,vd),0.),4.);
@@ -41,7 +46,7 @@ void main(){vec2 s=(gl_FragCoord.xy-uM)/uB;vec3 h=uX*s.x+uY*s.y,rd=normalize(h-u
   vec3 fil=hz?vec3(.115,.185,.47):vec3(.965,.935,.865);vec3 sic=vec3(1.,.86,.62);
   vec3 isik=vec3(.60)*max(df*.75+.25,0.)*mix(.45,1.,gl)+mix(vec3(.30,.22,.10),vec3(.44,.45,.48),yer)*mix(.65,1.,ya);
   col=fil*isik*1.09+fil*sic*.07*(1.-abs(df));
-  vec3 boya=hz?vec3(.97,.93,.82)*isik*1.12:vec3(.035,.05,.12)*(.5+isik);col=mix(col,boya,ic);
+  vec3 boya=hz?vec3(.97,.93,.82)*isik*1.12:vec3(.035,.05,.12)*(.5+isik);col=mix(col,mix(boya,vec3(.80,.09,.09)*isik*1.15,levha),ic);
   float par=ortam(rf);float ka=mix(.055,.075,ic)+.40*fr;col+=vec3(par)*ka+vec3(1.)*pow(max(dot(rf,L),0.),90.)*mix(.55,.8,ic)*gl;
   col*=1.-.30*smoothstep(r+.03,r,m)*(1.-ic);
   col=col/(1.+.10*col);col=pow(clamp(col,0.,1.),vec3(.92));}

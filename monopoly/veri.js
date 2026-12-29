@@ -101,21 +101,21 @@
   const RENK = ['#C8352E', '#2C5FB8', '#1E7A46', '#7B3FA0', '#B85A0C', '#37404F'];
   // Şehir haberleri. b başlık, m açıklama ({..} yerine o anki yer ya da kişi gelir), s: etkisi sürerken görünen kısa yazı
   const HABER = {
-    turizm:   { b: 'Turizm sezonu açıldı', m: 'Turistler Sultanahmet, Karaköy ve Sirkeci’ye akın etti. Buralarda kira iki katı.', s: 'Sultanahmet, Karaköy ve Sirkeci’de kira iki kat', yer: [6, 8, 9] },
-    derbi:    { b: 'Bugün derbi var', m: 'Beşiktaş, Taksim ve Beyoğlu taraftarla doldu. Buralarda kira iki katı.', s: 'Beşiktaş, Taksim ve Beyoğlu’nda kira iki kat', yer: [11, 13, 14] },
-    kesinti:  { b: 'Elektrik ve su kesildi', m: 'Şehir karanlıkta, musluklar kuru. İki idare de kira alamaz.', s: 'Elektrik ve Sular İdaresi kira alamaz' },
-    lodos:    { b: 'Lodos seferleri durdurdu', m: 'Vapurlar ve trenler çalışmıyor. İstasyon ve iskelelerin hiçbiri kira alamaz.', s: 'İstasyon ve iskeleler kira alamaz' },
-    yol:      { b: 'Yol çalışması başladı', m: '{yer} kazı içinde kaldı. Buralarda kira yarıya indi.', s: '{yer}: kira yarı yarıya' },
-    kampanya: { b: 'Müteahhitten kampanya', m: 'Evler ve oteller yarı fiyatına. Sırası gelen fırsatı kaçırmasın.', s: 'Ev ve otel yarı fiyatına' },
-    yasak:    { b: 'İnşaat yasağı geldi', m: 'Belediye ruhsatları durdurdu. Kimse ev ya da otel kuramaz.', s: 'Ev ve otel kurulamaz' },
+    turizm:   { b: 'Turizm sezonu açıldı', m: 'Turistler Sultanahmet, Karaköy ve Sirkeci’ye akın etti. Buralarda kira iki katı.', s: 'Sultanahmet, Karaköy ve Sirkeci’de kira iki kat', yer: [6, 8, 9], bb: 'Turizm sezonu kapandı', bm: 'Turistler döndü. Sultanahmet, Karaköy ve Sirkeci’de kira normale indi.' },
+    derbi:    { b: 'Bugün derbi var', m: 'Beşiktaş, Taksim ve Beyoğlu taraftarla doldu. Buralarda kira iki katı.', s: 'Beşiktaş, Taksim ve Beyoğlu’nda kira iki kat', yer: [11, 13, 14], bb: 'Derbi bitti', bm: 'Taraftar dağıldı. Beşiktaş, Taksim ve Beyoğlu’nda kira normale indi.' },
+    kesinti:  { b: 'Elektrik ve su kesildi', m: 'Şehir karanlıkta, musluklar kuru. İki idare de kira alamaz.', s: 'Elektrik ve Sular İdaresi kira alamaz', bb: 'Elektrik ve su geldi', bm: 'Kesinti bitti. İki idare de yeniden kira alır.' },
+    lodos:    { b: 'Lodos seferleri durdurdu', m: 'Vapurlar ve trenler çalışmıyor. İstasyon ve iskelelerin hiçbiri kira alamaz.', s: 'İstasyon ve iskeleler kira alamaz', bb: 'Lodos dindi', bm: 'Seferler başladı. İstasyon ve iskeleler yeniden kira alır.' },
+    yol:      { b: 'Yol çalışması başladı', m: '{yer} kazı içinde kaldı. Buralarda kira yarıya indi.', s: '{yer}: kira yarı yarıya', bb: 'Yol çalışması bitti', bm: '{yer} yeniden açıldı, kira normale döndü.' },
+    kampanya: { b: 'Müteahhitten kampanya', m: 'Evler ve oteller yarı fiyatına. Sırası gelen fırsatı kaçırmasın.', s: 'Ev ve otel yarı fiyatına', bb: 'Kampanya bitti', bm: 'Evler ve oteller yeniden tam fiyatına.' },
+    yasak:    { b: 'İnşaat yasağı geldi', m: 'Belediye ruhsatları durdurdu. Kimse ev ya da otel kuramaz.', s: 'Ev ve otel kurulamaz', bb: 'İnşaat yasağı kalktı', bm: 'Ruhsatlar açıldı. Sırası gelen yeniden ev ve otel kurabilir.' },
     muzayede: { b: 'Tapu müzayedesi', m: '{yer} tapusu kapalı zarfla satılıyor. En yüksek teklifi yazan alır.' },
     ipotek:   { b: 'İpotekler silindi', m: 'Bankadan büyük jest. Bütün ipotekler tek kuruş ödenmeden kalktı.' },
     emlak:    { b: 'Emlak vergisi günü', m: 'Herkes elindeki her tapu için ₺10 ödüyor.' },
     bayram:   { b: 'Bayram harçlığı', m: 'En varlıklı oyuncu {kim}, herkese ₺50 harçlık veriyor.' },
-    zam:      { b: 'Maaşlara zam geldi', m: 'Başlangıç’tan geçen ₺200 yerine ₺300 alır.', s: 'Başlangıç maaşı ₺300' },
-    af:       { b: 'Genel af çıktı', m: 'Kodesteki herkes bedava çıktı. Bu tur kodese giren de sırası gelince bedava çıkar.', s: 'Kodesten çıkış bedava' },
-    trafik:   { b: 'Trafik kilitlendi', m: 'Köprüler ve sahil yolu durdu. Herkes tek zarla ilerler.', s: 'Herkes tek zar atar' },
-    ulasim:   { b: 'Ulaşım bugün bedava', m: 'İstasyon ya da iskeleye gelen, isterse bir sonrakine geçer.', s: 'İstasyona gelen bir sonrakine geçebilir' },
+    zam:      { b: 'Maaşlara zam geldi', m: 'Başlangıç’tan geçen ₺200 yerine ₺300 alır.', s: 'Başlangıç maaşı ₺300', bb: 'Maaş zammı geri alındı', bm: 'Başlangıç’tan geçen yeniden ₺200 alır.' },
+    af:       { b: 'Genel af çıktı', m: 'Kodesteki herkes bedava çıktı. Af sürerken kodese giren de sırası gelince bedava çıkar.', s: 'Kodesten çıkış bedava', bb: 'Genel af sona erdi', bm: 'Kodese giren artık kartla, parayla ya da çift atarak çıkar.' },
+    trafik:   { b: 'Trafik kilitlendi', m: 'Köprüler ve sahil yolu durdu. Herkes tek zarla ilerler.', s: 'Herkes tek zar atar', bb: 'Trafik açıldı', bm: 'Yollar boşaldı. Herkes yeniden bütün zarlarını atar.' },
+    ulasim:   { b: 'Ulaşım bugün bedava', m: 'İstasyon ya da iskeleye gelen, isterse bir sonrakine geçer.', s: 'İstasyona gelen bir sonrakine geçebilir', bb: 'Bedava ulaşım bitti', bm: 'İstasyon ve iskeleler arasında bedava geçiş kalktı.' },
     deprem:   { b: 'Şehirde deprem', m: 'Bütün evler ve oteller yıkıldı. Hepsi kasaya döner, karşılığında para verilmez.' }
   };
   g.VERI = { HABER, KARE, KART, GRUP, RENK, MAAS: 200, KODES: 10, KEFALET: 50, EV: 32, OTEL: 12 };

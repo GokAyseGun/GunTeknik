@@ -26,7 +26,7 @@
   }
 
   // Oyun başında açılıp kapanan kurallar; oyun boyunca değişmez
-  const KURAL0 = { otopark: true, esit: false, setsiz: false, yardim: false, cark: false, tapu: false, otel3: false, sure: false, sureDk: 60, hedef: false, hedefTl: 5000, ilkiflas: false, ciftmaas: false, hizzar: false, cift1: false, zarf: false, hapiskira: false, haber: false };
+  const KURAL0 = { otopark: true, esit: false, setsiz: false, yardim: false, cark: false, tapu: false, otel3: false, sure: false, sureDk: 60, hedef: false, hedefTl: 5000, ilkiflas: false, ciftmaas: false, hizzar: false, cift1: false, zarf: false, hapiskira: false, haber: false, haberTur: 3 };
   const kr = S => S.kural || KURAL0;
   // Çarktaki tutarlar (dilim sırası) ve yüzde ihtimalleri. İsim çarkında ihtimal fakirlik sırasına göre artar
   const CARK = [50, 500, 100, 300, 0, 200, 150, 400], CARKP = { 500: 3, 400: 5, 0: 8, 300: 10, 200: 14, 150: 17, 100: 20, 50: 23 };
@@ -111,7 +111,7 @@
   // Kaç zar atılacak: trafik haberinde bir, hız zarı kuralında Başlangıç'tan bir kez geçmiş oyuncuya üç. Kodeste hep iki
   function zarSay(S) { const p = S.o[S.sira]; return S.asama !== 'zar' || p.kodes ? 2 : haberVar(S, 'trafik') ? 1 : kr(S).hizzar && p.gecis > 0 ? 3 : 2; }
   function zarAt(S) {
-    const kac = zarSay(S), a = sayi(S, 6) + 1, b = kac === 1 ? 0 : sayi(S, 6) + 1, top = a + b, hz = kac === 3 ? sayi(S, 6) + 1 : 0; // hız zarının yüzleri: 1, 2, 3, 4 otobüs, 5 ve 6 tapu
+    const kac = zarSay(S), a = sayi(S, 6) + 1, b = kac === 1 ? 0 : sayi(S, 6) + 1, top = a + b, hz = kac === 3 ? sayi(S, 6) + 1 : 0; // hız zarının yüzleri: 1, 2, 3, 4 otobüs, 5 tapu, 6 dur
     // Başlayanı ve oyun bitirilirken kazananı belirleyen zar turu
     if (S.asama === 'ilk' || S.asama === 'final') {
       const I = S[S.asama], final = S.asama === 'final'; if (S.dagit && !final) return 'Önce kasa paraları dağıtsın'; if (I.kazanan !== null) return final ? 'Kazanan belli' : 'Başlayan belli';
@@ -126,19 +126,20 @@
     }
     if (S.asama !== 'zar') return 'Şimdi zar atılmaz';
     const p = S.o[S.sira]; if (p.kodes && !S.kodesZar) return 'Önce kodesten nasıl çıkacağını seç';
-    S.kodesZar = false; S.zar = kac === 1 ? [a] : hz ? [a, b, hz] : [a, b]; S.olay = []; S.yol = [p.poz]; S.hamle++; S.asama = 'hamle'; S.tekrar = false;
+    S.kodesZar = false; S.zar = kac === 1 ? [a] : hz ? [a, b, hz] : [a, b]; S.olay = []; S.yol = [p.poz]; S.hamle++; S.asama = 'hamle'; S.tekrar = false; S.hz = {};
     if (p.kodes) {
       if (a === b) { p.kodes = false; p.deneme = 0; yaz(S, `${p.ad} çift attı, kodesten çıktı.`); S.is.push({ tip: 'ilerle', n: top }); }
       else if (++p.deneme >= 3) {
         yaz(S, `${p.ad} üçüncü denemede de çift atamadı.`);
         S.is.push({ tip: 'ode', kim: S.sira, neden: 'Kodes çıkış ücreti', kalem: [{ kime: havuz(S), tutar: KEFALET }] }, { tip: 'cikis' }, { tip: 'ilerle', n: top });
       } else yaz(S, `${p.ad} çift atamadı, kodeste kaldı.`);
-    } else if (a === b && ++S.cift === 3) { yaz(S, 'Üst üste üçüncü çift!'); kodese(S); }
+    } else if (hz === 6) yaz(S, `Hız zarı dur geldi. ${p.ad} hareket edemiyor, sırası geçiyor.`);
+    else if (a === b && ++S.cift === 3) { S.hz.kodes = 1; yaz(S, 'Üst üste üçüncü çift!'); kodese(S); }
     else {
       S.tekrar = a === b;
       if (hz === 4) S.is.push({ tip: 'otobus', sec: [...new Set([a, b, top])].sort((x, y) => x - y) });
       else S.is.push({ tip: 'ilerle', n: hz && hz < 4 ? top + hz : top });
-      if (hz > 4) S.is.push({ tip: 'tapuGit' });
+      if (hz === 5) S.is.push({ tip: 'tapuGit' });
     }
     isle(S);
     if (kr(S).cift1 && a === 1 && b === 1) S.is.unshift({ tip: 'kasa', tur: 'cift1', kim: S.sira, tutar: 100 });
@@ -147,7 +148,7 @@
   // Hız zarında otobüs: bir zar, öbür zar ya da toplam kadar gidilir
   function otobusSec(S, n) {
     const i = S.is[0]; if (!i || i.tip !== 'otobus') return 'Otobüs yok'; if (!i.sec.includes(n)) return 'Kaç kare gideceğini seç';
-    S.is.shift(); yaz(S, `${S.o[S.sira].ad} otobüsle ${n} kare gitti.`); S.is.unshift({ tip: 'ilerle', n }); isle(S); return null;
+    S.is.shift(); S.hz.oto = n; yaz(S, `${S.o[S.sira].ad} otobüsle ${n} kare gitti.`); S.is.unshift({ tip: 'ilerle', n }); isle(S); return null;
   }
   // Hız zarında tapu yüzü: sıradaki boş tapuya, hepsi satıldıysa kira ödenecek ilk yere kaç kare var
   function tapuYol(S) {
@@ -157,7 +158,7 @@
   function baslat(S) {
     S.sira = S.ilkKisi = S.ilk.kazanan; S.tur = 1; S.asama = 'zar'; S.zar = null; S.log.push(`${S.o[S.sira].ad} başlıyor.`);
     if (kr(S).sure) S.sure = { gecen: 0, son: Date.now() };
-    if (kr(S).haber) S.haber = { deste: haberKar(S), sonra: 1 + 2 + sayi(S, 3), ak: [], bir: false };
+    if (kr(S).haber) S.haber = { deste: haberKar(S), sonra: 1 + haberAra(S), ak: [], bir: false };
     return null;
   }
 
@@ -196,7 +197,7 @@
       if (i.tip === 'ilerle') { S.is.shift(); yuru(S, i.n, {}); }
       else if (i.tip === 'cikis') { S.is.shift(); S.o[S.sira].kodes = false; S.o[S.sira].deneme = 0; }
       else if (i.tip === 'tapuGit') {
-        S.is.shift(); const p = S.o[S.sira], n = p.kodes || p.iflas ? 0 : tapuYol(S); if (!n) continue;
+        S.is.shift(); const p = S.o[S.sira], n = p.kodes || p.iflas ? 0 : tapuYol(S); S.hz = p.kodes ? { olmaz: 1 } : n ? { git: (p.poz + n) % 40, bos: !S.m[(p.poz + n) % 40] } : { yok: 1 }; if (!n) continue;
         yaz(S, `Hız zarı: ${p.ad} ${KARE[(p.poz + n) % 40].ad} karesine geçti.`); yuru(S, n, {});
       }
       else if (i.tip === 'artirma' && kr(S).zarf) S.is[0] = zarfIs(S, i.poz, kalan(S));
@@ -518,7 +519,7 @@
     if (S.sure && kalanSure(S) <= 0) return servetBitir(S, 'sure');
     if (S.sonTur && S.tur > S.sonTur) return servetBitir(S, 'hedef');
     S.carkBek = kr(S).cark && (S.tur - 1) % 3 === 0;
-    if (S.haber) { S.haber.ak = []; if (S.tur >= S.haber.sonra) { haberAc(S); return null; } }
+    if (S.haber && S.tur >= S.haber.sonra) { haberAc(S); return null; }
     if (S.carkBek) carkAc(S); else zaraGec(S); return null;
   }
   // Çarkıfelek: üç tur bitince, turu açan kişi zar atmadan önce
@@ -543,7 +544,8 @@
     return null;
   }
 
-  // ── Şehir haberleri: hepsi deste gibi karılır, hepsi çıkmadan hiçbiri tekrar etmez. Etkileri bir tur sürer
+  // ── Şehir haberleri: hepsi deste gibi karılır, hepsi çıkmadan hiçbiri tekrar etmez. Etkileri bir sonraki habere kadar sürer
+  const haberAra = S => kr(S).haberTur || 3; // kaç turda bir haber çıkacağı
   const HB = Object.keys(HABER), haberKar = S => karistir(S, HB.length).map(i => HB[i]), bosTapu = S => KARE.map((k, i) => k.fiyat && !S.m[i] ? i : -1).filter(i => i >= 0);
   const TERS = { kampanya: ['yasak', 'deprem'], yasak: ['kampanya', 'deprem'], deprem: ['kampanya', 'yasak'], lodos: ['ulasim'], ulasim: ['lodos'], muzayede: ['emlak', 'bayram'], emlak: ['muzayede', 'bayram'], bayram: ['muzayede', 'emlak'] };
   // Karşılığı olmayan haber (yıkılacak yapı, kalkacak ipotek, satılacak tapu yoksa) destede bekler
@@ -561,17 +563,19 @@
   }
   // Oyunun kaç turda bitebileceği: ölçülen oyunların en kısa onda birinin tur sayısı. Süre ve hedefte gidişata bakılır
   function beklenenTur(S) {
-    const K = kr(S), n = S.o.length; let t = [0, 0, 40, 36, 35, 36, 35][n] * (K.setsiz ? .5 : 1) * (K.hizzar ? .78 : 1) * .95;
+    const K = kr(S), n = S.o.length; let t = [0, 0, 40, 36, 35, 36, 35][n] * (K.setsiz ? .5 : 1) * .95;
     if (K.ilkiflas && n > 2) t = Math.min(t, [0, 0, 0, 25, 19, 15, 14][n]);
     if (S.sure && S.tur > 1) t = Math.min(t, S.tur + kalanSure(S) / Math.max(1, gecenSure(S) / (S.tur - 1)));
     if (K.hedef) { const en = Math.max(...kalan(S).map(i => servet(S, i))) - S.ilkPara; if (en > 0) t = Math.min(t, (K.hedefTl - S.ilkPara) / en * S.tur + 1); }
     return t;
   }
   function haberAc(S) {
-    const H = S.haber, kalanH = H.bir ? 0 : H.deste.length, kalanT = Math.max(2, beklenenTur(S) - S.tur + 1), sik = kalanH * 3 > kalanT, cift = sik ? Math.min(.95, Math.max(0, kalanH * 2.6 / kalanT - 1)) : 0;
+    const H = S.haber, kalanH = H.bir ? 0 : H.deste.length, kalanT = Math.max(2, beklenenTur(S) - S.tur + 1), cift = Math.min(.95, Math.max(0, kalanH * haberAra(S) / kalanT - 1)), once = H.ak;
     const k1 = haberSec(S), k2 = sayi(S, 1000) < cift * 1000 && !H.bir ? haberSec(S, k1) : null;
     H.ak = [k1, k2].filter(Boolean).map(k => haberKur(S, k)); H.say = (H.say || 0) + H.ak.length; H.cikan = (H.cikan || []).concat(H.ak.map(h => h.k));
-    H.sonra = S.tur + (sik ? [2, 2, 2, 2, 2, 3, 3, 3, 4, 4][sayi(S, 10)] : 2 + sayi(S, 3));
+    H.sonra = S.tur + haberAra(S);
+    // Etkisi sona erenler önce ayrı ekranda bildirilir; aynısı yeniden geldiyse bitmiş sayılmaz
+    H.biten = once.filter(h => HABER[h.k].s && !H.ak.some(x => x.k === h.k && x.grup === h.grup));
     S.asama = 'haber'; S.olay = []; S.zar = null; S.yol = [];
   }
   function haberKur(S, k) {
@@ -587,7 +591,8 @@
   }
   // Kasa haberi okudu: hemen olan etkiler işlenir. Parası yetmeyen borçlu kalır
   function haberTamam(S) {
-    if (S.asama !== 'haber') return 'Haber yok'; const H = S.haber; S.asama = 'zar'; S.olay = [];
+    if (S.asama !== 'haber') return 'Haber yok'; const H = S.haber;
+    if (H.biten && H.biten.length) { for (const h of H.biten) S.log.push(`${HABER[h.k].bb}.`); H.biten = []; return null; } S.asama = 'zar'; S.olay = [];
     for (const h of H.ak) {
       S.log.push(`Haber: ${HABER[h.k].b}.`);
       if (h.k === 'deprem') for (const p in S.m) { S.m[p].ev = 0; delete S.m[p].uc; }
