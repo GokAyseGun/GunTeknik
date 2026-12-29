@@ -28,7 +28,7 @@
     ['otopark', 'Otoparkta biriken alınır', 'biraz kısaltır', 'Vergi ve cezalar otoparkta birikir, Ücretsiz Otopark’a gelen hepsini alır. Kapalıysa bu paralar kasaya gider.'],
     ['ciftmaas', 'Başlangıç’a tam basana çift maaş', 'biraz kısaltır', 'Tam Başlangıç karesinde duran ₺200 yerine ₺400 alır.'],
     ['cift1', 'Çift 1 ikramiyesi', 'biraz kısaltır', 'İki zar da 1 gelirse kasa ₺100 verir. Çift attığı için yine tekrar oynar.'],
-    ['hizzar', 'Hız zarı', 'biraz uzatır', 'Başlangıç’tan bir kez geçen üçüncü zarı da atar, altı yüzü de farklıdır. 1, 2, 3 toplama eklenir. Otobüs: zarlardan biri ya da toplam kadar gidilir. Tapu: hamleden sonra sıradaki boş tapuya, hepsi satıldıysa kira ödenecek ilk yere geçilir. Dur: hareket yok, sıra geçer.'],
+    ['hizzar', 'Hız zarı', 'biraz uzatır', 'İlk turdan sonra arada bir, beklenmedik anda üçüncü zar gelir. Herkese her 4 sırasında bir kez düşer. 1, 2, 3 toplama eklenir. Otobüs: zarlardan biri ya da toplam kadar gidilir. Tapu: hamleden sonra sıradaki boş tapuya, hepsi satıldıysa kira ödenecek ilk yere geçilir. Dur: hareket yok, sıra geçer.'],
     ['yardim', 'Sosyal devlet yardımı', 'biraz uzatır', 'Başlangıçtan geçen, o anda varlığı en az olan kişiyse maaşına ₺200 eklenir.'],
     ['cark', 'Çarkıfelek', 'biraz uzatır', 'Her 3 turda bir, sıra ilk başlayana gelince açılır. Çarktan çıkan kişi ₺0 ile ₺500 arası kazanır.'],
     ['zarf', 'Kapalı zarf açık artırma', 'biraz uzatır', 'Teklifler zar telefonunda sırayla gizlice yazılır, en yüksek yazan alır. Tapuyu almayan ya da alamayan katılamaz. İki kişi kalınca teklif en az liste fiyatının yarısı olur.'],
@@ -277,7 +277,7 @@
         ${bitti ? Y.dugme : turDon()}</main>`;
     }
     const p = S.o[S.sira], sec = p.kodes && !S.kodesZar;
-    return `<main class="ekran tam sik">${ustCubuk()}${seritHtml(seritler())}<header class="kimde">${isim(p.ad, piyonu(p, S.sira))}${S.cift && !p.kodes ? '<p class="ciftY">Çift geldi, tekrar atıyor</p>' : ''}${p.kodes ? `<p>${sec ? 'Kodeste' : `Çift atarsa çıkar, ${hak(p)} hakkı var`}</p>` : konum(KARE[p.poz].ad, renk(p.poz))}<p><b class="para">${tl(p.para)}</b></p></header>
+    return `<main class="ekran tam sik">${ustCubuk()}${seritHtml(seritler())}<header class="kimde">${isim(p.ad, piyonu(p, S.sira))}${S.cift && !p.kodes ? '<p class="ciftY">Çift geldi, tekrar atıyor</p>' : M.zarSay(S) === 3 ? '<p class="hzVar">Hız zarı geldi</p>' : ''}${p.kodes ? `<p>${sec ? 'Kodeste' : `Çift atarsa çıkar, ${hak(p)} hakkı var`}</p>` : konum(KARE[p.poz].ad, renk(p.poz))}<p><b class="para">${tl(p.para)}</b></p></header>
       ${sec ? kodesSecim() + '<div style="flex:1"></div>' : zarAlani()}
       <div class="sira2"><button class="dugme ikinci dar" data-is="p-tapu">Ev, otel, ipotek</button><button class="dugme ikinci dar" data-is="p-takas">Takas</button></div></main>`;
   }
@@ -1015,7 +1015,7 @@
     const q = d.kutu && typeof d.kutu === 'object' ? d.kutu : null, Y = Array.isArray(d.yol) ? d.yol.slice(-4).filter(Array.isArray) : [];
     const kutuH = q ? `<section class="tapu"><div class="serit" style="--c:${renkAl(q.r, '#1F2E63')};--y:${renkAl(q.y, '#fff')}">${yaziAl(q.b, 40)}</div><div class="govde"><p class="buyuk">${yaziAl(q.m, 200)}</p>${q.k ? `<p class="not">${yaziAl(q.k, 200)}</p>` : ''}</div></section>` : '';
     if (atilir(d)) return `<main class="ekran tam zarK${q ? ' sik' : ''}" data-is="t-at">${ust}${st}
-      <header class="kimde" aria-live="polite">${bas}${d.cift ? '<p class="ciftY">Çift geldi, tekrar atıyor</p>' : ''}${d.alt ? `<p>${kacis(d.alt)}</p>` : ''}${Array.isArray(d.yer) ? konum(yaziAl(d.yer[0], 40), renkAl(d.yer[1], '#fff')) : ''}</header>${kutuH ? `<div class="kamuK">${kutuH}</div>` : ''}
+      <header class="kimde" aria-live="polite">${bas}${d.cift ? '<p class="ciftY">Çift geldi, tekrar atıyor</p>' : d.z.length === 3 ? '<p class="hzVar">Hız zarı geldi</p>' : ''}${d.alt ? `<p>${kacis(d.alt)}</p>` : ''}${Array.isArray(d.yer) ? konum(yaziAl(d.yer[0], 40), renkAl(d.yer[1], '#fff')) : ''}</header>${kutuH ? `<div class="kamuK">${kutuH}</div>` : ''}
       ${alanHtml('t-at', bosZ(d.z.length), false, 'Zara dokun')}</main>`;
     if (d.kip === 'haber') { const L = haberAl(d.hb); return `<main class="ekran tam zarK hbE" data-is="t-at">${ust}${L ? haberGovde(L, String(d.hk), !!d.bt) : ''}</main>`; }
     if (d.kip === 'zarf' && d.zf) { const f = d.zf; return `<main class="ekran tam zarK sik zfE">${ust}<div class="serit zfYer" style="--c:${renkAl(f.r, '#1F2E63')};--y:${renkAl(f.y, '#fff')}">${yaziAl(f.b, 40)}<small>Kapalı zarf</small></div><header class="kimde" aria-live="polite">${bas}<p>Teklifini yaz, kimseye gösterme</p></header>${zarfGovde({ ...f, key: String(f.key), f: +f.f, para: +f.para, esit: +f.esit || 0, en: +f.en || 10 }, 1)}</main>`; }

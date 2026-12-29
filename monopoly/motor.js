@@ -108,8 +108,16 @@
   }
 
   // ── Zar
-  // Kaç zar atılacak: trafik haberinde bir, hız zarı kuralında Başlangıç'tan bir kez geçmiş oyuncuya üç. Kodeste hep iki
-  function zarSay(S) { const p = S.o[S.sira]; return S.asama !== 'zar' || p.kodes ? 2 : haberVar(S, 'trafik') ? 1 : kr(S).hizzar && p.gecis > 0 ? 3 : 2; }
+  // Kaç zar atılacak: trafik haberinde bir, hız zarı sırası gelen oyuncuya üç. Kodeste hep iki
+  function zarSay(S) { const p = S.o[S.sira]; return S.asama !== 'zar' || p.kodes ? 2 : haberVar(S, 'trafik') ? 1 : kr(S).hizzar && S.hzVar ? 3 : 2; }
+  // Hız zarı ilk tur bitince başlar. Herkesin her dört sırasından biri, hangisi olduğu gizli ve rastgele: sayılar eşit, anı belirsiz.
+  // Kodeste ya da trafikte atılamayan hak (hzB) sonraki sıraya kalır
+  const HZ_ARA = 4;
+  function hizSira(S) {
+    const p = S.o[S.sira], a = `${S.tur}-${S.sira}`; if (!kr(S).hizzar || S.tur < 2 || S.hzK === a) return; S.hzK = a;
+    if (!p.hzL || !p.hzL.length) p.hzL = karistir(S, HZ_ARA).map(x => x ? 0 : 1);
+    if (p.hzL.shift()) p.hzB = (p.hzB || 0) + 1; S.hzVar = !!p.hzB;
+  }
   function zarAt(S) {
     const kac = zarSay(S), a = sayi(S, 6) + 1, b = kac === 1 ? 0 : sayi(S, 6) + 1, top = a + b, hz = kac === 3 ? sayi(S, 6) + 1 : 0; // hız zarının yüzleri: 1, 2, 3, 4 otobüs, 5 tapu, 6 dur
     // Başlayanı ve oyun bitirilirken kazananı belirleyen zar turu
@@ -126,6 +134,7 @@
     }
     if (S.asama !== 'zar') return 'Şimdi zar atılmaz';
     const p = S.o[S.sira]; if (p.kodes && !S.kodesZar) return 'Önce kodesten nasıl çıkacağını seç';
+    if (hz) S.o[S.sira].hzB = Math.max(0, (S.o[S.sira].hzB || 0) - 1); if (!p.kodes) S.hzVar = false; // çift atınca gelen ek atışta hız zarı yok
     S.kodesZar = false; S.zar = kac === 1 ? [a] : hz ? [a, b, hz] : [a, b]; S.olay = []; S.yol = [p.poz]; S.hamle++; S.asama = 'hamle'; S.tekrar = false; S.hz = {};
     if (p.kodes) {
       if (a === b) { p.kodes = false; p.deneme = 0; yaz(S, `${p.ad} çift attı, kodesten çıktı.`); S.is.push({ tip: 'ilerle', n: top }); }
@@ -525,7 +534,7 @@
   // Çarkıfelek: üç tur bitince, turu açan kişi zar atmadan önce
   function carkAc(S) { S.carkBek = false; S.asama = 'cark'; S.olay = []; S.cark = { aday: kalan(S), n1: null, n2: null }; }
   function zaraGec(S) {
-    S.asama = 'zar'; S.olay = []; const p = S.o[S.sira];
+    S.asama = 'zar'; S.olay = []; const p = S.o[S.sira]; hizSira(S);
     if (p.kodes && haberVar(S, 'af')) { p.kodes = false; p.deneme = 0; S.log.push(`${p.ad} genel afla kodesten çıktı.`); }
   }
 
