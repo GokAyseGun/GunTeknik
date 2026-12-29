@@ -166,7 +166,7 @@
   float yuk(sampler2D t,vec2 u){return texture(t,u).r;}
   void main(){
     float s=golge(G);
-    if(C.a>2.5){vec2 q=abs(w.xz+vec2(.10,-.10))-6.35;float d=yu>0.?max(length(w.xz+vec2(.10,-.10))-yu,0.):length(max(q,0.));float a=.34*(1.-s)+.26*exp(-d*3.2)*(1.-.5*(1.-s));o=vec4(vec3(.10,.05,0.)*a,a);return;}
+    if(C.a>2.5){vec2 q=abs(w.xz+vec2(.10,-.10))-6.35;float d=yu<0.?9.:yu>0.?max(length(w.xz+vec2(.10,-.10))-yu,0.):length(max(q,0.));float a=.34*(1.-s)+.26*exp(-d*3.2)*(1.-.5*(1.-s));o=vec4(vec3(.10,.05,0.)*a,a);return;}
     vec3 n=normalize(N),k=C.rgb;float ko=1.;
     if(C.a>.5){bool a=C.a<1.5;k=a?texture(k1,U).rgb:texture(k2,U).rgb;
       if(n.y>.5){vec2 e=a?vec2(1.4/2048.,1.4/1024.):vec2(1.2/768.);float hx,hz;
@@ -213,6 +213,14 @@
     c=c*1.30;c=c/(1.+.22*c);c=pow(clamp(c,0.,1.15),1./1.7);c=c+.16*(c-.52)*(1.4-c)*1.6;float k=s2(.65,.1,c);
     vec3 b=vec3(.955-.03*k,.970-.02*k,1.+.05*k)*c;b=mix(b,b*vec3(.86,.97,.88),.35*s2(.2,-.7,r.y)); // alttan tahtanın yeşili
     if(plas.a>2.5)b*=plas.rgb;o=vec4(b,1.);}`;
+  // Banknotlar: tek ağ, örnekleme ile çizilir. a: yer ve dönüş, b: yatış, kıvrım, resim no, boy
+  const VB = `#version 300 es
+  layout(location=0) in vec2 p;layout(location=1) in vec4 a;layout(location=2) in vec4 b;uniform mat4 VP,LP;out vec3 w,N;out vec2 U;out vec4 G;
+  void main(){float x=p.x*1.36*b.w,z=p.y*.68*b.w,y=b.y*(x*x*1.7-.22)+b.y*.10*sin(x*5.+a.x);vec3 n=normalize(vec3(-b.y*(3.4*x+.5*cos(x*5.+a.x)),1.,0.));float c=cos(b.x),s=sin(b.x);vec3 q=vec3(x*c-y*s,x*s+y*c,z);n=vec3(n.x*c-n.y*s,n.x*s+n.y*c,n.z);
+    c=cos(a.w);s=sin(a.w);w=vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)+a.xyz;N=vec3(n.x*c-n.z*s,n.y,n.x*s+n.z*c);U=(vec2(mod(b.z,2.),floor(b.z/2.))+clamp(p+.5,.004,.996))*vec2(.5,.25);G=LP*vec4(w+N*.012,1.);gl_Position=VP*vec4(w,1.);}`;
+  const FB = ORTAK + `
+  in vec3 w,N;in vec2 U;in vec4 G;uniform sampler2D kb;
+  void main(){float s=golge(G);vec3 V=normalize(goz-w),n=normalize(N);if(dot(n,V)<0.)n=-n;vec3 k=texture(kb,U).rgb;float nl=max(dot(n,isik),0.);vec3 c=k*(.50+.10*n.y+.50*nl*s)+vec3(.05)*s2(.5,1.,dot(reflect(-V,n),normalize(vec3(-.4,.8,.4))));o=vec4(c,1.);}`;
   const FG = `#version 300 es
   void main(){}`;
 
@@ -265,18 +273,59 @@
       const icerde = p => { const x = p.x, y = p.y + .4, z = p.z, w = VP[3] * x + VP[7] * y + VP[11] * z + VP[15], pay = w + 1.1 / tf; return w > 0 && Math.abs(VP[0] * x + VP[4] * y + VP[8] * z + VP[12]) < pay * Math.max(1, H / W) && Math.abs(VP[1] * x + VP[5] * y + VP[9] * z + VP[13]) < pay; };
       const modeller = (u, renkli) => P.forEach((p, i) => { if (!p.hep && (renkli ? !icerde(p) : Math.hypot(p.x - o[0], p.z - o[2]) > r * 1.5 + 1.2)) return; const m = MD[p.m]; gl.bindVertexArray(m.a); gl.uniformMatrix4fv(u.M, false, mat[i]); gl.uniform3fv(u.lo, m.lo); gl.uniform3fv(u.hi, m.hi); if (renkli) gl.uniform4fv(u.plas, p.plas ? p.plas : p.m === 8 ? [.13, .56, .27, 1] : p.m === 9 ? [.80, .15, .17, 1] : p.m === 10 ? [1, 1, 1, 2] : [0, 0, 0, 0]); gl.drawElements(gl.TRIANGLES, m.t, gl.UNSIGNED_SHORT, 0); });
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, GB, GB); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
-      gl.useProgram(pTg.p); gl.uniformMatrix4fv(pTg.u.VP, false, LP); gl.bindVertexArray(vT); if (!ek.cark) gl.drawArrays(gl.TRIANGLES, 0, G.n); gl.useProgram(pMg.p); gl.uniformMatrix4fv(pMg.u.VP, false, LP); modeller(pMg.u); gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.useProgram(pTg.p); gl.uniformMatrix4fv(pTg.u.VP, false, LP); gl.bindVertexArray(vT); if (!ek.cark && !ek.para) gl.drawArrays(gl.TRIANGLES, 0, G.n); gl.useProgram(pMg.p); gl.uniformMatrix4fv(pMg.u.VP, false, LP); modeller(pMg.u);
+      if (ek.para) { gl.useProgram(PB.g.p); gl.uniformMatrix4fv(PB.g.u.VP, false, LP); gl.bindVertexArray(PB.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, PB.n, ek.para); } gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       [...T, gt].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
-      const pr = ek.cark ? [pT, pM, pC] : [pT, pM]; for (const q of pr) { const u = q.u; gl.useProgram(q.p); gl.uniformMatrix4fv(u.VP, false, VP); gl.uniformMatrix4fv(u.LP, false, LP); gl.uniform3fv(u.goz, goz); gl.uniform3fv(u.isik, ISIK); gl.uniform3fv(u.VX, VX); gl.uniform3fv(u.VY, VY); gl.uniform3fv(u.VZ, VZ); gl.uniform1i(u.gol, 4); gl.uniform1f(u.gy, .055 / r); }
+      sonVP = VP; const pr = ek.cark ? [pT, pM, pC] : ek.para ? [pT, pM, PB.r] : [pT, pM]; for (const q of pr) { const u = q.u; gl.useProgram(q.p); gl.uniformMatrix4fv(u.VP, false, VP); gl.uniformMatrix4fv(u.LP, false, LP); gl.uniform3fv(u.goz, goz); gl.uniform3fv(u.isik, ISIK); gl.uniform3fv(u.VX, VX); gl.uniform3fv(u.VY, VY); gl.uniform3fv(u.VZ, VZ); gl.uniform1i(u.gol, 4); gl.uniform1f(u.gy, .055 / r); }
       gl.useProgram(pM.p); modeller(pM.u, 1); gl.useProgram(pT.p); const u = pT.u; ['k1', 'k2', 'h1', 'h2'].forEach((a, i) => gl.uniform1i(u[a], i));
       const L = P.filter(p => p.m < 8 || p.m === 10).slice(0, 8), A = new Float32Array(32); L.forEach((p, i) => A.set([p.x, p.z, p.m === 10 ? .62 : .34, p.m === 10 ? 1 : cl(1 - p.y * 1.6)], i * 4)); gl.uniform4fv(u.P, A); gl.uniform1i(u.np, L.length);
-      gl.uniform4fv(u.hal, ek.halka || [0, 0, 0, 0]); gl.uniform4fv(u.hed, ek.hedef || [0, 0, 0, 0]); gl.uniform2fv(u.hdA, ek.hedefA || [0, 0]); gl.uniform1f(u.yu, ek.cark ? 3.40 : 0);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vT); if (!ek.cark) gl.drawArrays(gl.TRIANGLES, 0, G.v.length / 12);
-      else {
+      gl.uniform4fv(u.hal, ek.halka || [0, 0, 0, 0]); gl.uniform4fv(u.hed, ek.hedef || [0, 0, 0, 0]); gl.uniform2fv(u.hdA, ek.hedefA || [0, 0]); gl.uniform1f(u.yu, ek.cark ? 3.40 : ek.para ? -1 : 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(vT); if (!ek.cark && !ek.para) gl.drawArrays(gl.TRIANGLES, 0, G.v.length / 12);
+      else if (ek.para) {
+        gl.drawArrays(gl.TRIANGLES, G.n, G.v.length / 12 - G.n); gl.useProgram(PB.r.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PB.doku); gl.uniform1i(PB.r.u.kb, 0); gl.bindVertexArray(PB.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, PB.n, ek.para);
+      } else {
         gl.drawArrays(gl.TRIANGLES, G.n, G.v.length / 12 - G.n); const K_ = ek.cark, v = pC.u; gl.useProgram(pC.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, K_.doku); gl.uniform1i(v.kc, 0); gl.uniform1f(v.aci, K_.aci); gl.uniform1f(v.seg, K_.seg); gl.uniform1f(v.vurgu, K_.vurgu); gl.uniform1f(v.mrk, (Math.floor(-K_.aci / K_.seg) + .5) * K_.seg + K_.aci); gl.bindVertexArray(CK.yuz); gl.drawArrays(gl.TRIANGLES, 0, 96 * 3);
       }
       gl.bindVertexArray(null);
+    }
+
+    /* ---------- para dağıtımı ---------- */
+    let sonVP = null, PB = null;
+    // resim: 2 x 4 gözlü banknot resmi
+    function paraKur(resim) {
+      if (PB) return; const a = gl.createVertexArray(), V = [], N = 14, ENCOK = 260; for (let i = 0; i <= N; i++) V.push(i / N - .5, -.5, i / N - .5, .5);
+      gl.bindVertexArray(a); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const t = gl.createBuffer(), v = new Float32Array(ENCOK * 8); gl.bindBuffer(gl.ARRAY_BUFFER, t); gl.bufferData(gl.ARRAY_BUFFER, v.byteLength, gl.DYNAMIC_DRAW); for (const [i, o] of [[1, 0], [2, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, o); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null);
+      const d = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, d); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, resim); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      PB = { a, t, v, n: V.length / 2, doku: d, r: prog(VB, FB), g: prog(VB, FG), ENCOK };
+    }
+    const ras = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+    // piyonlar: model numaraları (oturma sırasıyla, saat yönünde), banknot: bir oyuncuya verilecek banknotların resim numaraları
+    function dagitim({ piyonlar, banknot, resim }) {
+      paraKur(resim); const n = piyonlar.length, K = banknot.length, top = n * K, AR = Math.max(95, Math.min(190, 7800 / top)), UC = 560, BEK = 1300, TOP = 900, ARA = 450, dongu = ARA + top * AR + UC + BEK + TOP, YER = -.235;
+      const a = tuval.width / tuval.height, rx = 2.02, rz = Math.min(3.7, Math.max(2.2, 3.62 / a - 1.72)), alt = k => k.z > .1, koltuk = piyonlar.map((_, i) => { const u = Math.PI / 2 + i * 2 * Math.PI / n; return { x: Math.cos(u) * rx, z: Math.sin(u) * rz, u }; }), grup = []; banknot.forEach((b, i) => grup.push(i && banknot[i - 1] === b ? grup[i - 1] : (grup[i - 1] ?? -1) + 1)); const son = grup[K - 1] || 1;
+      const hedef = koltuk.map((k, i) => banknot.map((_, j) => { const s = i * 40 + j; return { x: k.x + (grup[j] - son / 2) * .115 + (ras(s) - .5) * .10, z: k.z + (ras(s + 9) - .5) * .13 + Math.abs(grup[j] - son / 2) * .03, y: YER + .012 + j * .011, yon: (grup[j] - son / 2) * .075 + (ras(s + 5) - .5) * .16 }; }));
+      const cam = () => { const g = tuval.width / tuval.height, t = Math.tan(FOV / 2); return { hx: 0, hy: -.1, hz: .48, yon: 0, egim: 1.02, uzak: Math.max((rx + 1.10) / (t * g), (rz * .86 + 1.2) / t) + .9, fov: FOV }; };
+      function kare(t) {
+        t %= dongu; const v = PB.v; let m = 0; const koy = (x, y, z, yon, yat, kiv, b, boy) => { if (m < PB.ENCOK) v.set([x, y, z, yon, yat, kiv, b, boy], m++ * 8); };
+        const sira = Math.max(0, Math.floor((t - ARA) / AR)), topla = t - (ARA + top * AR + UC + BEK), deste = 16; // ortadaki deste
+        for (let i = 0; i < deste; i++) koy((ras(i + 300) - .5) * .05, YER + .014 + i * .021, (ras(i + 330) - .5) * .05, (ras(i + 360) - .5) * .10, 0, 0, i === deste - 1 ? banknot[Math.min(K - 1, Math.floor(sira / n))] : banknot[Math.floor(ras(i + 390) * K)], 1);
+        const y0 = YER + .014 + deste * .021;
+        for (let q = 0; q < top; q++) {
+          const g = (t - ARA - q * AR) / UC; if (g <= 0) break; const i = q % n, j = Math.floor(q / n), h = hedef[i][j], b = banknot[j];
+          if (topla > 0) { const e = yum((topla - (K - j) * 9 - i * 30) / (TOP - 330)); if (e >= 1) continue; koy(kar(h.x, 0, e), kar(h.y, y0, e) + .18 * Math.sin(Math.PI * e), kar(h.z, 0, e), kar(h.yon, 0, e), 0, .10 * Math.sin(Math.PI * e), b, 1); continue; }
+          if (g >= 1) { koy(h.x, h.y, h.z, h.yon, 0, .012 * ras(q + 70), b, 1); continue; }
+          // fırlatılış: hızlı çıkar, dönerek süzülür, kayarak oturur
+          const e = 1 - Math.pow(1 - g, 2.6), dn = (ras(q + 40) > .5 ? 1 : -1) * Math.PI * (2 + (ras(q + 41) > .6 ? 1 : 0));
+          koy(h.x * e, kar(y0, h.y, e * e) + .42 * Math.sin(Math.PI * Math.min(1, e * 1.04)) * (1 - g * .4), h.z * e, h.yon + dn * (1 - e), .34 * Math.sin(g * 9 + q) * (1 - e), .30 * (1 - e) * Math.cos(g * 7 + q * 2), b, 1);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, PB.t); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v.subarray(0, m * 8));
+        ciz(cam(), piyonlar.map((p, i) => { const k = koltuk[i], d = p === 2 ? 0 : k.x > .3 ? Math.PI : 0; return { m: p, x: k.x, y: YER, z: k.z + (alt(k) ? .92 : -.72), yon: d, olcek: OLC[p] * 1.12 }; }), { para: m });
+      }
+      // isim yazısının ekrandaki yeri (0..1)
+      const yazi = i => { const k = koltuk[i], x = k.x, y = YER, z = k.z + (alt(k) ? 1.46 : .82), V = sonVP, w = V[3] * x + V[7] * y + V[11] * z + V[15]; return [(V[0] * x + V[4] * y + V[8] * z + V[12]) / w * .5 + .5, .5 - (V[1] * x + V[5] * y + V[9] * z + V[13]) / w * .5]; };
+      return { kare, yazi, dongu, sayac: t => t % dongu < ARA ? -1 : Math.min(top, Math.floor((t % dongu - ARA) / AR)) };
     }
 
     /* ---------- çarkıfelek ---------- */
@@ -353,7 +402,7 @@
     // Üstten serbest bakış: k = { hx, hz, uzak, yon }
     function bakis(k, piyonlar, ev) { const A = dizi(piyonlar, -1); ciz({ ...k, hy: 0, egim: 1.53, fov: FOV }, piyonlar.map((p, i) => ({ m: p.m, x: A[i].x, y: 0, z: A[i].z, yon: A[i].a, olcek: OLC[p.m] * A[i].k })).concat(evler(ev))); }
     ciz(genel(0), OLC.map((_, m) => ({ m, x: m - 4, y: 0, z: 0, yon: 0, olcek: .4 })).concat(evler([0, 1, 0, 5]), zarlar([1, 2], 0))); // ilk çizimin gecikmesi burada yaşansın
-    return { ciz, oyun, bakis, cark, gl, zarBoy: ZB, zarYer: [[-.80, -.10], [.84, .16]], uzak: tamUzak, FOV };
+    return { ciz, oyun, bakis, cark, dagitim, gl, zarBoy: ZB, zarYer: [[-.80, -.10], [.84, .16]], uzak: tamUzak, FOV };
   }
   g.TAHTA = { kur };
 })(globalThis);

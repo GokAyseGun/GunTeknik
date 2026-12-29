@@ -87,7 +87,7 @@
     const a = sayi(S, 6) + 1, b = sayi(S, 6) + 1, top = a + b;
     // Başlayanı ve oyun bitirilirken kazananı belirleyen zar turu
     if (S.asama === 'ilk' || S.asama === 'final') {
-      const I = S[S.asama], final = S.asama === 'final'; if (I.kazanan !== null) return final ? 'Kazanan belli' : 'Başlayan belli';
+      const I = S[S.asama], final = S.asama === 'final'; if (S.dagit && !final) return 'Önce kasa paraları dağıtsın'; if (I.kazanan !== null) return final ? 'Kazanan belli' : 'Başlayan belli';
       S.zar = [a, b];
       const kim = I.aday[I.i]; I.sonuc[kim] = top; I.i++; if (final && !I.esit) I.tur[kim] = top;
       if (I.i === I.aday.length) {

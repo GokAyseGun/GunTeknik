@@ -112,7 +112,7 @@
     document.querySelector('meta[name=theme-color]').content = hardal ? '#E0AE2E' : '#E4EEF6';
     uyg.innerHTML = gorev === 'kasa' && donme ? donenBar() : gorev === 'zar' ? tEkran() : !gorev ? gorevEkrani() : Z ? zarKismi() : !S ? giris() : S.asama === 'bitti' ? sonuc() : S.asama === 'hamle' ? hamle() : S.asama === 'cark' ? zarli ? carkEkrani() : carkBekle() : zarli ? zarEkrani() : kasaBekle();
     if (gorev === 'kasa') { if (!Z && !S) masaCiz(); yayin(); }
-    sigdir(); alanKur(); carkKur();
+    sigdir(); alanKur(); carkKur(); if (gorev === 'zar') dagitKur().catch(e => console.warn('dağıtım', e));
     if (P) panelCiz();
     kasaPenCiz(); uyanik(); haritaHazirla(); if (GZ) GZ.tazele();
   }
@@ -394,6 +394,25 @@
     const t1 = await kareBekle(); for (let s = t1; s - t1 < 420; s = await kareBekle()) z.ciz(son, 0, (s - t1) / 420); z.boyut(1); z.ciz(son, 0, 1); await bekle(1900);
   }
   function carkTik() { if (navigator.vibrate) navigator.vibrate(5); if (!ayar.ses) return; try { ac = ac || new AudioContext(); ac.resume(); tik(0, .9, 2300 + Math.random() * 300); tik(.002, .5, 900); } catch (e) {} }
+  // ── Oyun başında para dağıtımı: ortadaki desteden banknotlar sırayla oyuncuların önüne uçar, bitince toplanıp baştan başlar
+  const dagitAl = g => g && Array.isArray(g.L) && g.L.length > 1 && g.L.length < 7 && g.L.every(q => Array.isArray(q) && PIYON[q[1]]) && Number.isInteger(g.para) && g.para > 0 ? g : null;
+  let dgVeri = null;
+  function dagitGovde(g) {
+    dgVeri = g; return `<header class="kimde dgBas" aria-live="polite"><h1>Paralar dağıtılıyor</h1><p>Kasa herkese ${tl(g.para)} veriyor</p></header><div class="paraAlan"><span class="ckTuval"></span>${g.L.map(q => `<b class="dgAd">${yaziAl(q[0], 14)}</b>`).join('')}</div>`;
+  }
+  async function dagitKur() {
+    const al = uyg.querySelector('.paraAlan'), g = dgVeri; if (!al || !g || az) return;
+    await document.fonts.load('900 40px Gabarito', '₺0').catch(() => {}); acele = true; const h = await haritaKur(); acele = false; if (!h || !al.isConnected || !g3.PARA3) return;
+    const bn = []; for (const [b, n] of ilkBn(g.para)) for (let i = 0; i < n; i++) bn.push(g3.PARA3.DEGER.indexOf(b)); while (bn.length > 16) bn.splice(Math.floor(bn.length / 2), 1);
+    const W = al.clientWidth + 32, H = al.clientHeight, boyut = () => { const o = Math.min(devicePixelRatio || 1, 2) * thOlcek; h.c.width = Math.round(W * o); h.c.height = Math.round(H * o); }; boyut(); al.querySelector('.ckTuval').replaceChildren(h.c);
+    const D = h.s.dagitim({ piyonlar: g.L.map(q => q[1]), banknot: bn, resim: g3.PARA3.resim() }), ad_ = [...al.querySelectorAll('.dgAd')], olc = hizOlc(30, () => { if (thOlcek > .5) { thOlcek *= .8; boyut(); } }), t0 = await kareBekle(); let say = -1, ilk = true;
+    for (let s = t0; al.isConnected && TH === h && h.c.parentNode && al.contains(h.c); s = await kareBekle()) {
+      const t = Math.max(0, s - t0); olc(s); D.kare(t);
+      if (ilk) { ilk = false; ad_.forEach((e, i) => { const [x, y] = D.yazi(i); e.style.left = x * W - 16 + 'px'; e.style.top = y * H + 'px'; e.style.opacity = 1; }); }
+      const n = D.sayac(t); if (n !== say) { say = n; if (n >= 0 && t < D.dongu) paraSes(); } // ses yalnız ilk dağıtımda
+    }
+  }
+  function paraSes() { if (!ayar.ses || !ac || ac.state !== 'running') return; try { tik(0, .28, 3400 + Math.random() * 900); tik(.03, .16, 1500); } catch (e) {} }
   // ── Haritaya göz at: tahta tepeden; parmakla kaydırılır, iki parmakla ya da düğmelerle yakınlaşılır
   let GZ = null;
   async function gozAt() {
@@ -486,6 +505,7 @@
   // ── Kasa pencereleri: her para hareketi bir pencerede, kim kime ne kadar verecek ve hangi banknotlarla
   const BN = [500, 100, 50, 20, 10, 5, 1], BNR = { 500: '#EBC25B', 100: '#EFE0B4', 50: '#CDB9E3', 20: '#CBE2B9', 10: '#B9DDEA', 5: '#F0C6CC', 1: '#ECEAE4' };
   const bnBol = t => { const L = []; for (const b of BN) { const n = Math.floor(t / b); if (n) { L.push([b, n]); t -= n * b; } } return L; };
+  const ilkBn = para => para === 1500 ? [[500, 2], [100, 4], [50, 1], [20, 1], [10, 2], [5, 1], [1, 5]] : bnBol(para); // 1500 kural kitabındaki dağılım
   const bnYaz = L => `<ul class="notlar">${L.map(([b, n]) => `<li><b>${n}</b> × <i style="--b:${BNR[b]}">${b}</i></li>`).join('')}</ul>`;
   // Elinde tam para yoksa: vereceği daha büyük para ve üstü
   function paraUstu(t) {
@@ -534,7 +554,7 @@
     return pen('Çarkıfelek', '#6B3FA0', '#fff', t ? hareket('kasa', k, t) + `<p class="not">Çarkta ${ad(k)} ve ${tl(t)} çıktı.</p>` : `<p class="buyuk">Çarkta ${ad(k)} çıktı ama tutar ₺0 geldi. Kasadan para çıkmıyor.</p>`, tamamD('carkTamam'), 1);
   }
   function dagitPen() {
-    const L = S.ilkPara === 1500 ? [[500, 2], [100, 4], [50, 1], [20, 1], [10, 2], [5, 1], [1, 5]] : bnBol(S.ilkPara);
+    const L = ilkBn(S.ilkPara);
     return pen('Başlangıç paraları', '#1F2E63', '#fff', `<div class="har"><p>Kasadan herkese <b>${tl(S.ilkPara)}</b> ver.</p>${bnYaz(L)}</div>${yapilacak([`${S.o.map((_, i) => ad(i)).join(', ')}: ${S.o.length} kişi`, `Kasadan toplam ${tl(S.ilkPara * S.o.length)} çıkacak`])}`, tamamD('dagit', 'Dağıttım, tamam'));
   }
   function islemPen() {
@@ -784,6 +804,7 @@
     const o = S.id.slice(0, 8), i0 = S.is[0], p = S.o[S.sira], d = { oyun: o, say: S.r[3], son: i0 && i0.zar || S.zar, kim: p.ad, piyon: piyonu(p, S.sira), h: harOz() };
     const kisi = i => { d.kim = S.o[i].ad; d.piyon = piyonu(S.o[i], i); };
     const at = (kip, alt, fn) => { const D = JSON.parse(JSON.stringify(S)); fn(D); return Object.assign(d, { kip, alt, ms: kip === 'kamu' && S.maas && S.maas.n === S.hamle ? { n: S.maas.n, t: S.maas.tutar, bek: false } : null, anahtar: `${o}-${S.r[3]}-${kip}`, z: kip === 'kamu' ? D.is[0].zar : D.zar }); };
+    if (S.asama === 'ilk' && S.dagit) return Object.assign(d, { kip: 'dagit', son: null, g: { para: S.ilkPara, L: S.o.map((q, i) => [q.ad, piyonu(q, i)]) } });
     if (turda()) {
       const I = S[S.asama], Y = turYazi(); if (I.kazanan !== null) { kisi(I.kazanan); return Object.assign(d, { kip: 'bilgi', son: null, alt: Y.bit, kutu: { b: 'Atılan zarlar', r: '#1F2E63', y: '#ffffff', m: I.aday.map(i => `${S.o[i].ad} ${I.sonuc[i]}`).join(', '), k: '' } }); }
       kisi(I.aday[I.i]); return at('ilk', I.esit ? 'Eşitlik var, yeniden atıyor' : Y.at, M.zarAt);
@@ -843,6 +864,7 @@
     if (atilir(d)) return `<main class="ekran tam zarK${q ? ' sik' : ''}" data-is="t-at">${ust}
       <header class="kimde" aria-live="polite">${bas}${d.cift ? '<p class="ciftY">Çift geldi, tekrar atıyor</p>' : ''}${d.alt ? `<p>${kacis(d.alt)}</p>` : ''}${Array.isArray(d.yer) ? konum(yaziAl(d.yer[0], 40), renkAl(d.yer[1], '#fff')) : ''}</header>${kutuH ? `<div class="kamuK">${kutuH}</div>` : ''}
       ${alanHtml('t-at', [6, 5], false, 'Zara dokun')}</main>`;
+    if (d.kip === 'dagit') { const g = dagitAl(d.g); return `<main class="ekran tam zarK sik" data-is="t-at">${ust}${g ? dagitGovde(g) : ''}</main>`; }
     if (d.kip === 'cark') { const c = carkAl(d.c); return c ? `<main class="ekran tam zarK sik" data-is="t-at">${ust}${carkGovde(c, 't-at', c.adim < 2)}</main>` : `<main class="ekran">${ust}</main>`; }
     if (d.kip === 'secim') return `<main class="ekran tam sonucK" data-is="t-at">${ust}
       <header class="kimde" aria-live="polite">${bas}<p class="yer">${kacis(d.alt)}</p></header>
@@ -893,7 +915,7 @@
   }
   async function tAt() {
     const d = T.d; if (T.mesgul || T.benim || performance.now() < isimBitis) return;
-    if (!atilir(d) && !cevrilir(d)) return soyle(d.kip === 'cark' ? 'Kasa ödemeyi yapıyor' : d.kip === 'bekle' ? 'Sırayı kasa geçirir' : d.kip === 'secim' ? 'Seçimi kasa girer' : 'Kasanın başlatması bekleniyor');
+    if (!atilir(d) && !cevrilir(d)) return soyle(d.kip === 'dagit' ? 'Kasa paraları dağıtıyor' : d.kip === 'cark' ? 'Kasa ödemeyi yapıyor' : d.kip === 'bekle' ? 'Sırayı kasa geçirir' : d.kip === 'secim' ? 'Seçimi kasa girer' : 'Kasanın başlatması bekleniyor');
     const a = d.anahtar; T.benim = a; let n = 0;
     BAG.gonder('at', { a });
     const tt = setInterval(() => { if (T.benim !== a || T.gelen && T.gelen.anahtar !== a) return clearInterval(tt); if (++n > 12) { clearInterval(tt); T.benim = null; T.cizili = false; return; } BAG.gonder('at', { a }); }, 1000);
