@@ -23,9 +23,11 @@
 
   /* ---------- adımların tahmini oynatma süresi: süre sayacı animasyon bitince başlasın ---------- */
   const ayak = (a, b, kay) => kay ? 1700 : Math.min(((b - a + 40) % 40 === 37 ? 3 : (b - a + 40) % 40 || 40) * 330, 5400) + 160;
-  const SABIT = { dagitPiyon: 7500, dagitPara: 6500, dagitTapu: 4200, ilk: 2500, sira: 900, kart: 4600, haber: 5800, cark: 9200, carkSon: 1800 };
+  const SABIT = { dagitPiyon: 7500, dagitPara: 6500, dagitTapu: 4200, ilk: 2900, sira: 900, kart: 4600, haber: 5800, cark: 9200, carkSon: 1800 };
+  // TV açıkken gösteriler daha uzun: büyük anlar ekranda da oynar
+  const TVEK = { ode: 1300, al: 1700, artSon: 1600, iflas: 2300, takas: 1500, takasRet: 900, kefalet: 1000, kur: 900, koy: 900, sok: 500, sira: 350, kart: 700, haber: 500, zarfAc: 3700, zar: 300, haberSon: 700 };
   function adimSure(once, a) {
-    const s = a.s; let ms = SABIT[a.t] || 0; if (a.zar) ms += 2300;
+    const s = a.s; let ms = SABIT[a.t] || 0; if (a.zar && a.t !== 'ilk') ms += 2300;
     const yeniYol = once && once.hamle === s.hamle && s.yol.length >= once.yol.length && once.yol.length ? s.yol.slice(once.yol.length - 1) : s.yol;
     if (yeniYol.length > 1 && !(once && once.hamle === s.hamle && once.yol.length === s.yol.length)) { for (let i = 1; i < yeniYol.length; i++) ms += ayak(yeniYol[i - 1], yeniYol[i], i === yeniYol.length - 1 && yeniYol[i] === 10 && s.o[s.sira].kodes) + (i > 1 ? 420 : 0); ms += 1040; }
     if (once) { if (s.o.some((o, i) => once.o[i] && once.o[i].para !== o.para)) ms += 950; let t = 0; for (const k in s.m) if (!once.m[k] || once.m[k].s !== s.m[k].s) t++; ms += Math.min(3, t) * 650; }
@@ -157,8 +159,8 @@
   const TIP = { zar: 1, kodes: 1, al: 1, borc: 1, bitir: 1, gaz: 1, otobus: 1, ulasim: 1 };
   // Her işlemden sonra: adımların süresi, yeni kararın bitiş anı ve uyanma zamanı
   function saat(T, M, simdi, uzakMi, once) {
-    let ms = 0, o = once; const hz = T.ayar.hiz === 'h' ? .62 : 1; for (const a of T.adim) { ms += adimSure(o, a); o = a.s; } ms *= hz;
-    T.bas = Math.max(T.adim.length ? T.bas || 0 : 0, simdi) + Math.round(ms); if (T.bas > simdi + 90000) T.bas = simdi + 90000;
+    let ms = 0, o = once; const hz = T.ayar.hiz === 'h' ? .62 : 1; for (const a of T.adim) { ms += adimSure(o, a) * (T.ayar.tv ? 1.2 : 1) + (T.ayar.tv ? TVEK[a.t] || 0 : 0); o = a.s; } ms *= hz;
+    T.bas = Math.max(T.adim.length ? Math.min(T.bas || 0, simdi + 1200) : 0, simdi) + Math.round(ms); if (T.bas > simdi + 90000) T.bas = simdi + 90000;
     const k = karar(T, M), an = k ? `${k.tip}|${T.S.hamle}|${T.S.sira}|${T.S.is.length}|${k.tip === 'takas' ? T.tk.no + '-' + T.takasSay : k.tip === 'zarf' ? T.zf.tur : k.tip === 'artirma' ? T.art.say || 0 : ''}|${T.S.asama}|${T.S.tur}|${T.S.cift}` : '';
     if (an !== T.kan) {
       T.kan = an; T.kn = (T.kn || 0) + 1; const s = T.ayar.sure * 1000; if (k) {
@@ -198,7 +200,7 @@
     const evSahibi = (r, i) => sart(r.kisi[i].ev, 'Bunu yalnız masayı açan yapar');
     function ayarAl(T, a) {
       const A = T.ayar, sy = (x, l, h, d) => Number.isInteger(x) && x >= l && x <= h ? x : d; if (!a) return;
-      if (a.harita && Object.hasOwn(g.HARITA, a.harita)) A.harita = a.harita; if (a.sure !== undefined) A.sure = sy(a.sure, 20, 300, A.sure); if (a.hiz === 'n' || a.hiz === 'h') A.hiz = a.hiz; if (a.para !== undefined) A.para = sy(a.para, 100, 100000, A.para);
+      if (a.harita && Object.hasOwn(g.HARITA, a.harita)) A.harita = a.harita; if (a.sure !== undefined) A.sure = sy(a.sure, 20, 300, A.sure); if (a.hiz === 'n' || a.hiz === 'h') A.hiz = a.hiz; if (typeof a.tv === 'boolean') A.tv = a.tv ? 1 : 0; if (a.para !== undefined) A.para = sy(a.para, 100, 100000, A.para);
       if (a.kural && typeof a.kural === 'object') { const K0 = g.MOTOR.KURAL0; for (const k in K0) if (Object.hasOwn(a.kural, k)) { const v = a.kural[k]; if (typeof K0[k] === 'boolean') { if (typeof v === 'boolean') A.kural[k] = v; } else A.kural[k] = sy(v, k === 'hedefTl' ? 1000 : 1, k === 'hedefTl' ? 1000000 : k === 'sureDk' ? 600 : 20, A.kural[k]); } }
     }
 
@@ -293,7 +295,7 @@
         const i = k.sira(r); evSahibi(r, i);
         if (h.t === 'ara') { sart(r.durum === 'oyun', 'Oyun sürmüyor'); motor(T.ayar.harita).zaman(T.S); r.durum = 'ara'; T.oto = 0; T.araKalan = Math.max(15000, T.son - simdi); return; }
         if (h.t === 'devam') { sart(r.durum === 'ara', 'Oyun zaten sürüyor'); r.durum = 'oyun'; if (T.S.sure) T.S.sure.son = simdi; T.bas = simdi; T.son = simdi + Math.max(15000, T.araKalan || 0); T.tavan = T.son + 90000; T.oto = T.araKalan = 0; const uz = uzakFn(r, simdi); T.uyan = T.k && T.k.kim.some(uz) ? simdi + 1500 : T.son; return; }
-        if (h.t === 'ayar') { const a = h.ayar || {}; ayarAl(T, { sure: a.sure, hiz: a.hiz }); return; }
+        if (h.t === 'ayar') { const a = h.ayar || {}; ayarAl(T, { sure: a.sure, hiz: a.hiz, tv: a.tv }); return; }
         if (h.t === 'cikar') { const p = r.kisi[h.i]; sart(p && !p.ev && !p.bot, 'Oyuncuyu seç'); p.bot = 1; p.h = null; p.uzak = 0; const uz = uzakFn(r, simdi); if (r.durum === 'oyun' && T.k && T.k.kim.some(uz)) T.uyan = Math.min(T.uyan, Math.max(simdi, T.bas) + 1200); return; }
         if (h.t === 'donus') { const p = r.kisi[h.i]; sart(p && !p.ev && !p.bot, 'Oyuncuyu seç'); kod = zar6(); T.donus = { kod, i: h.i, son: simdi + 3600000 }; return; }
         if (h.t === 'bitir') { sart(r.durum === 'oyun' || r.durum === 'ara', 'Oyun sürmüyor'); r.durum = 'oyun'; T.art = T.zf = T.tk = null; oyna(r, T, simdi, once, M => { const e = M.finalAc(T.S); sart(!e, e); }); return; }

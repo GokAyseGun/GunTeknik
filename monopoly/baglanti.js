@@ -34,5 +34,5 @@
   const yenile = () => { if (!konu) return; clearTimeout(tekrar); clearInterval(kalp); const w = ws; ws = null; hazir = false; deneme = 0; if (w) try { w.close(); } catch (e) {} baglan(); };
   return { ac, kapat, yenile, hazir: () => hazir, gonder: (tip, veri) => { if (hazir) yolla(konu, 'broadcast', { type: 'broadcast', event: tip, payload: veri || {} }); } };
   }
-  g.BAG = kanal('monopoly-'); g.BAGM = kanal('masa-');
+  g.KANAL = kanal; g.BAG = kanal('monopoly-'); g.BAGM = kanal('masa-');
 })(window);
