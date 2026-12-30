@@ -363,6 +363,37 @@ fn gorsel_kaydet(veri: String, ad: String) -> Result<(), String> {
     }
 }
 
+/// ERP'nin indirdiği dosyaları (tam yedek, CSV, takvim…) İndirilenler'e kaydeder ve Finder'da gösterir.
+/// WKWebView blob indirmesini kendiliğinden yapmadığı için ERP dosyayı base64 olarak verir. Dönen: dosya adı.
+#[tauri::command]
+fn dosya_kaydet(app: AppHandle, veri: String, ad: String) -> Result<String, String> {
+    use base64::Engine;
+    let bayt = base64::engine::general_purpose::STANDARD.decode(veri.trim()).map_err(|e| e.to_string())?;
+    let klasor = app.path().download_dir().map_err(|e| e.to_string())?;
+    let yol = bos_yol(&klasor, &ad);
+    std::fs::write(&yol, bayt).map_err(|e| format!("Kaydedilemedi: {e}"))?;
+    let _ = app.opener().reveal_item_in_dir(&yol);
+    Ok(yol.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or(ad))
+}
+
+/// Klasörde kullanılmayan ad: "yedek.json", varsa "yedek (2).json"…
+fn bos_yol(klasor: &std::path::Path, ad: &str) -> std::path::PathBuf {
+    let temiz: String = ad.chars().map(|c| if matches!(c, '/' | ':' | '\\') || c.is_control() { '-' } else { c }).collect();
+    let temiz = temiz.trim().trim_start_matches('.');
+    let temiz = if temiz.is_empty() { "dosya" } else { temiz };
+    let (govde, uzanti) = match temiz.rsplit_once('.') {
+        Some((g, u)) if !g.is_empty() && !u.is_empty() => (g.to_string(), format!(".{u}")),
+        _ => (temiz.to_string(), String::new()),
+    };
+    let mut yol = klasor.join(format!("{govde}{uzanti}"));
+    let mut n = 2;
+    while yol.exists() && n < 1000 {
+        yol = klasor.join(format!("{govde} ({n}){uzanti}"));
+        n += 1;
+    }
+    yol
+}
+
 // ---------------------------------------------------------------- masaüstü araçları (WidgetKit)
 #[cfg(target_os = "macos")]
 extern "C" {
@@ -821,7 +852,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             cihaz_al, cihaz_ayarla, ac, dis_ac, belge_ac, yazdir, pano_gizle, pano_veri, geri_al,
             kasa_acik, kasa_degistir, surum, guncelle_denetle, guncelle_kur, parmak_durum, parmak_dogrula,
-            gorsel_panoya, gorsel_kaydet
+            gorsel_panoya, gorsel_kaydet, dosya_kaydet
         ])
         .setup(|app| {
             let h = app.handle().clone();

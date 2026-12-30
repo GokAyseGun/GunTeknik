@@ -5551,6 +5551,17 @@ async function andKaydol(){
 // ---- Mac uygulaması (Tauri): cihaz kaydı, bildirimler ve menü çubuğu panosu uygulamanın kendisinde
 var MAC={kayit:null};
 function macAktif(){return !!(window.GT_MAC&&window.__TAURI_INTERNALS__);}
+// Mac penceresi blob indirmesini kendisi yapmaz: ERP'nin indirdiği her dosya (yedek, CSV, takvim…) uygulamaya verilir, İndirilenler'e yazılır
+(function(){
+  if(!window.GT_MAC)return;
+  const mi=a=>a&&a.hasAttribute('download')&&/^(blob|data):/i.test(a.href||'');
+  const kaydet=(url,ad)=>{const p=fetch(url).then(r=>r.blob());p.then(fisB64).then(v=>macCagir('dosya_kaydet',{veri:v,ad:ad||'dosya'})).then(x=>showToast('İndirilenler klasörüne kaydedildi: '+x,'green'))
+    .catch(e=>showToast(fisEskiSurum(e)?'Dosya indirmek için Mac uygulamasını güncelle (Ayarlar → Mac uygulaması)':'Dosya kaydedilemedi: '+String(e&&e.message||e).slice(0,80),fisEskiSurum(e)?'amber':'red'));};
+  const iptal=URL.revokeObjectURL.bind(URL);URL.revokeObjectURL=u=>setTimeout(()=>{try{iptal(u);}catch(e){}},60000); // dosya okunmadan adres silinmesin
+  const asil=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){if(mi(this)){kaydet(this.href,this.getAttribute('download'));return;}return asil.apply(this,arguments);};
+  document.addEventListener('click',e=>{const a=e.target&&e.target.closest?e.target.closest('a'):null;if(mi(a)){e.preventDefault();e.stopPropagation();kaydet(a.href,a.getAttribute('download'));}},true);
+})();
 function macCagir(k,a){return window.__TAURI_INTERNALS__.invoke(k,a||{});}
 async function macKaydol(){
   if(!macAktif()||!SB_TOKEN||USER_ROL==='goruntule')return false;

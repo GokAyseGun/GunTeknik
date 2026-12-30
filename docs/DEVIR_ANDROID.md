@@ -440,3 +440,4 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - Evrakta "Bu dönem fatura gelmedi" = 0 tutarlı ödeme satırı, işlem yok.
 - Hizmetler: Güvenlik Sistemleri ve Laminat Parke eklendi, İnternet ve Sıhhi Tesisat yeni kayıtta gizli (`islem_kategorileri.aktif=false`), eski kayıtlarda "(arşiv)".
 - Altı eski rapor işlevi, eski taksit penceresi, "Bu ay sonu / 3 ay / 6 ay…" kutuları kaldırıldı.
+- Mac: WKWebView `<a download>` blob indirmesini iptal eder. ERP'de `GT_MAC` bloğu bu tıklamaları yakalar → `dosya_kaydet(veri,ad)` (İndirilenler, aynı ad varsa `(2)`, Finder'da gösterir). Eski uygulamada "güncelle" uyarısı çıkar. mac-v15 ve sonrası.
