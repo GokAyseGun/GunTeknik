@@ -2094,7 +2094,7 @@ var __assign = (this && this.__assign) || function () {
         if (l.t === 'iflas')
             return __assign(__assign({}, r), { b: "".concat(ad(l.kim), " ").concat(l.ayrildi ? 'oyundan ayrıldı' : 'iflas etti'), a: (GS.olay || []).slice(-2).join(' '), tek: l.kim });
         if (l.t === 'kodes')
-            return __assign(__assign({}, r), { b: "".concat(ad(l.kim), " kodese girdi"), a: 'Sıra gelince çift atarak, kart kullanarak ya da ₺50 ödeyerek çıkar.', tek: l.kim, dg: function () { return 'Tamam'; } });
+            return __assign(__assign({}, r), { b: "".concat(ad(l.kim), " kodese girdi"), a: M.oz(GS, l.kim).af ? 'Kedi olduğu için sırası gelince bedava çıkar.' : M.haberVar(GS, 'af') ? 'Af sürüyor, sırası gelince bedava çıkar.' : 'Sıra gelince çift atarak, kart kullanarak ya da ₺50 ödeyerek çıkar.', tek: l.kim, dg: function () { return 'Tamam'; } });
         return __assign(__assign({}, r), { b: 'Devam', a: '' });
     }
     g.ONAY = { bilgi: bilgi };
@@ -4014,7 +4014,7 @@ var __values = (this && this.__values) || function(o) {
                 case 2:
                     c = _a.sent();
                     if (!c.ok)
-                        return [2, { hata: c.hata || '?', ic: c.ic }];
+                        return [2, c.ic || typeof c.hata !== 'string' ? null : { hata: c.hata }];
                     saatAl(c.simdi);
                     return [2, c];
                 case 3:
@@ -4204,7 +4204,7 @@ var __values = (this && this.__values) || function(o) {
     function tazele() {
         var _this = this;
         return tazeleniyor || (tazeleniyor = (function () { return __awaiter(_this, void 0, void 0, function () {
-            var c, n_1, i;
+            var c, z_1, n_1, i;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -4213,13 +4213,13 @@ var __values = (this && this.__values) || function(o) {
                     case 1:
                         c = _a.sent();
                         if (!c) {
-                            setTimeout(function () { if (izle && !D)
+                            z_1 = izle;
+                            setTimeout(function () { if (z_1 && izle === z_1)
                                 tazele(); }, 3000);
                             return [2];
                         }
                         if (c.hata) {
-                            if (!c.ic)
-                                kodEkr();
+                            kodEkr();
                             return [2];
                         }
                         if (!c.ayar.tv && !D) {
@@ -4769,12 +4769,16 @@ var __values = (this && this.__values) || function(o) {
     var ckOn = {};
     function carkOyna(s) {
         return __awaiter(this, void 0, void 0, function () {
-            var C, tut, k, key, X_1, im_1, L, z, i, q, hd, son, d, hh, e, cv;
+            var C, tut, k, key, x, X_1, im_1, L, z, i, q, hd, son, d, hh, e, cv;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
-                        C = s.cark, tut = C.n2 !== null, k = tut ? C.n2 : C.n1, key = tut ? 't' : C.aday.join();
+                        C = s.cark, tut = C.n2 !== null, k = tut ? C.n2 : C.n1, key = tut ? 't' : C.aday.map(function (i) { return i + ad(i) + D.kisi[i].piyon; }).join();
                         if (!!ckOn[key]) return [3, 4];
+                        if (!tut)
+                            for (x in ckOn)
+                                if (x !== 't')
+                                    delete ckOn[x];
                         if (!tut) return [3, 1];
                         X_1 = M.CARK.map(function (t) { return ({ y: tl(t), r: g.CARK3.RT[t] }); });
                         return [3, 3];

@@ -21,7 +21,7 @@
     if (l.t === 'artSon') return { ...r, b: l.kim === null ? `${yer(l.poz)} satılmadı` : `${yer(l.poz)}, ${M.nin(ad(l.kim))} oldu`, a: l.kim === null ? 'Kimse teklif vermedi.' : `Artırmayı ${tl(l.tutar)} ile kazandı.`, tek: l.kim };
     if (l.t === 'takas') { const t = l.tk, y = (m, p, k) => m.map(yer).concat(p ? [tl(p)] : [], k ? [`${k} çıkış kartı`] : []).join(', ') || 'hiçbir şey'; return { ...r, b: 'Takas oldu', a: `${ad(t.a)} verdi: ${y(t.am, t.ap, t.ak)}.\n${ad(t.b)} verdi: ${y(t.bm, t.bp, t.bk)}.` }; }
     if (l.t === 'iflas') return { ...r, b: `${ad(l.kim)} ${l.ayrildi ? 'oyundan ayrıldı' : 'iflas etti'}`, a: (GS.olay || []).slice(-2).join(' '), tek: l.kim };
-    if (l.t === 'kodes') return { ...r, b: `${ad(l.kim)} kodese girdi`, a: 'Sıra gelince çift atarak, kart kullanarak ya da ₺50 ödeyerek çıkar.', tek: l.kim, dg: () => 'Tamam' };
+    if (l.t === 'kodes') return { ...r, b: `${ad(l.kim)} kodese girdi`, a: M.oz(GS, l.kim).af ? 'Kedi olduğu için sırası gelince bedava çıkar.' : M.haberVar(GS, 'af') ? 'Af sürüyor, sırası gelince bedava çıkar.' : 'Sıra gelince çift atarak, kart kullanarak ya da ₺50 ödeyerek çıkar.', tek: l.kim, dg: () => 'Tamam' };
     return { ...r, b: 'Devam', a: '' };
   }
   g.ONAY = { bilgi };
