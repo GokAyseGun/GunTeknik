@@ -51,10 +51,12 @@
   function tikKur(v) { clearTimeout(tikT); if (!v || v.durum !== 'oyun' || !v.uyan) return; tikT = setTimeout(async () => { const c = await iste({ is: 'tik', izle }); if (!c || c.hata) { tikT = setTimeout(() => tikKur({ ...v, uyan: simdi() }), 3000); return; } if (c.ayni) { if (c.v > sonV()) return tazele(); if (c.uyan) tikKur({ ...v, uyan: Math.max(c.uyan, simdi() + 800) }); } else al(c); }, Math.max(60, v.uyan - simdi() + 90 + (v.kisi.filter(k => !k.bot && !k.yok).length + 1) * 750)); }
 
   let atlaF = null; const atla = () => { if (atlaF) atlaF(); }, hizi = () => (D ? { h: .62, y: 1.6 }[D.ayar.hiz] || 1 : 1) * (kuy.length > 3 ? .25 : kuy.length > 1 ? .6 : 1), bk = ms => new Promise(r => { const f = () => { clearTimeout(t); if (atlaF === f) atlaF = null; r(); }, t = setTimeout(f, ms * hizi()); atlaF = f; });
+  // Takılan bir adım TV'yi ve telefonları bekletemez
+  const sinirli = p => { let t; const bit = () => clearTimeout(t); return Promise.race([p, new Promise((_, x) => { t = setTimeout(() => x(new Error('adım uzun sürdü')), 40000); })]).then(x => { bit(); return x; }, e => { bit(); throw e; }); };
   async function isle() {
     if (islenen) return; islenen = true; try { while (kuy.length && izle) { const v = kuy.shift(), once = D; D = v; motorSec(v.ayar.harita); Y.gun(v.ayar.gun);
       if (v.durum === 'lobi') { GS = null; yer = { v: v.v, a: 99 }; if (yH !== v.ayar.harita) await sahneKur(v.ayar.harita); lobi(); bildir(); continue; } if (once.durum === 'lobi') { GS = null; if (yH !== v.ayar.harita) await sahneKur(v.ayar.harita); oyunEkr(); }
-      if (v.A && v.A.length) { mesgul = true; bekleme(); for (let i = 0; i < v.A.length; i++) { const a = v.A[i]; if (ekr !== 'oyun') break; Y.hiz(hizi()); try { await oynat(a); } catch (e) { console.warn('adım', a.t, e); GS = a.s; sahneKoy(); } GS = a.s; kartlar(); yer = { v: v.v, a: i + 1 }; bildir(); } mesgul = false; } else if (v.S) GS = v.S;
+      if (v.A && v.A.length) { mesgul = true; bekleme(); for (let i = 0; i < v.A.length; i++) { const a = v.A[i]; if (ekr !== 'oyun') break; Y.hiz(hizi()); try { await sinirli(oynat(a)); } catch (e) { console.warn('adım', a.t, e); GS = a.s; try { temizle(); sahneKoy(); } catch (z) {} } GS = a.s; kartlar(); yer = { v: v.v, a: i + 1 }; bildir(); } mesgul = false; } else if (v.S) GS = v.S;
       gecL.push([v.A.map(x => x.t).join('+'), Math.round(simdi() - v.bas)]); if (gecL.length > 60) gecL.shift(); yer = { v: v.v, a: 99 }; bildir(); hepsi(); if (v.durum === 'bitti') sonuc(); } } finally { islenen = false; mesgul = false; if (ekr === 'oyun' && D && D.durum !== 'bitti') hepsi(); }
   }
 

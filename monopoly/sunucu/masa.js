@@ -13,6 +13,9 @@
   const temiz = (s, n) => String(s == null ? '' : s).normalize('NFC').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
   const BOTAD = ['Bilgisayar Efe', 'Bilgisayar Naz', 'Bilgisayar Can', 'Bilgisayar Ela', 'Bilgisayar Ali'];
 
+  // Telefon sayfasının en düşük uygun sürümü: online.js içindeki SR ile birlikte artar
+  const SURUMU = 36, ESKI_OLMAZ = ['yap', 'katil', 'masaAc', 'masaGir', 'basla'];
+
   /* ---------- herkese açık görünüm: zarın tohumu, desteler, gizli teklifler ve hız zarının sırası çıkarılır ---------- */
   function acik(S) {
     const o = { ...S, o: S.o.map(({ hzL, hzB, ...x }) => x), is: S.is.map(i => i.tip === 'zarf' && !i.son ? { ...i, t: {} } : i) };
@@ -354,13 +357,16 @@
         if (h.t === 'yeniden') { sart(r.durum === 'bitti', 'Oyun daha bitmedi'); r.durum = 'lobi'; T.geri = []; T.S = null; T.k = null; T.uyan = T.son = 0; T.art = T.zf = T.tk = null; onaySil(T); r.kisi.forEach(x => { x.uzak = 0; }); r.kod = zar6(); return; }
         throw HATA('Bilinmeyen işlem');
       }); return { ...G, donus: kod }; },
+      // Telefondaki bekçinin yakaladığı sorun: kayda düşer ki nedeni sonradan bulunabilsin
+      async sorun(b) { const k = await kisiBul(b.jeton), a = 'sorun:' + k.id ; if (await depo.deneme(a, simdiki() - 600000) >= 10) return {}; await depo.denemeYaz([a], simdiki()); const y = x => String(x === undefined ? '' : x).replace(/[^\p{L}\p{N} .,:;()_\/-]/gu, ' ').slice(0, 160); console.error('SORUN', JSON.stringify({ sr: b.sr | 0, ne: y(b.ne), ek: y(b.ek), tip: y(b.tip), kn: b.kn | 0, v: b.v | 0, cihaz: y(b.cihaz) })); return {}; },
       /* sohbet */
       async soh(b) { const k = await kisiBul(b.jeton), r = await depo.kisa(k.id); sart(r, 'Masa kapatılmış'); const i = k.sira(r), m = temiz(b.m, 160); sart(m, 'Mesaj boş'); sart(await depo.deneme('soh:' + r.id + i, simdiki() - 10000) < 8, 'Biraz yavaş, mesajların geçiyor'); await depo.denemeYaz(['soh:' + r.id + i], simdiki()); const x = { i, ad: r.kisi[i].ad, m, an: simdiki() }; await depo.sohEkle(r.id, x); await yay(r.konu, 'soh', x); return x; }
     };
     async function dondu(k) { try { await islem(k.bul, async (r, T, simdi) => { const i = k.sira(r); if (!r.kisi[i].uzak) return false; r.kisi[i].uzak = 0; r.gor[i] = simdi; if (r.durum === 'oyun' && T.k && T.k.kim.includes(i)) { if (T.son) T.son = Math.max(T.son, simdi + 20000); if (!T.k.kim.some(uzakFn(r, simdi))) T.uyan = T.son; } }); } catch (e) {} }
     async function kaydir(r, i) { const y = {}; for (const a in r.gor) if (+a !== i) y[+a > i ? +a - 1 : a] = r.gor[a]; r.gor = y; await depo.gorKur(r.id, y); }
     function takasTemiz(x) { if (!x || typeof x !== 'object') return null; const L = a => Array.isArray(a) && a.length <= 28 && a.every(p => Number.isInteger(p) && p > 0 && p < 40) && new Set(a).size === a.length ? a.slice() : null, s = n => Number.isInteger(n) && n >= 0 && n < 1e6, am = L(x.am), bm = L(x.bm); return am && bm && [x.a, x.b, x.ap, x.bp, x.ak, x.bk].every(s) && x.a < EN && x.b < EN ? { a: x.a, b: x.b, am, bm, ap: x.ap, bp: x.bp, ak: x.ak, bk: x.bk } : null; }
-    return async (b, ip) => { try { sart(b && typeof b === 'object' && Object.hasOwn(IS, b.is), 'Bilinmeyen istek'); return { ok: 1, ...await IS[b.is](b, String(ip || '?').slice(0, 60)) }; } catch (e) { if (e && e.oyun) return { ok: 0, hata: e.message }; console.error(e); return { ok: 0, hata: 'Sunucuda bir sorun oldu, bir daha dene', ic: 1 }; } };
+    // Sayfası eski kalmış telefon yeni pencereleri tanımaz ve oyunu durdurur: hamlesi alınmaz, ne yapacağı söylenir
+    return async (b, ip) => { try { sart(b && typeof b === 'object' && Object.hasOwn(IS, b.is), 'Bilinmeyen istek'); sart(!ESKI_OLMAZ.includes(b.is) || b.sr >= SURUMU, 'Uygulama yenilendi. Sayfayı bir kez yenile, oyun kaldığı yerden sürer'); return { ok: 1, sr: SURUMU, ...await IS[b.is](b, String(ip || '?').slice(0, 60)) }; } catch (e) { if (e && e.oyun) return { ok: 0, hata: e.message }; console.error(e); return { ok: 0, hata: 'Sunucuda bir sorun oldu, bir daha dene', ic: 1 }; } };
   }
   g.MASA = { kur, ozet, acik, _: { karar, ilerlet, botOyna, motor } };
 })(globalThis);

@@ -1,7 +1,7 @@
 // Tapu Memuru: internet yokken de açılsın. ERP'nin önbelleğine dokunmaz.
 // Sayfanın kendisi önce ağdan gelir; sürüm numaralı dosyalar hiç değişmediği için doğrudan önbellekten, anında açılır.
-const CACHE = 'mono-v35';
-const DOSYA = ['./', 'index.html', 'oyun.css?v=35', 'online.css?v=35', 'veri.js?v=35', 'mugla.js?v=35', 'piyon.js?v=35', 'zar3b.js?v=35', 'model3b.js?v=35', 'para3b.js?v=35', 'cark3b.js?v=35', 'tahta3b.js?v=35', 'sahne.js?v=35', 'motor.js?v=35', 'haber.js?v=35', 'kayit.js?v=35', 'baglanti.js?v=35', 'ekran.js?v=35', 'onay.js?v=35', 'elzar.js?v=35', 'online.js?v=35', 'manifest.json', 'ikon-192.png', 'font/gabarito-latin.woff2', 'font/gabarito-latin-ext.woff2'];
+const CACHE = 'mono-v36';
+const DOSYA = ['./', 'index.html', 'oyun.css?v=36', 'online.css?v=36', 'veri.js?v=36', 'mugla.js?v=36', 'piyon.js?v=36', 'zar3b.js?v=36', 'model3b.js?v=36', 'para3b.js?v=36', 'cark3b.js?v=36', 'tahta3b.js?v=36', 'sahne.js?v=36', 'motor.js?v=36', 'haber.js?v=36', 'kayit.js?v=36', 'baglanti.js?v=36', 'ekran.js?v=36', 'onay.js?v=36', 'elzar.js?v=36', 'online.js?v=36', 'manifest.json', 'ikon-192.png', 'font/gabarito-latin.woff2', 'font/gabarito-latin-ext.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(DOSYA.map(d => new Request(d, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('mono-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

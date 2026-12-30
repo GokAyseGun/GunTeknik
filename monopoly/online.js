@@ -16,10 +16,14 @@
   const saatAl = t => { if (!t) return; const n = t - Date.now(); if (!ofs || n > ofs || ofs - n > 4000) ofs = n; };
 
   /* ---------- sunucu ---------- */
-  async function iste(b, sessiz) {
-    let c; try { const r = await fetch(SUNUCU, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }); c = await r.json(); } catch (e) { if (!sessiz) soyle('Sunucuya ulaşılamadı, internetini kontrol et'); return null; }
+  // Sayfanın sürümü. Sunucu daha yenisini isterse sayfa kendini yeniler ve masaya döner; aynı sürüm için bir kez denenir
+  const SR = 36, OT = { oku(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, yaz(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+  function sayfaYenile(ad, y) { if (OT.oku(ad) === String(y) || !OT.yaz(ad, y)) return false; location.replace(location.pathname + '?y=' + SR + '-' + Date.now().toString(36) + location.hash); return true; }
+  async function iste(b, sessiz) { b = { ...b, sr: SR };
+    // Cevap gelmezse 15 saniyede vazgeçilir, yoksa düğmeler basılmaz kalır
+    let c; const kes = g.AbortController ? new AbortController() : null, kt = setTimeout(() => { if (kes) kes.abort(); }, 15000); try { const r = await fetch(SUNUCU, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b), signal: kes ? kes.signal : undefined }); c = await r.json(); clearTimeout(kt); } catch (e) { clearTimeout(kt); if (!sessiz) soyle('Sunucuya ulaşılamadı, internetini kontrol et'); return null; }
     if (!c.ok && typeof c.hata !== 'string') { if (!sessiz) soyle('Sunucu şu an cevap vermedi, bir daha dene'); return null; }
-    if (!c.ok) { if (!sessiz) soyle(c.hata || 'Olmadı, bir daha dene'); return sessiz ? { hata: c.hata, ic: c.ic } : null; } saatAl(c.simdi); return c;
+    if (!c.ok) { if (!sessiz) soyle(c.hata || 'Olmadı, bir daha dene'); return sessiz ? { hata: c.hata, ic: c.ic } : null; } saatAl(c.simdi); if (c.sr > SR) sayfaYenile('onl_sr', c.sr); return c;
   }
   let sT = 0; function soyle(m) { let e = kok && $('.oMesaj'); if (!e) return; e.textContent = m; e.classList.add('var'); clearTimeout(sT); sT = setTimeout(() => e.classList.remove('var'), 3200); }
 
@@ -36,7 +40,8 @@
   const tvAcik = () => !!(D && D.ayar.tv), tvVar = () => tvAcik() && D.durum !== 'lobi' && Date.now() - tvS < 14000, tvMod = () => ben >= 0 && tvVar() && tvG !== 0;
   function tvGeldi(v) { tvS = Date.now(); if (v && (v.v > tvY.v || v.v === tvY.v && v.a > tvY.a)) tvY = { v: v.v, a: v.a }; tvDenet(); }
   // TV'nin bir adımı bitirmesini bekler; TV susarsa beklemez
-  const tvBekle = async (v, a, en = 26000) => { const t0 = Date.now(); while (kok && !hizli && tvVar() && !(tvY.v > v || tvY.v === v && tvY.a >= a) && Date.now() - t0 < en) await new Promise(r => setTimeout(r, 90)); };
+  // Bir hamlede bir kez boşuna beklediyse kalan adımlarda hiç beklemez
+  let tvBos = 0; const tvBekle = async (v, a, en = 26000) => { const t0 = Date.now(); if (tvBos === v) return; while (kok && !hizli && tvVar() && !(tvY.v > v || tvY.v === v && tvY.a >= a) && Date.now() - t0 < en) await new Promise(r => setTimeout(r, 90)); if (Date.now() - t0 >= en) tvBos = v; };
   function tvDenet() {
     if (!kok || !D) return; if (!tvAcik()) { if (tvOnce) { tvOnce = false; tvDuzen(); } return; } if (tvG === undefined) { const k = K.oku('onl_tvg', null); if (k && k.id === D.id) tvG = k.g; else if (ben >= 0 && !P && (ekr === 'oyun' || ekr === 'lobi')) { tvG = 1; pen('tvsor'); } }
     const v = tvVar(); if (v !== tvOnce) { tvOnce = v; if (!v && D.durum !== 'lobi') soyle('TV bağlantısı koptu, tahta telefona döndü'); tvDuzen(); } }
@@ -120,12 +125,14 @@
   let islenen = null; let atla = null; const bk = ms => new Promise(r => { const t = setTimeout(bit, ms * hizi()); function bit() { clearTimeout(t); if (atla === bit) atla = null; r(); } atla = bit; });
   const OKU = { kayit: 1, kurallar: 1, kisi: 1, tapular: 1, kare: 1, haberler: 1, ozellik: 1 };
   let hizli = 0; const hizi = () => hizli ? .04 : az ? .35 : (D ? { h: .62, y: 1.6 }[D.ayar.hiz] || 1 : 1) * (kuy.length > 3 ? .25 : kuy.length > 1 ? .6 : 1);
+  // Hiçbir adım oyunu bekletemez: ekranı kapanan ya da takılan telefonda adım yarım kalırsa son hali konur
+  const ADIM_EN = 40000, sinirli = (p, ms = ADIM_EN) => { let t; return Promise.race([p, new Promise((_, x) => { t = setTimeout(() => x(new Error('adım uzun sürdü')), ms); })]).finally(() => clearTimeout(t)); };
   async function isle() {
     if (islenen) return; islenen = 1; let sonra = 0; try { while (kuy.length && kok) {
       const v = kuy.shift(), once = D; if (v.ayar.tv && !(once && once.ayar.tv)) tvS = Date.now(); D = v; D.konu = konu; if (once && !!once.ayar.tv !== !!v.ayar.tv) tvDenet(); motorSec(v.ayar.harita); if (v.durum === 'lobi') { if (once.durum !== 'lobi') { penKapat(); sonra = 1; kuy.length = 0; break; } lobiEkr(); continue; }
       if (once && once.durum === 'lobi') { GS = null; penKapat(); await oyunEkr(); }
       if (v.k && v.k.tip === 'zarf' && !(once.k && once.k.tip === 'zarf' && once.zf && v.zf && once.zf.tur === v.zf.tur)) teklifim = undefined; if (v.k && v.k.tip === 'zarf' && v.zf && !v.zf.yazan.includes(ben)) teklifim = undefined;
-      if (v.A && v.A.length) { mesgul = true; if (P && P.ad === 'takas') penKapat(); panelCiz(); let sr = 0; for (const a of v.A) { if (!kok || ekr !== 'oyun') break; sr++; if (tvMod()) { await tvBekle(v.v, sr); if (!kok) break; const g0 = GS; GS = a.s; gelenPara(g0, a); kartlar(); ustCiz(); elCiz(); panelCiz(); continue; } g.SAHNE.sure = hizi(); try { if (SH && SH.eski) { SH.eski = 0; sahneKoy(); } const g0 = GS; await oynat(a); gelenPara(g0, a); } catch (e) { console.warn('adım', a.t, e); GS = a.s; sahneKoy(); } kartlar(); } if (tvVar() && !tvMod()) await tvBekle(v.v, 99, 7000); if (tvMod() && SH) SH.eski = 1; mesgul = false; }
+      if (v.A && v.A.length) { mesgul = true; if (P && P.ad === 'takas') penKapat(); panelCiz(); let sr = 0; for (const a of v.A) { if (!kok || ekr !== 'oyun') break; sr++; if (tvMod()) { await tvBekle(v.v, sr); if (!kok) break; const g0 = GS; GS = a.s; dene(() => gelenPara(g0, a), 'gelen'); hepsi(); continue; } g.SAHNE.sure = hizi(); try { if (SH && SH.eski) { SH.eski = 0; sahneKoy(); } const g0 = GS; await sinirli(oynat(a)); gelenPara(g0, a); } catch (e) { console.warn('adım', a.t, e); sorun('adım ' + a.t, e.message); GS = a.s; try { sahneKoy(); } catch (z) {} } kartlar(); } if (tvVar() && !tvMod()) await tvBekle(v.v, 99, 7000); if (tvMod() && SH) SH.eski = 1; mesgul = false; }
       else if (v.S) GS = v.S;
       // Okunan pencere, başkaları oynarken açık kalır; yeni bir karar bu oyuncuyu beklerse kapanır ki düğmesi görünsün
       if (P && OKU[P.ad] && v.durum === 'oyun' && v.k && v.k.kim.includes(ben) && v.kn !== once.kn) penKapat(); hepsi(once); if (P && P.ad === 'takas' && P.gelen && !(v.tk)) penKapat(); if (P) penCiz();
@@ -186,7 +193,7 @@
   addEventListener('resize', () => { clearTimeout(boyAyar.t); boyAyar.t = setTimeout(boyAyar, 120); });
   let kilit = null; async function uyanik() { try { if (kok && ekr === 'oyun' && navigator.wakeLock && document.visibilityState === 'visible' && (!kilit || kilit.released)) kilit = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
-  const hepsi = () => { if (!kok || ekr !== 'oyun' || !D) return; elCiz(); ustCiz(); kartlar(); panelCiz(); sayac(); };
+  const hepsi = () => { if (!kok || ekr !== 'oyun' || !D) return; dene(elCiz, 'el'); dene(ustCiz, 'üst'); dene(kartlar, 'kartlar'); panelCiz(); sayac(); };
   const haberY = h => V.HABER[h.k].s.replace('{yer}', h.grup ? M.grupKare(h.grup).map(p => V.KARE[p].ad).join(', ') : '');
   function ustCiz() { const e = $('.oTur'); if (!e || !GS) return; const H = GS.haber && GS.asama !== 'haber' ? GS.haber.ak.filter(h => V.HABER[h.k].s) : [], sr = GS.sure ? Math.max(0, Math.ceil((M.kr(GS).sureDk * 60000 - GS.sure.gecen) / 60000)) : null; e.innerHTML = `<b>${GS.asama === 'ilk' ? 'Başlıyor' : `${GS.tur}. tur`}</b>${sr !== null && GS.asama !== 'bitti' ? `<span>${sr} dk kaldı</span>` : ''}${GS.sonTur ? '<span class="k">Son tur</span>' : ''}${H.map(h => `<button class="k" data-on="haberler">${kac(V.HABER[h.k].b)}</button>`).join('')}${!H.length && M.kr(GS).otopark && GS.otopark ? `<span>Otopark ${tl(GS.otopark)}</span>` : ''}`; const s = $('.oSay'); s.hidden = !okunmadi; s.textContent = okunmadi > 9 ? '9+' : okunmadi; }
   // Oyuncu kartları: para, renk renk tapular, kodes ve bağlantı
@@ -202,7 +209,7 @@
 
   /* süre halkası ve son saniyeler */
   function sayac() {
-    if (!kok || ekr !== 'oyun' || !D) return; if (EZ) EZ.yerles(); tvDenet(); kok.classList.toggle('suresiz', !D.son); const T = D.durum === 'oyun' && D.k && !mesgul ? D.son - simdi() : -1, top = Math.max(1, D.son - D.bas), u = T < 0 ? 0 : Math.min(1, T / top), s = Math.max(0, Math.ceil(Math.min(T, top) / 1000)), bana = D.k && D.k.kim.includes(ben);
+    if (!kok || ekr !== 'oyun' || !D) return; dene(bekci, 'bekçi'); if (EZ) EZ.yerles(); tvDenet(); kok.classList.toggle('suresiz', !D.son); const T = D.durum === 'oyun' && D.k && !mesgul ? D.son - simdi() : -1, top = Math.max(1, D.son - D.bas), u = T < 0 ? 0 : Math.min(1, T / top), s = Math.max(0, Math.ceil(Math.min(T, top) / 1000)), bana = D.k && D.k.kim.includes(ben);
     $$('.ok').forEach((e, i) => { const c = e.querySelector('circle'); c.style.strokeDashoffset = D.k && D.k.kim.includes(i) && T > 0 ? 125.7 * (1 - u) : 125.7; });
     const e = kok.querySelector('.oSure'); if (e) { e.style.setProperty('--u', u); e.classList.toggle('az', T > 0 && s <= 10); const b = e.querySelector('b'); if (b) b.textContent = T > 0 ? s : 0; } const f = kok.querySelector('.oPen .oSure'); if (f && f !== e) { f.style.setProperty('--u', u); f.querySelector('b').textContent = T > 0 ? s : 0; }
     // Onay bekleyen oyuncuya 20 saniyede bir hafif ses: TV'yle oynarken de telefondan gelir
@@ -216,7 +223,33 @@
   const ad = i => D.kisi[i] ? D.kisi[i].ad : '', sureC = '<div class="oSure"><i></i><b></b></div>', dg = (is, y, s = '', ek = '') => `<button class="oDug ${s}" data-on="${is}" ${ek}>${y}</button>`;
   const kiraOzet = p => { const k = V.KARE[p]; return k.tip === 'arsa' ? `<div class="oKira">${['Arsa', '1 ev', '2 ev', '3 ev', '4 ev', 'Otel'].map((a, i) => i === 4 && M.kr(GS).otel3 ? '' : `<span>${a}<b>${k.kira[i].toLocaleString('tr-TR')}</b></span>`).join('')}</div>` : k.tip === 'ist' ? `<div class="oKira">${[25, 50, 100, 200].map((x, i) => `<span>${i + 1} yer<b>${x}</b></span>`).join('')}</div>` : '<p class="oNot">Tek idare zarın 4 katı, ikisi birden 10 katı.</p>'; };
   const tapuK = (p, ek = '') => { const k = V.KARE[p], G = V.GRUP[k.grup]; return `<article class="oTapu" style="--c:${G.renk};--y:${G.yazi}"><h2><span>${kac(k.ad)}</span><span>${tl(k.fiyat)}</span></h2><div>${ek}</div></article>`; };
+  // Panel çizilemezse ya da karar tanınmazsa oyuncu yine de düğmesiz kalmaz
+  function yedekP() {
+    const k = D.k, y = (v, ad_, ek = '') => dg('h', ad_, 'ana', `data-v="${v}" ${ek}`), o = D.on || {}, t = o.tutar || o.pay && o.pay[ben] || o.ode || 0, al_ = o.n === 'kasa' || o.n === 'kart' && !o.ode;
+    const L = { onay: () => y('onay', al_ || !t || o.n === 'cark' || o.n === 'zarf' ? 'Tamam' : `${tl(t)} öde`), zar: () => y('zar', 'Zar at'), kodes: () => y('zar', 'Çift için zar at'), al: () => y('al', 'Tapuyu al') + y('almadi', 'Alma'), bitir: () => y('bitir', 'Turu bitir'), gaz: () => y('gaz', 'Devam'), ulasim: () => y('ulasim', 'Burada kal'), otobus: () => GS.is[0].sec.map(n => y('otobus', n + ' kare', `data-n="${n}"`)).join(''), artirma: () => y('cekil', 'Çekil'), zarf: () => dg('zarfYok', 'Teklif verme', 'ana'), takas: () => dg('tkC', 'Reddet', 'ana', 'data-v="ret"'), borc: () => dg('tapular', 'Tapularımdan para bul', 'ana') };
+    let h = ''; try { h = L[k.tip] ? L[k.tip]() : ''; } catch (e) {} return `<div class="oDurum"><b>Oyun seni bekliyor</b></div>${h}${dg('yenile', 'Ekranı yenile', 'sade')}`;
+  }
+  const dene = (f, ne) => { try { f(); return true; } catch (e) { console.warn('çizim', ne, e); sorun('çizim ' + ne, e.message); return false; } };
   function panelCiz() {
+    const e = $('.oPanel'); if (!e) return; const bana = () => D && D.durum === 'oyun' && D.k && !mesgul && GS && D.k.kim.includes(ben), ok = dene(panelCiz_, 'panel');
+    if (bana() && (!ok || !e.querySelector('button'))) { const h = yedekP(); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; if (ok) sorun('boş panel', D.k.tip); } }
+  }
+  // Bekçi: karar bu oyuncuyu beklerken düğmesi görünmüyorsa önce ekranı tazeler, yetmezse sayfayı yeniler
+  let sorunS = 0; function sorun(ne, ek) { if (!jeton || ++sorunS > 6) return; iste({ is: 'sorun', jeton, ne, ek: String(ek || '').slice(0, 150), tip: D && D.k ? D.k.tip : '', kn: D ? D.kn : 0, v: D ? D.v : 0, cihaz: navigator.userAgent.slice(0, 150) }, 1); }
+  const bk_ = { an: 0, t0: 0, kac: 0, m0: 0, mv: '' };
+  function bekci() {
+    const z = Date.now(); if (z - bk_.an < 900) return; const ara = z - bk_.an; bk_.an = z; if (ara > 5000) { bk_.t0 = bk_.m0 = 0; return; } // telefon yeni uyandı
+    if (!D || D.durum !== 'oyun' || document.visibilityState !== 'visible' || tazeleniyor || bekler) { bk_.t0 = bk_.m0 = 0; return; }
+    // Oynatma aynı yerde bir dakikadan uzun kalmışsa takılmıştır
+    const yer = `${D.v}|${GS && GS.hamle}|${GS && GS.is.length}|${tvY.v}|${tvY.a}`; if (!mesgul || bk_.mv !== yer) { bk_.mv = yer; bk_.m0 = mesgul ? z : 0; } const takili = mesgul && bk_.m0 && z - bk_.m0 > 60000;
+    const bana = D.k && D.k.kim.includes(ben) && !mesgul; let gor = true; if (bana) { const L = $$('.oPanel button').filter(b => b.offsetWidth && b.offsetHeight); gor = L.length > 0; if (gor && !P) { const b = L.find(x => !x.disabled) || L[0], q = b.getBoundingClientRect(); if (q.top > innerHeight - 24 || q.bottom < 24) b.scrollIntoView({ block: 'center' }); } }
+    // Başka pencere açıkken gelen karar o pencerede de haber verilir
+    const c = $('.oPen'), s = c && c.querySelector('.oSr'), ist = bana && P && !['takas', 'takasKim', 'tapular', 'kare', 'onay', 'tvsor'].includes(P.ad); if (ist && !s) c.prepend(el('<button class="oSr" data-on="kapat">Oyun seni bekliyor</button>')); else if (!ist && s) s.remove();
+    if (gor && !takili) { bk_.t0 = 0; bk_.kac = 0; return; } if (!bk_.t0) { bk_.t0 = z; if (!takili) return; }
+    if (bk_.kac === 0 && (takili || z - bk_.t0 > 2500)) { bk_.kac = 1; bk_.t0 = z; bk_.m0 = 0; sorun(takili ? 'takıldı' : 'düğme yok', yer); const e = $('.oPanel'); if (e) e.dataset.h = ''; tazele(); }
+    else if (bk_.kac === 1 && z - bk_.t0 > 9000) { bk_.kac = 2; sorun('sayfa yenilendi', yer); sayfaYenile('onl_bk', D.v); }
+  }
+  function panelCiz_() {
     const e = $('.oPanel'); if (!e) return; kok.classList.toggle('onayda', !!(GS && D.k && D.k.tip === 'onay' && D.on && !mesgul && D.durum === 'oyun')); kok.classList.toggle('kodesK', !!(GS && D.k && D.k.tip === 'kodes' && D.k.kim.includes(ben) && !mesgul && D.durum === 'oyun')); if (!GS) { e.innerHTML = ''; return; } const S = GS, k = D.k; let h = '', im = '';
     if (D.durum === 'ara') { h = `<div class="oDurum"><b>${D.oto ? 'Kimse kalmayınca oyun durdu' : 'Oyuna ara verildi'}</b><p>Masa olduğu gibi saklanıyor, başka gün de sürebilir.</p></div>${yetki() ? dg('devamE', 'Oyuna devam et', 'ana') : `<p class="oNot">Masayı açan devam ettirince sürer.</p>`}`; }
     else if (D.durum === 'bitti' && !mesgul) h = `<div class="oDurum"><b>Oyun bitti</b></div>${dg('sonucE', 'Sonuçları göster', 'ana')}`;

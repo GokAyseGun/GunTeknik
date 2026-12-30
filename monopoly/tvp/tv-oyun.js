@@ -4371,6 +4371,7 @@ var __values = (this && this.__values) || function(o) {
     var atla = function () { if (atlaF)
         atlaF(); }, hizi = function () { return (D ? { h: .62, y: 1.6 }[D.ayar.hiz] || 1 : 1) * (kuy.length > 3 ? .25 : kuy.length > 1 ? .6 : 1); }, bk = function (ms) { return new Promise(function (r) { var f = function () { clearTimeout(t); if (atlaF === f)
         atlaF = null; r(); }, t = setTimeout(f, ms * hizi()); atlaF = f; }); };
+    var sinirli = function (p) { var t; var bit = function () { return clearTimeout(t); }; return Promise.race([p, new Promise(function (_, x) { t = setTimeout(function () { return x(new Error('adım uzun sürdü')); }, 40000); })]).then(function (x) { bit(); return x; }, function (e) { bit(); throw e; }); };
     function isle() {
         return __awaiter(this, void 0, void 0, function () {
             var v, once, i, a, e_2;
@@ -4428,7 +4429,7 @@ var __values = (this && this.__values) || function(o) {
                         _a.label = 10;
                     case 10:
                         _a.trys.push([10, 12, , 13]);
-                        return [4, oynat(a)];
+                        return [4, sinirli(oynat(a))];
                     case 11:
                         _a.sent();
                         return [3, 13];
@@ -4436,7 +4437,11 @@ var __values = (this && this.__values) || function(o) {
                         e_2 = _a.sent();
                         console.warn('adım', a.t, e_2);
                         GS = a.s;
-                        sahneKoy();
+                        try {
+                            temizle();
+                            sahneKoy();
+                        }
+                        catch (z) { }
                         return [3, 13];
                     case 13:
                         GS = a.s;
