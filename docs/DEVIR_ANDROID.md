@@ -12,7 +12,7 @@ Bu dosya yeni bir sohbete başlarken bağlamı aktarmak için yazıldı. Yeni so
 
 ## 2. Mevcut sistem
 - Depo: `GokAyseGun/GunTeknik` (eski adı gokaysegun/gunteknik). Yayın: https://gokaysegun.github.io/GunTeknik/ (GitHub Pages, `.github/workflows/deploy.yml`).
-- Tek dosya ERP: `index.html` (~1,6 MB, HTML+CSS+JS). Ayrıca `sw.js` (service worker, önbellek `gunteknik-v13`), `manifest.json` (kısayol: `./?arama=bugun`), `onay.html`, `villa.html`, `elkitabi/` (index, hesap, semalar, teori, ortak.css, ortak.js).
+- Tek dosya ERP: `index.html` (~1,6 MB, HTML+CSS+JS). Ayrıca `sw.js` (service worker, önbellek `gunteknik-v14`), `manifest.json` (kısayol: `./?arama=bugun`), `onay.html`, `villa.html`, `elkitabi/` (index, hesap, semalar, teori, ortak.css, ortak.js).
 - Supabase projesi: `zfflnrerdevnflchscqe` (REST + Auth; anon anahtar index.html içinde `SB_KEY`). Giriş: Supabase Auth e-posta/şifre; oturum `SB_TOKEN`, rol `USER_ROL` (`goruntule` = salt okunur).
 - Temalar: Koyu, Açık, Sistem, Zarif, Chill (`data-tema`, localStorage `gt_tema`).
 
@@ -311,7 +311,7 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - **ERP aktarımı:** her ödeme/harcamada zorunlu seçim: yeni işlem (tahsilat → İşletme Geliri + `islem_kalemleri` aylık/ekstra/malzeme, malzeme `malzeme_tutar`'a; harcama → İşletme Gideri) · mevcut işleme bağla (`vlAdaylar`, aynı tutar ±5 gün mükerrer uyarısı) · sadece villa kaydı. Düzenlemede "işlemi de güncelle", silmede "işlemle birlikte sil" sorulur. İşlemler sayfasında villa sahibine (gelir) ya da villa alışlarında kullanılan firmaya (gider) işlem girilirken `#mi-villa-kutu` hatırlatması; bağlı işlem silinirken villa kaydı sorulur.
 - **Diğer bağlantılar:** proje/teklif müşteri seçicisinde "🏡 Villa / Otel" (`vlAcListe`, değer `v<id>`); kasa tahmini iş hattına villa ödemeleri (`vlIsHatti`), villaya bağlı gelirler `proj` akışında; takvimde planlı ziyaretler (🏡 Villa düğmesi, `vlTkOlay`); telefon bildirimleri (ödeme dönemi başı/son gün/gecikme, ziyaret sabahı), açılış uyarısı, bildirim merkezi (`🏡` önekli).
 - **Rapor:** aylık, Türkçe/İngilizce (`VL_DIL`), görsel (html2canvas, 540 px) · link (`villa_raporlar`, 36 hane token) · yazdır. İç notlar (villa, ziyaret, hareket notları) rapora ve mesaja hiç girmez.
-- **Geçmiş:** Villa Zakkum'un Ağustos–Ekim Nico işlemleri tahsilat olarak bağlandı (kırılım `islem_kalemleri`nden; dönem pencereye göre: 01.08→Ağu, 27.08→Eyl, 28.09→Eki, 27.10→Kas), kalemlerdeki işçilikler ekstra iş olarak, villa notlu giderler harcama olarak (benzin "yansıtılmaz"). Proje 11 villaya bağlandı.
+- **Geçmiş:** İlk villanın Ağustos–Ekim işlemleri tahsilat olarak bağlandı (kırılım `islem_kalemleri`nden), kalemlerdeki işçilikler ekstra iş olarak, villa notlu giderler harcama olarak (benzin "yansıtılmaz"). Dönemler 30 Aralık'ta düzeltildi: ödeme, alındığı ayın ödemesidir (bkz. 6af).
 
 ## 6y. Fiş sayfası (11 Kasım 2026)
 - **Liste** (`fisListe`): işletme gelirleri (şahsi gelir ve borç/kredi/hak ediş hareketleri hariç; taksit grupları tek fiş) + tamamlanmış ama ödemesi kayda geçmemiş projeler (`projeFisToplam` − bağlı gelirler). Arama, filtre (Tümü/Ödendi/Bekleniyor/Proje), işlem ve proje detayında "🧾 Fiş".
@@ -395,7 +395,7 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - `gdAySonu()` = ay sonu / gelecek ay sonu kasa (grafikle aynı motor, 300 senaryo).
 - Karne: her ayın ilk 5 gününde `grafik_tahmin_kayitlari` (metrik `gider`, `ozet {ay,toplam,low,high,kutular,kasa}`) kendiliğinden yazılır; önceki aylar `*` ile geriye dönük deneme.
 - Yıllık/sezonluk evrak: `evBeklenen(e, hedefGün)` enflasyonla büyütür. Kredi: son taksit kalan borç kadar; taksitten az ödenen ay da ödenmiş sayılır.
-- Borç formunda "Bu para kasaya girmedi" (`#mb-kasasiz`): yalnız `banka_kredileri` kaydı açılır, kasa/gelir değişmez. Barış'ın kart borcu (id 5) böyle: 19.678 TL, ayın 1–11'i, 5.000 × 3 + 4.678.
+- Borç formunda "Bu para kasaya girmedi" (`#mb-kasasiz`): yalnız `banka_kredileri` kaydı açılır, kasa/gelir değişmez. Örnek: kart borcu.
 - "Vergi" ölçüsü artık "Harcama" içindeki "harc"ı vergi saymaz. Eski Google Ads / Claude kayıtları Reklam - Pazarlama ve Yazılım / Abonelik'e taşındı.
 - Geriye dönük sınama (ay başı, gerçek kayıtlar): Eylül 104b/123b, Ekim 102b/88b, Kasım 86b/76b, Aralık 82b/95b.
 
@@ -408,3 +408,35 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - ERP → Ayarlar → Android kartı: "Şimdi dene" (`kartDene`), "Kilit ekranı izni" (`kartAyari`). Bildirimden `./?kisi=ID`.
 - Google Rehber: `googleKisiGonder` aynı kaydı `kisiler.google_kaynak` → takma ad kodu → ad sırasıyla bulur; ad değişince ikinci kayıt açılmaz. 
 - **Rehbere kaydet** (Gökay'ın kararı): telefona hiçbir şey yazılmaz. Düğme ERP'yi `./?yenikisi=1&tel=&kaynak=&ad=` ile açar → `yeniKisiAc` → Yeni Kayıt penceresi dolu gelir → kaydedince `googOnayAc` Google Rehber'e aktarılsın mı diye sorar. Numara ERP'de varsa o kişi açılır. `rehber_kisi_ekle` RPC'si artık kullanılmıyor (yalnız sürüm 33 kullanıyordu).
+
+## 6af. Denetim düzeltmeleri, yedek, dosya güvenliği (30 Aralık 2026)
+**Güvenlik**
+- `ekler` ve `villa-files` depoları özel. Tabloda kalıcı `/object/public/…` adresi durur; `sbFetch` GET'te `DOSYA_TABLO` satırlarını `dosyaImzala` ile 7 günlük imzalı linke çevirir, yazarken `dosyaKalici` geri çevirir. Uzantı kontrolü `dosyaUzantisi(u)`, depo yolu `dosyaYol(u)`. Ortak dosya (proje → işlem kopyası) `ekDosyaBosaCikti` ile yalnız kimse kullanmıyorsa silinir.
+- `teklif_onay_getir` yalnız gösterilecek alanları döner; `durum` `Kapali` / `SuresiDoldu` olabilir. `teklif_onayla` → `tamam | zaten | kapali | suresi_doldu | yok | gecersiz`.
+- Anon'un hiçbir tabloda hakkı yok. `erp_degisim` yalnız `erp_uye()`. ERP sahibini başka üye değiştiremez (`_erp_sahip_koru`).
+- Bu depo herkese açık: müşteri/personel adı, tutar, e-posta YAZMA.
+
+**Yedek**: `yedekler` tablosu, `_yedek_al(tur)`; cron `erp-yedek` 01:23 UTC; 14 gün + 8 pazartesi + son 10 elle. RPC (yalnız sahip): `yedek_liste`, `yedek_getir(id)`, `yedek_al`. ERP: Ayarlar → Yedekler (`exportData`, `yedekKartCiz`). Geri yükleme düğmesi yok; gerekirse JSON'dan SQL ile.
+
+**Veritabanının kendiliğinden yaptıkları** (ERP'de tekrar yazma)
+- `kredi_odemeleri` ekle/değiştir/sil → `banka_kredileri` kalan, ödenen, taksit, durum. Borç ödemesi hep `krediOdemeYaz(k,o,islem)` ile; `banka_kredileri` elle PATCH edilmez.
+- `islemler` silinince: hak ediş/ödeme satırları, borç ödemesi, işlemden doğan vergi satırı silinir, stok geri gelir, evrak ödemesi/teklif/ajanda bağı boşalır.
+- `islemler.tutar` değişince bağlı evrak ödemesi, personel ödemesi, borç ödemesi aynı tutara gelir.
+- `Bekliyor → Tamamlandı`: kişinin bağlanmamış `odemeler` satırları işleme sayılır (`_islem_mahsup`, `odemeler.islem_id`; büyükse bölünür). ERP'de `i.mahsup`; kasaya `tutar − mahsup` girer, bağlı ödeme cari bakiyeye girmez. Önizleme `mahsupOnizle(i)`.
+
+**Para kuralları**
+- Borç/kredi hareketi (`finansMi(i)`) hiçbir gelir-gider toplamına girmez; `calcFinans().finGiris/finCikis`, Özet'te ayrı kutu, grafikte `finans`.
+- "Toplam Alacak / Verecek" = cari + villa + borçların kalan tamamı (Açık Hesaplar ile aynı).
+- Personel bakiyesi yalnız `Hak Edis` − `Avans/Ödeme`. SGK gider işlemidir, alacaktan düşmez. Bordro/maaş detayı `personelAyHesap`.
+- Personel payı: yüzde, malzeme hariç tutar üzerinden; varsayılan %25. `hakEdisYaz(islemId, kişiler, tarih, etiket, tarihDeğişti)` satırları eşitler. Kayıtlı tutar yüzdeyle uyuşmuyorsa elle girilmiş sayılır ve korunur. Villa ödeme formunda pay aylık + ekstra üzerinden (`VL.har.pay`, `vlPay*`).
+- Proje: `projeAlinan(id)` (ara ödeme + tekliften gelen) düşülür, yalnız kalan yazılır; `teklifIslemeCevir` da öyle.
+- Taksit: `ayEkle` (gün taşmaz), `taksitBol` (kuruş son taksitte). Borç hatırlatması `krediDonem(k)`: sıradaki ödenmemiş taksit.
+- KDV yalnız işlemden okunur (`vergi_faturalari` elle girilenler için). KDV hatırlatmaları `grafik ayarı vergi.kdv` açıkken; Vergi sayfasındaki kutu.
+- Villa ödemesi alındığı ayın ödemesidir (pencere 20–25).
+
+**Diğer**
+- Kalem yazımı `kalemleriYaz` (önce yaz, sonra eskiyi sil). Düzenlemede okunamayan bölüm (`_miKalemYuklendi`, `_miPayYuklendi`) kaydedilmez.
+- Okunamayan tablo → `okunamadiGoster` şeridi. Ham sunucu hatası `hataYaz` ile çevrilir.
+- Evrakta "Bu dönem fatura gelmedi" = 0 tutarlı ödeme satırı, işlem yok.
+- Hizmetler: Güvenlik Sistemleri ve Laminat Parke eklendi, İnternet ve Sıhhi Tesisat yeni kayıtta gizli (`islem_kategorileri.aktif=false`), eski kayıtlarda "(arşiv)".
+- Altı eski rapor işlevi, eski taksit penceresi, "Bu ay sonu / 3 ay / 6 ay…" kutuları kaldırıldı.

@@ -45,6 +45,10 @@ const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 const params = new URLSearchParams(window.location.search);
 const token = params.get('token');
 
+// Müşteriye ait metinler sayfaya olduğu gibi yazılmaz
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function tarihYaz(x){return x?new Date(String(x).slice(0,10)+'T12:00:00').toLocaleDateString('tr-TR'):'';}
+function kutu(ikon,baslik,yazi){document.getElementById('icerik').innerHTML='<div style="text-align:center;padding:12px 0;"><div style="font-size:44px;margin-bottom:10px;">'+ikon+'</div><h1 style="margin-bottom:8px;">'+esc(baslik)+'</h1><div class="sub" style="margin:0;">'+esc(yazi)+'</div></div>';}
 function fmt(n){
   if(!n&&n!==0) return '—';
   return Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -67,12 +71,14 @@ async function yukle(){
       return;
     }
     const t = data[0];
+    if(t.durum === 'Kapali'){kutu('🔒','Teklif kapatıldı','Bu teklif artık geçerli değil. Güncel teklif için Gün Teknik ile iletişime geçebilirsiniz.');return;}
+    if(t.durum === 'SuresiDoldu'){kutu('⌛','Teklifin süresi doldu',(t.gecerlilik_tarihi?'Geçerlilik tarihi '+tarihYaz(t.gecerlilik_tarihi)+' idi. ':'')+'Fiyatlar değişmiş olabilir; güncel teklif için bizimle iletişime geçebilirsiniz.');return;}
     if(t.durum === 'Onaylandı'){
       document.getElementById('icerik').innerHTML = `
         <div class="success" style="display:block">
           <div style="font-size:48px;margin-bottom:12px;">✅</div>
           <h2>Zaten Onaylandı</h2>
-          <p>Bu teklif daha önce <strong>${t.onaylayan_isim||''}</strong> tarafından onaylanmıştır.</p>
+          <p>Bu teklif daha önce <strong>${esc(t.onaylayan_isim||'')}</strong> tarafından onaylanmıştır.</p>
           <p style="margin-top:8px;color:#888;font-size:12px;">${t.onay_tarihi?new Date(t.onay_tarihi).toLocaleDateString('tr-TR'):''}</p>
         </div>`;
       return;
@@ -82,40 +88,37 @@ async function yukle(){
     if(typeof kalemler==='string'){try{kalemler=JSON.parse(kalemler);}catch(e){kalemler=[];}}
     const kalemHtml = kalemler.map(k=>`
       <div class="kalem">
-        <div class="kalem-ad">${k.aciklama||'—'}</div>
-        <div class="kalem-det">${k.miktar||1} adet × ${fmt(k.birimFiyat)} ₺ = <strong>${fmt(k.toplam)} ₺</strong></div>
+        <div class="kalem-ad">${esc(k.aciklama||'—')}</div>
+        <div class="kalem-det">${esc(k.miktar||1)} ${esc(k.birim||'adet')} × ${fmt(k.birimFiyat)} ₺ = <strong>${fmt(k.toplam)} ₺</strong></div>
       </div>`).join('');
-    const musteri = t.kisiler ? t.kisiler.isim : '—';
+    const musteri = esc(t.kisiler ? t.kisiler.isim : '—');
     document.getElementById('icerik').innerHTML = `
       <h1>Teklif Onayı</h1>
       <div class="sub">Aşağıdaki teklifi inceleyip onaylayabilirsiniz.</div>
       <div class="teklif-kutu">
         <div class="teklif-satir"><span style="color:#888">Müşteri</span><span>${musteri}</span></div>
-        <div class="teklif-satir"><span style="color:#888">Tarih</span><span>${new Date(t.tarih).toLocaleDateString('tr-TR')}</span></div>
-        ${t.gecerlilik_tarihi?`<div class="teklif-satir"><span style="color:#e53">⏰ Geçerlilik</span><span style="color:#e53">${t.gecerlilik_tarihi}</span></div>`:''}
+        <div class="teklif-satir"><span style="color:#888">Tarih</span><span>${tarihYaz(t.tarih)}</span></div>
+        ${t.gecerlilik_tarihi?`<div class="teklif-satir"><span style="color:#e53">⏰ Geçerlilik</span><span style="color:#e53">${tarihYaz(t.gecerlilik_tarihi)}</span></div>`:''}
       </div>
       <div style="margin-bottom:16px;">${kalemHtml}</div>
       <div class="teklif-kutu">
         <div class="teklif-satir"><span>Toplam Tutar</span><span>${fmt(t.toplam)} ₺</span></div>
       </div>
-      ${t.aciklama?`<div style="background:#f9f9f9;border-radius:10px;padding:14px;font-size:13px;color:#555;margin-bottom:16px;">${t.aciklama}</div>`:''}
+      ${t.aciklama?`<div style="background:#f9f9f9;border-radius:10px;padding:14px;font-size:13px;color:#555;margin-bottom:16px;">${esc(t.aciklama)}</div>`:''}
       <div style="margin-bottom:8px;">
         <label for="onaylayan-isim">Adınız Soyadınız</label>
         <input type="text" id="onaylayan-isim" placeholder="Onaylayan kişinin adı" autocapitalize="words">
       </div>
-      <button onclick="onayla('${token}')">✅ Teklifi Onaylıyorum</button>
+      <button onclick="onayla()">✅ Teklifi Onaylıyorum</button>
       <div class="hata" id="hata-kutu"></div>
-      <div class="success" id="basari-kutu">
-        <div style="font-size:48px;margin-bottom:12px;">🎉</div>
-        <h2>Teklif Onaylandı!</h2>
-        <p>Onayınız başarıyla kaydedildi. En kısa sürede iletişime geçeceğiz.</p>
-      </div>`;
+`;
   }catch(err){
     document.getElementById('icerik').innerHTML = '<div class="hata" style="display:block">Bağlantı hatası. Lütfen tekrar deneyin.</div>';
   }
 }
 
-async function onayla(tok){
+async function onayla(){
+  const tok = token;
   const isim = document.getElementById('onaylayan-isim')?.value?.trim();
   const btn = document.querySelector('button');
   const hata = document.getElementById('hata-kutu');
@@ -130,17 +133,14 @@ async function onayla(tok){
       headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},
       body:JSON.stringify({p_token:tok,p_isim:isim})
     });
-    if(res.ok){
-      document.querySelector('.teklif-kutu')?.remove();
-      document.querySelectorAll('.kalem').forEach(el=>el.remove());
-      document.querySelectorAll('label,input,button,p').forEach(el=>el.style&&(el.style.display='none'));
-      document.getElementById('basari-kutu').style.display='block';
-      if(hata)hata.style.display='none';
-    } else {
-      throw new Error('Sunucu hatası: '+res.status);
-    }
+    if(!res.ok)throw new Error('sunucu yanıt vermedi ('+res.status+')');
+    const s = await res.json().catch(()=>null);
+    if(s === 'tamam')kutu('🎉','Teklif onaylandı','Onayınız kaydedildi. En kısa sürede iletişime geçeceğiz.');
+    else if(s === 'zaten')kutu('✅','Teklif zaten onaylı','Bu teklif daha önce onaylanmış, ek bir şey yapmanız gerekmiyor.');
+    else if(s === 'suresi_doldu')kutu('⌛','Teklifin süresi doldu','Güncel teklif için bizimle iletişime geçebilirsiniz.');
+    else kutu('🔒','Teklif onaylanamadı','Bu teklif artık geçerli değil. Lütfen Gün Teknik ile iletişime geçin.');
   }catch(err){
-    if(hata){hata.textContent='Kayıt hatası: '+err.message;hata.style.display='block';}
+    if(hata){hata.textContent='Onay kaydedilemedi, lütfen tekrar deneyin. ('+err.message+')';hata.style.display='block';}
     if(btn)btn.disabled=false;
   }
 }
