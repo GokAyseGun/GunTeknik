@@ -6,8 +6,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
@@ -34,6 +36,7 @@ public class AramaNobetci extends Service {
     private TelephonyManager tm;
     private Object cb;                 // TelephonyCallback (API 31+)
     private PhoneStateListener psl;    // eski sürümler
+    private BroadcastReceiver yayin;   // arayan numara: müşteri kartı (uygulama kapalıyken manifest yayını kesilse de)
     private volatile int onceki = TelephonyManager.CALL_STATE_IDLE;
     private volatile long bas;
 
@@ -64,6 +67,14 @@ public class AramaNobetci extends Service {
         }
         if (Ayar.aramaKapali(this)) { stopSelf(); return; }
         dinle();
+        yayin = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                if (!Ayar.aramaKapali(c)) MusteriKarti.yayin(c, i, null);
+            }
+        };
+        // PHONE_STATE yalnız sistemin (telefon hizmetinin) gönderebildiği korumalı bir yayındır
+        try { ContextCompat.registerReceiver(this, yayin, new IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED); }
+        catch (Exception e) { yayin = null; }
     }
 
     @Override
@@ -150,6 +161,7 @@ public class AramaNobetci extends Service {
                 else if (psl != null) tm.listen(psl, PhoneStateListener.LISTEN_NONE);
             }
         } catch (Exception ignored) {}
+        try { if (yayin != null) unregisterReceiver(yayin); } catch (Exception ignored) {}
         super.onDestroy();
     }
 }

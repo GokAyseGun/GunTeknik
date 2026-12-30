@@ -112,9 +112,11 @@ public class GTYerelPlugin extends Plugin {
         if (!acik) {
             AramaNobetci.durdur(c);
             c.getSharedPreferences("gt_arama", android.content.Context.MODE_PRIVATE).edit().remove("kuyruk").apply();
+            Kartlar.sil(c);
             try { androidx.core.app.NotificationManagerCompat.from(c).cancel(4242); } catch (Exception ignored) {}
         } else {
             AramaNobetci.baslat(c);
+            new Thread(() -> Kartlar.yenile(c, false)).start();
             if (!onceAcik) {
                 Activity a = getActivity();
                 if (a instanceof MainActivity) a.runOnUiThread(() -> ((MainActivity) a).izinleriIste(false));
@@ -123,6 +125,42 @@ public class GTYerelPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("durum", acik ? "acik" : "kapali");
         call.resolve(r);
+    }
+
+    /** ERP → Ayarlar: seçilen müşterinin kartını şimdi bildirimde göster. {kisi:id} → {hata} */
+    @PluginMethod
+    public void kartDene(PluginCall call) {
+        final android.content.Context c = getContext();
+        final int kisi = call.getInt("kisi", 0);
+        new Thread(() -> {
+            JSObject r = new JSObject();
+            r.put("hata", !Ayar.aramaAcik(c) ? "Arama denetimi bu telefonda kapalı" : MusteriKarti.dene(c, kisi));
+            call.resolve(r);
+        }).start();
+    }
+
+    /** Müşteri kartı bildirim kanalının ayarı (kilit ekranı izni). */
+    @PluginMethod
+    public void kartAyari(PluginCall call) {
+        android.content.Context c = getContext();
+        MusteriKarti.kanal(c);
+        try {
+            c.startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName())
+                .putExtra(Settings.EXTRA_CHANNEL_ID, MusteriKarti.KANAL)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            try { c.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+        }
+        call.resolve();
+    }
+
+    /** Müşteri kartlarını şimdi tazele (ERP'de kişi/iş değişince). */
+    @PluginMethod
+    public void kartYenile(PluginCall call) {
+        final android.content.Context c = getContext();
+        new Thread(() -> Kartlar.yenile(c, true)).start();
+        call.resolve();
     }
 
     @PluginMethod
@@ -137,6 +175,7 @@ public class GTYerelPlugin extends Plugin {
         r.put("telefon", izin(Manifest.permission.READ_PHONE_STATE));
         r.put("aramaKaydi", izin(Manifest.permission.READ_CALL_LOG));
         r.put("rehber", izin(Manifest.permission.READ_CONTACTS));
+        r.put("kart", true);
         r.put("bildirim", Build.VERSION.SDK_INT < 33 || izin(Manifest.permission.POST_NOTIFICATIONS));
         r.put("ustte", Settings.canDrawOverlays(getContext()));
         r.put("cihaz", Ayar.cihaz(getContext()) != null);

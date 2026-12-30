@@ -28,6 +28,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
+ * Telefon çalarken / görüşme başlarken müşteri kartını gösterir (MusteriKarti).
  * Telefon görüşmesi bitince (IDLE) AramaTarama'yı çalıştırır (kural ve sıra orada).
  * Aynı iş AramaNobetci servisinde de yapılır: telefon bu yayını uygulama kapalıyken kesse bile servis yakalar.
  */
@@ -45,8 +46,10 @@ public class AramaAlici extends BroadcastReceiver {
 
         if (TelephonyManager.EXTRA_STATE_RINGING.equals(durum) || TelephonyManager.EXTRA_STATE_OFFHOOK.equals(durum)) {
             if (!p.getBoolean("aktif", false)) p.edit().putBoolean("aktif", true).putLong("bas", System.currentTimeMillis()).apply();
+            MusteriKarti.yayin(c, i, goAsync());   // arayan müşterinin kartı (telefon çalarken)
             return;
         }
+        MusteriKarti.yayin(c, i, null);
         if (!TelephonyManager.EXTRA_STATE_IDLE.equals(durum) || !p.getBoolean("aktif", false)) return;
         p.edit().putBoolean("aktif", false).apply();
         final long bas = p.getLong("bas", 0);

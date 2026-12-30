@@ -19,6 +19,7 @@ public final class Veri {
             Ayar.veri(a, r);
             WidgetCizici.hepsi(a);
             Alarmci.esitle(a, r);
+            Kartlar.yenile(a, false);   // arayan müşteri kartları
             return true;
         } catch (Exception e) {
             return false;

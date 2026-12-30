@@ -36,6 +36,7 @@ public final class Bildirimci {
         NotificationChannel a = new NotificationChannel(K_ARAMA, "Arama kaydı", NotificationManager.IMPORTANCE_HIGH);
         a.setDescription("Arama bitince kaynağını ve sonucunu sorar");
         nm.createNotificationChannel(a);
+        MusteriKarti.kanal(c);
     }
 
     private static boolean izinVar(Context c) {

@@ -73,6 +73,17 @@
             android:theme="@style/GTPencere"
             android:windowSoftInputMode="stateHidden|adjustResize" />
 
+        <!-- Müşterinin tam kartı (bildirimden; kilit ekranının üstünde açılır) -->
+        <activity
+            android:name=".KartEkrani"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.gunteknik.erp.kart"
+            android:theme="@style/GTAlarm"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- FCM -->
         <service
             android:name=".GTMesajServisi"
@@ -203,6 +214,8 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Yeni müşteriyi telefon rehberine "GT Ad" olarak yazmak -->
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
