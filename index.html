@@ -2464,7 +2464,7 @@ html[data-tema="chill"]{background-color:#E6D7B8;background-image:radial-gradien
           <div class="val num" id="d-top-hacim" style="font-size:22px;">0 ₺</div><div class="ks-donem">tüm zamanlar</div>
         </div>
         <div class="card ks-genis" onclick="showDashDetay('finans')" style="cursor:pointer;">
-          <div class="lbl" style="font-size:11px;">🏦 Borç / kredi hareketi <span style="opacity:.7">gelir-gider sayılmaz</span></div>
+          <div class="lbl" style="font-size:11px;">🏦 Borç / kredi hareketi <span style="opacity:.7">gelir ve giderin içinde</span></div>
           <div class="ks-fin"><span>Giren <b class="num c-green" id="d-fin-giris">0 ₺</b></span><span>Çıkan <b class="num c-red" id="d-fin-cikis">0 ₺</b></span></div><div class="ks-donem">tüm zamanlar</div>
         </div>
       </div>
@@ -7110,11 +7110,10 @@ function calcFinans(){
     if(i.statu==='Tamamlandı'){
       const _ky=kasaYon(i); // ortak kasa kuralı (grafik defteri de bunu kullanır)
       if(_ky)kasaTop+=ksEkle(kutu,i,_ky,t-(i.mahsup||0)); // daha önce alınan kısmi ödeme kasaya o gün girdi
-      // Borç / kredi hareketi kasayı değiştirir ama hiçbir gelir-gider toplamına girmez; ayrı satırda gösterilir
-      const _fin=finansMi(i);
-      if(inP&&_fin){if(tip==='Gelir')finGiris+=t;else if(tip==='Gider')finCikis+=t;}
-      if(inP&&!_fin){if(tip==='Gelir')topGelir+=t;else if(tip==='Gider')topGider+=t;}
-      if(inP&&!_fin){
+      // Gökay'ın kuralı: alınan borç gelir, her borç ödemesi giderdir; böylece tüm dönemlerin neti kasayla aynı çıkar. finGiris/finCikis yalnız "bunun içinde borç" bilgisidir
+      if(inP&&finansMi(i)){if(tip==='Gelir')finGiris+=t;else if(tip==='Gider')finCikis+=t;}
+      if(inP){if(tip==='Gelir')topGelir+=t;else if(tip==='Gider')topGider+=t;}
+      if(inP){
         if(tip==='Gelir'){
           if(i.kat==='İşletme Geliri')isGelir+=t;
           else if(i.kat==='Şahsi Gelir')shGelir+=t;
@@ -7831,7 +7830,6 @@ function gfDefterKur(){
       if((i.not||'').startsWith('Otomatik — '))e.haric=e.haric||'sablon';
       if(i.islemKaynagi==='Evrak')e.evrak=true;
       if(tip==='Gelir'&&!e.haric){if(KASA_FINANS_ALT.includes(alt))e.haric='finans';else if(duzenli.has(String(i.id)))e.haric='duzenli';else if(e.akis==='shG'&&t>tekSefer)e.haric='teksefer';}
-      if(KASA_FINANS_ALT.includes(alt))e.d=tip==='Gelir'?{finans:t}:{}; // borç / kredi: kasa değişir, gelir-gider eğrileri değişmez
       if(kat==='Vergi'||/vergi|(^|\s)har[çc](\s|$)/i.test(alt)){ // "Harcama" vergi değildir
         e.d.vergi=(tip==='Gelir'?-t:t);e.vergi=true;}
       if(e.kasa||Object.keys(e.d).length)ol.push(e);
@@ -8189,7 +8187,7 @@ function gfKesinHareketler(bitis){
       let gun=dongu==='tek'?ilk:gfPeriyotIleri(ilk,dongu,(k.odenenTaksit||0)+i+kay);
       let not='';if(gun<bugun){gun=gfGunEkle(bugun,3+gecikenSay);gecikenSay++;not=' (gecikmiş)';}
       if(gun>bitis)break;
-      const m=yon<0?{kredi:-tt}:{};
+      const m=yon<0?Object.assign({kredi:-tt},sahsi?{shGider:tt,shNet:-tt}:{isGider:tt,isNet:-tt}):(sahsi?{shGelir:tt,shNet:tt}:{isGelir:tt,isNet:tt}); // borç ödemesi gider, geri gelen borç gelir
       ekle(gun,yon*tt,ad+' '+((k.odenenTaksit||0)+i+1)+'/'+((k.odenenTaksit||0)+k.kalanTaksit)+not,'kredi','💳',m,null,k.id);
       if(dongu==='tek')break;
     }
@@ -10841,7 +10839,8 @@ function ozDonemTopla(bas,bit){
   const L=(DB.islemler||[]).filter(i=>i.statu==='Tamamlandı'&&(i.tip==='Gelir'||i.tip==='Gider')).filter(i=>{const g=localDateStr(i.tarih);return g>=bas&&g<=bit;});
   const o={isGelir:0,isGider:0,malzeme:0,shGelir:0,shGider:0,finans:0,finCikis:0,isAdet:0,hizmet:{},musteri:{},kaynak:{},bolge:{},isGiderKat:{},shGiderKat:{},odeme:{},baglam:{},isBaglam:{}};
   L.forEach(i=>{const t=i.tutar||0;
-    if(finansMi(i)){if(i.tip==='Gelir')o.finans+=t;else o.finCikis+=t;}
+    const fin=finansMi(i);if(fin){if(i.tip==='Gelir')o.finans+=t;else o.finCikis+=t;}
+    if(fin&&i.tip==='Gelir'){if(i.kat==='Şahsi Gelir')o.shGelir+=t;else o.isGelir+=t;} // borç gelire girer ama iş / müşteri dökümüne girmez
     else if(i.tip==='Gelir'&&i.kat==='İşletme Geliri'){o.isGelir+=t;o.malzeme+=i.malzemeTutar||0;o.isAdet++;const hz=String(i.altKat||'').split('|')[0].split(':')[0].trim()||'Belirtilmemiş';o.hizmet[hz]=(o.hizmet[hz]||0)+t;
       const k=i.kisiId?getKisi(i.kisiId):null;const kk=k?ozIsim(k):'Kişisiz';o.musteri[kk]=(o.musteri[kk]||0)+t;const kay=i.islemKaynagi||'Belirtilmemiş';o.kaynak[kay]=(o.kaynak[kay]||0)+t;const bl=k&&typeof hrKisiBolge==='function'?hrKisiBolge(k):null;if(bl)o.bolge[bl]=(o.bolge[bl]||0)+t;o.odeme[i.odemeYontemi||'Nakit']=(o.odeme[i.odemeYontemi||'Nakit']||0)+t;}
     else if(i.tip==='Gider'&&i.kat==='İşletme Gideri'){o.isGider+=t;const a=i.altKat&&i.altKat!=='-'?i.altKat:'Diğer';o.isGiderKat[a]=(o.isGiderKat[a]||0)+t;if(i.baglam)o.isBaglam[i.baglam]=(o.isBaglam[i.baglam]||0)+t;}
@@ -10892,7 +10891,7 @@ ${sat('Kasa girişi',a.kasaGiris,b.kasaGiris)}
 ${sat('Kasa çıkışı',a.kasaCikis,b.kasaCikis,true)}
 | İş adedi | ${a.isAdet} | ${b.isAdet} | ${ozDegisim(a.isAdet,b.isAdet)} |
 | Ortalama iş tutarı | ${ozT(a.ortIs)} | ${ozT(b.ortIs)} | ${ozDegisim(a.ortIs,b.ortIs)} |
-${a.finans||b.finans?`| Alınan borç / tahsil edilen borç (gelir sayılmadı) | ${ozT(a.finans)} | ${ozT(b.finans)} | |\n`:''}${a.finCikis||b.finCikis?`| Borç / kredi ödemesi ve verilen borç (gider sayılmadı) | ${ozT(-a.finCikis)} | ${ozT(-b.finCikis)} | |\n`:''}`;
+${a.finans||b.finans?`| Bunun içinde: alınan borç / tahsil edilen borç | ${ozT(a.finans)} | ${ozT(b.finans)} | |\n`:''}${a.finCikis||b.finCikis?`| Bunun içinde: borç / kredi ödemesi ve verilen borç | ${ozT(-a.finCikis)} | ${ozT(-b.finCikis)} | |\n`:''}`;
   const liste=(ad,o,ters)=>{const L=ozSirala(o,8);return L.length?`- ${ad}: `+L.map(([k,v])=>`${k} ${ozT(ters?-v:v)}`).join('; ')+'\n':'';};
   h+=liste('En çok gelir getiren hizmetler',a.hizmet)+liste('En çok gelir getiren müşteriler',a.musteri)+liste('İşin kaynağına göre gelir',a.kaynak)+liste('Mahallelere göre gelir',a.bolge)+liste('Ödeme yöntemine göre gelir',a.odeme)+liste('İşletme gider kalemleri',a.isGiderKat,true)+liste('Şahsi gider kalemleri',a.shGiderKat,true);
   if(Object.keys(a.baglam).length)h+=`- Şahsi giderlerin bağlam etiketleri: `+PS_BAGLAM.filter(([k])=>a.baglam[k]).map(([k,,ad])=>ad+' '+ozT(-a.baglam[k])).join('; ')+'\n';
@@ -11259,7 +11258,7 @@ function showDashDetay(tip){
     h+=L.map(x=>{const k=getKisi(x.kisiId);const i0=x.islemler[0];return `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:4px;cursor:pointer;" onclick="closeModal('modal-dash-detay');showIslemDetay(${i0.id})"><div style="min-width:0"><div style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_esc((k&&k.isim)||'Kişi yok')}</div><div style="font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${gfTrTarih(x.tarih)} · ${_esc(String(i0.altKat||'').replace(/\|/g,' · ')||'—')}${x.islemler.length>1?' · '+x.islemler.length+' işlem':''}${x.bekliyor?' · <span style="color:var(--amber)">tahsil bekliyor</span>':''}</div></div><b class="num" style="color:var(--green);white-space:nowrap">${fmt(x.tutar)}</b></div>`;}).join('')||'<div class="empty-state"><div class="empty-title">Bu dönemde iş yok</div></div>';
     document.getElementById('dash-detay-title').textContent='🧰 Yapılan işler';document.getElementById('dash-detay-content').innerHTML=h;openModal('modal-dash-detay');return;
   }
-  const _tm=i=>i.statu==='Tamamlandı'&&!finansMi(i)&&(!fDate||localDateStr(i.tarih).startsWith(fDate));
+  const _tm=i=>i.statu==='Tamamlandı'&&(!fDate||localDateStr(i.tarih).startsWith(fDate));
   if(tip==='isGelir'){
     title='Dönem İşletme Gelirleri';
     items=DB.islemler.filter(i=>i.tip==='Gelir'&&i.kat==='İşletme Geliri'&&_tm(i));
@@ -19161,7 +19160,7 @@ function isfOzetRender(arr){
   const b=document.getElementById('isf-sayac');if(b){b.textContent=n||'';b.style.display=n?'inline-flex':'none';}
   const fb=document.getElementById('isl-btn-filtre');if(fb)fb.classList.toggle('aktif',n>0);
   if(!el)return;
-  let g=0,d=0,fg=0,fc=0;arr.forEach(i=>{const f=finansMi(i);if(i.tip==='Gelir'){if(f)fg+=i.tutar||0;else g+=i.tutar||0;}else if(i.tip==='Gider'){if(f)fc+=i.tutar||0;else d+=i.tutar||0;}});
+  let g=0,d=0,fg=0,fc=0;arr.forEach(i=>{const f=finansMi(i),t=i.tutar||0;if(i.tip==='Gelir'){g+=t;if(f)fg+=t;}else if(i.tip==='Gider'){d+=t;if(f)fc+=t;}});
   const net=g-d;const kasa=calcFinans().kasa; // Özet'teki kasanın aynısı: dönem ve filtreden bağımsız, şu anki toplam
   _isfEt=isfEtiketler(ISF);
   const araA=islAraAktif();const donem=araA?'🔎 "'+ISA.q.trim()+'" · tüm tarihlerde':(ISF.tarih==='donem'?(getMonth()?isfAyAdi(getMonth()):'Tüm dönemler'):'');
@@ -19169,7 +19168,7 @@ function isfOzetRender(arr){
   el.innerHTML=`<div class="isl-ozet-kart">
     <div class="isl-ozet-ust"><span>${arr.length} işlem${donem?' · '+_esc(donem):''}</span><span class="isl-ozet-kasa">Kasa <b style="color:${kasa>=0?'var(--green)':'var(--red)'};">${kasa<0?'−':''}${fmt(kasa)}</b></span></div>
     <div class="isl-ozet-alt"><span style="color:var(--green);">Gelir ${fmt(g)}</span><span style="color:var(--red);">Gider ${fmt(d)}</span><span style="color:var(--text2);">Net <b style="color:${net>=0?'var(--green)':'var(--red)'};">${net<0?'−':''}${fmt(net)}</b></span></div>
-    ${fg||fc?`<div class="isl-ozet-fin">🏦 Borç / kredi (gelir-gider sayılmaz)${fg?' · giren '+fmt(fg):''}${fc?' · çıkan '+fmt(fc):''}</div>`:''}
+    ${fg||fc?`<div class="isl-ozet-fin">🏦 Bunun içinde borç / kredi${fg?' · giren '+fmt(fg):''}${fc?' · çıkan '+fmt(fc):''}</div>`:''}
     ${_isfEt.length?`<div class="isf-etiketler">${_isfEt.map((x,ix)=>`<button class="isf-et" onclick="isfEtiketKaldir(${ix})">${_esc(x.l)} <span>✕</span></button>`).join('')}<button class="isf-et temizle" onclick="isfTemizle()">Tümünü temizle</button></div>`:''}
   </div>`;
 }

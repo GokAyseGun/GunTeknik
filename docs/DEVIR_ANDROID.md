@@ -425,7 +425,7 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - `Bekliyor → Tamamlandı`: kişinin bağlanmamış `odemeler` satırları işleme sayılır (`_islem_mahsup`, `odemeler.islem_id`; büyükse bölünür). ERP'de `i.mahsup`; kasaya `tutar − mahsup` girer, bağlı ödeme cari bakiyeye girmez. Önizleme `mahsupOnizle(i)`.
 
 **Para kuralları**
-- Borç/kredi hareketi (`finansMi(i)`) hiçbir gelir-gider toplamına girmez; `calcFinans().finGiris/finCikis`, Özet'te ayrı kutu, grafikte `finans`.
+- Borç/kredi hareketi (`finansMi(i)`) gelir ve gidere GİRER (kullanıcı kararı, 30 Aralık akşamı): alınan borç gelir, her ödemesi gider; böylece tüm dönemlerin neti = kasa. `calcFinans().finGiris/finCikis` yalnız "bunun içinde borç" bilgisidir. Günlük akış ortalamalarına (tahmin) girmez, `haric='finans'|'kredi'`. Kasaya girmeden açılan borçta (kart borcu gibi) gelir yazılmaz, ödemeleri gider olur.
 - "Toplam Alacak / Verecek" = cari + villa + borçların kalan tamamı (Açık Hesaplar ile aynı).
 - Personel bakiyesi yalnız `Hak Edis` − `Avans/Ödeme`. SGK gider işlemidir, alacaktan düşmez. Bordro/maaş detayı `personelAyHesap`.
 - Personel payı: yüzde, malzeme hariç tutar üzerinden; varsayılan %25. `hakEdisYaz(islemId, kişiler, tarih, etiket, tarihDeğişti)` satırları eşitler. Kayıtlı tutar yüzdeyle uyuşmuyorsa elle girilmiş sayılır ve korunur. Villa ödeme formunda pay aylık + ekstra üzerinden (`VL.har.pay`, `vlPay*`).
