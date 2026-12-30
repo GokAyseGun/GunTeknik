@@ -383,3 +383,27 @@ Gökay'ın isteği: **çeşitli widget'ları olan, tüm bildirim ve ek pencere s
 - Dönem seçici: `type="month"` yerine `#ay-btn` + `ayAc()` paneli; değer yine `#global-month`.
 - Miktar/adet kutularına `baglatutarInput` uygulanmaz. `parseTutar('12.5')` = 12,5 (önceden 125 okunuyordu).
 - Sıra her yerde Banka, Nakit, POS / K.Kartı. İşlem ve cari ödeme formu Banka seçili açılır; giderde son kullanılan banka hazır gelir, gelirde/tahsilatta banka elle seçilmeden kaydedilmez (`oyAlanEksik`; bekleyen işlemde sorulmaz, "Tahsil Et" sorar).
+
+## 6ad. Gider tahmini, "Cebimde kalır", tahmin karnesi (30 Aralık 2026)
+- Modül: `// GİDER TAHMİNİ` (`gd*`, `gd30*`). Toplam = **bilinen** (evrak, gecikmiş, kredi/borç taksiti yalnız o ay varsa, maaş, şablon, vadeli, ajanda "Verecek") + **değişken** (geri kalan TÜM giderler). Kategori seçme ekranı kaldırıldı.
+- Tek yerden sayma: `gdHaric(i)` → `evrak | finans | sablon | maas | duzeltme | null`. Aktif gider evrakı olan kişiye/kuruma (`sirket_evraklar.kisi_id`) yapılan her ödeme evraktan sayılır, değişkene girmez (Google Ads, Claude, faturalar). `villa_mod='hatirlatma'` evraklar sayılmaz.
+- Tempo: `gdHiz(gün, yöntem)` = o güne kadar bilinen kayıtlarla günlük tempo; üstel ağırlık (varsayılan 45 gün), %90'lık dilimin üstü (şu an ~5.500 TL) sınırlanır ve `buyuk` (Olağandışı pay) kutusuna gider. TÜFE ile bugünün parasına çevrilir. 14+ ay veri olunca mevsim katsayısı kendiliğinden girer (`gdMevsimK`).
+- Kendini sınama: `gdYontem()` geçmiş haftalarda 30 günü tahmin edip ölçer; en az 12 denemede %15 daha az yanılan yöntem varsa ona geçer. Aralık (low/high) da bu sapmalardan.
+- Kutular `GD_KUTU` / `gdKutu(kat,alt)`; bu ay olağan tempoyu %30 aşan kutu `asti`, %70 aşan `cok` (yalnız renk, bildirim yok).
+- Grafik: `isC/shC/pers` akışlarının beklentisi aynı `gdHiz`'den (`gfGiderModeli`). Defterde `haric`: `evrak, kredi, finans, duzenli, teksefer` olağan akışa girmez.
+- Düzenli gelir: `gfDuzenliGelir()` (alt kategoride kira/maaş geçen, aynı kişiden ≥3 aylık ödeme) → planlı giriş (`tur:'duzenli'`). Bir kerelik büyük şahsi giriş (`gfTekSeferSinir`, en az 15.000 TL) tekrar gelecek sayılmaz.
+- `gdAySonu()` = ay sonu / gelecek ay sonu kasa (grafikle aynı motor, 300 senaryo).
+- Karne: her ayın ilk 5 gününde `grafik_tahmin_kayitlari` (metrik `gider`, `ozet {ay,toplam,low,high,kutular,kasa}`) kendiliğinden yazılır; önceki aylar `*` ile geriye dönük deneme.
+- Yıllık/sezonluk evrak: `evBeklenen(e, hedefGün)` enflasyonla büyütür. Kredi: son taksit kalan borç kadar; taksitten az ödenen ay da ödenmiş sayılır.
+- Borç formunda "Bu para kasaya girmedi" (`#mb-kasasiz`): yalnız `banka_kredileri` kaydı açılır, kasa/gelir değişmez. Barış'ın kart borcu (id 5) böyle: 19.678 TL, ayın 1–11'i, 5.000 × 3 + 4.678.
+- "Vergi" ölçüsü artık "Harcama" içindeki "harc"ı vergi saymaz. Eski Google Ads / Claude kayıtları Reklam - Pazarlama ve Yazılım / Abonelik'e taşındı.
+- Geriye dönük sınama (ay başı, gerçek kayıtlar): Eylül 104b/123b, Ekim 102b/88b, Kasım 86b/76b, Aralık 82b/95b.
+
+## 6ae. Arayan müşteri kartı (30 Aralık 2026)
+- Kural (Gökay): yalnız telefonda adı **GT** ile başlayanlar. GT olmayan rehber kişisi (aile vb.) → hiçbir şey. ERP kaydı önce numara, sonra GT kaydının takma adındaki ERP kodu (`fmtKId`, R-0236 = id+99), sonra adla bulunur (`Kartlar.bul`). ERP kişi formunda "Arayınca telefonda müşteri kartı gösterme" (`kisiler.kart_kapali`).
+- Rehberde hiç olmayan ama daha önce aramış numara: `arama_takip` bilgisi + "Rehbere kaydet".
+- Sunucu: `rehber_kartlari(p_token,p_kisi)`, `gorusme_not_ekle` (kişi notuna `☎ GG.AA.YYYY: …`), `randevu_ekle`, `rehber_kisi_ekle` (numara varsa yeni açmaz). Hepsi `_arama_cihaz_izin` (sahibin cihazı ya da ERP oturumu).
+- Android: `MusteriKarti` (PHONE_STATE: AramaAlici manifest yayını + AramaNobetci içinde dinamik alıcı; numaralı ikinci yayın beklenir), `KartMetni` (metin; Android ~10–12 satırda keser, önemli olan üstte), `Kartlar` (telefondaki kopya `files/musteri_kartlari.json`; `Veri.yenile` ile en çok 3 dk'da bir, arama gelince o kişi tazelenir), `KartEkrani` (kilit ekranı üstünde tam kart, not, randevu, yoldayım), `RehberYazici` (GT kişilerinin Google hesabına yazar; WRITE_CONTACTS).
+- Kanal `musteri_karti`: sessiz, kilit ekranında tamamı görünür. Görüşme bitince "Ne konuştunuz?" + 10 dk sonra kalkar; cevapsızda "Geri ara" ile kalır. WhatsApp aramaları yakalanamaz.
+- ERP → Ayarlar → Android kartı: "Şimdi dene" (`kartDene`), "Kilit ekranı izni" (`kartAyari`). Bildirimden `./?kisi=ID`.
+- Google Rehber: `googleKisiGonder` aynı kaydı `kisiler.google_kaynak` → takma ad kodu → ad sırasıyla bulur; ad değişince ikinci kayıt açılmaz. Sunucudaki Google bağlantısı (google_baglanti) 30.12.2026'da "kaldırıldı" durumunda; yeni kişi bu yüzden telefondan yazılıyor.
