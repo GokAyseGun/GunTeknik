@@ -8,7 +8,7 @@
 
   async function kur(tuval, ay) {
     const c = await g.TVC.kur(tuval, ay), { RK } = c;
-    let P = [], ev = {}, sahip = {}, sira = -1, zar = null, para = [], sars = 0, hedef = null, saat = 8.5, saatHiz = 24 / (9 * 60000), son = 0, zaman = 0, ZH = 1, dur = false, polis = 0, kutlama = null, buyukP = null, yapiKir = true;
+    let P = [], ev = {}, sahip = {}, sira = -1, zar = null, para = [], sars = 0, hedef = null, saat = 8.5, saatHiz = 24 / (20 * 60000), gunMod = 'oto', son = 0, zaman = 0, ZH = 1, dur = false, polis = 0, kutlama = null, buyukP = null, yapiKir = true;
     const cur = [], tw = new Set(), evAn = {}, sahAn = {}, parca = [], ses = {}; const cal = (k, ...a) => { if (ses[k]) try { ses[k](...a); } catch (e) { void e; } };
 
     /* ---------- kalite: ölçer, gerekirse iner, rahatsa çıkar ---------- */
@@ -85,7 +85,7 @@
     /* ---------- döngü: süreli hareketler ---------- */
     function adim(t) {
       if (dur) return; requestAnimationFrame(adim); if (c.gl.isContextLost()) return; const ham = son ? t - son : 16, dt = Math.min(100, ham); son = t; zaman += dt; if (document.visibilityState === 'visible') olc(ham);
-      saat = (saat + dt * saatHiz) % 24; for (const w of Array.from(tw)) { const u = w.sure ? cl((zaman - w.t0) / w.sure) : 1; try { w.fn(u); } catch (e) { console.warn('hareket', e); } if (u >= 1) { tw.delete(w); w.coz(); } }
+      { const h = kutlama ? 21.3 : gunMod === 'gunduz' ? 11.4 + 2.2 * Math.sin(zaman / 95000) : gunMod === 'gece' ? 22.8 : -1; if (h < 0) saat = (saat + dt * saatHiz) % 24; else { let f = ((h - saat) % 24 + 36) % 24 - 12; f = Math.sign(f) * Math.min(Math.abs(f), Math.abs(f) * dt / 1300 + dt * .0006); saat = (saat + f + 24) % 24; } } for (const w of Array.from(tw)) { const u = w.sure ? cl((zaman - w.t0) / w.sure) : 1; try { w.fn(u); } catch (e) { console.warn('hareket', e); } if (u >= 1) { tw.delete(w); w.coz(); } }
       for (let i = parca.length - 1; i >= 0; i--) if (zaman - parca[i].t0 > parca[i].sure) { parca[i] = parca[parca.length - 1]; parca.pop(); }
       if (kutlama && zaman > kutlama.son) { kutlama.son = zaman + 380 + Math.random() * 520; const r = RK[kutlama.i], L = [r.map(v => Math.min(1, v * 1.3)), [1, .8, .3], [.5, .85, 1], [1, .5, .6]]; patla((Math.random() - .5) * 11, 2.2 + Math.random() * 2.6, (Math.random() - .5) * 11, L[Math.floor(Math.random() * 4)], KAL[q][2] ? 34 : 16); cal('havai'); }
       kamAd(dt); ciz(dt);
@@ -126,9 +126,9 @@
     function koy(d) { P = d.P.map(p => ({ ...p, ov: null })); ev = { ...d.ev }; sahip = { ...d.sahip }; sira = d.sira; zar = null; hedef = null; para = []; kutlama = null; buyukP = null; polis = 0; sars = 0; cur.length = 0; for (const k in evAn) delete evAn[k]; for (const k in sahAn) delete sahAn[k]; yapiKir = true; }
     requestAnimationFrame(adim);
     return { c, ses, koy, zarAt, zarGizle, yuru, evYap, sahipYap, deprem, ucur, dagit, kamera, pirilti: (i, r) => { const w = cur[i]; if (w) pirilti(w.x, .5, w.z, r || [1, .82, .35], 16, .8); },
-      kutla(i) { kutlama = { i, son: 0 }; if (saat > 5 && saat < 20.5) sur(2200, u => { saat = kar(saat, 21, u * .12); }); saatHiz = 0; saat = saat > 5 && saat < 20.5 ? saat : 21; if (P[i]) buyukP = { m: P[i].m, x: 0, y: .35, z: 0, yon: 0, olcek: OLC[P[i].m] * 3.6, dk: 3, i: -1 }; sur(1e7, () => { if (buyukP) buyukP.yon = zaman / 1600; }); kamera('kutla', {}, 1500); }, kutlaBit() { kutlama = null; buyukP = null; saatHiz = 24 / (9 * 60000); if (mod.ad === 'kutla') kamera('genel'); },
+      kutla(i) { kutlama = { i, son: 0 }; if (P[i]) buyukP = { m: P[i].m, x: 0, y: .35, z: 0, yon: 0, olcek: OLC[P[i].m] * 3.6, dk: 3, i: -1 }; sur(1e7, () => { if (buyukP) buyukP.yon = zaman / 1600; }); kamera('kutla', {}, 1500); }, kutlaBit() { kutlama = null; buyukP = null; if (mod.ad === 'kutla') kamera('genel'); },
       siraYap(i) { sira = i; }, cikar(i) { if (P[i]) { P[i].yok = 1; const w = cur[i]; if (w) toz(w.x, w.z, 12, 1); } }, yerle(i, poz, kodes) { if (P[i] && !P[i].ov) { P[i].poz = poz; P[i].kodes = kodes; } }, hiz(v) { ZH = v; }, yan(v) { yan = v; },
-      bilgi: () => ({ fps: Math.round(fps), kal: q, boy: tuval.width + 'x' + tuval.height, saat }), saatKoy(v) { saat = v; }, kaliteKoy(v) { q = v; bekle = 1e9; olcu(); }, kamKoy(k) { Object.assign(kam, k); for (const x in hz_) hz_[x] = 0; }, dur() { dur = true; }, _: { cur, kam, parca, hedefKam } };
+      bilgi: () => ({ fps: Math.round(fps), kal: q, boy: tuval.width + 'x' + tuval.height, saat }), saatKoy(v) { saat = v; }, gun(m) { gunMod = m || 'oto'; }, kaliteKoy(v) { q = v; bekle = 1e9; olcu(); }, kamKoy(k) { Object.assign(kam, k); for (const x in hz_) hz_[x] = 0; }, dur() { dur = true; }, _: { cur, kam, parca, hedefKam } };
   }
   g.TVY = { kur, KAL };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

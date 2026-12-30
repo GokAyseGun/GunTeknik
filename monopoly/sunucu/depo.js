@@ -11,7 +11,7 @@
       ayarYaz: x => r('oyun_sifre?id=eq.1', { m: 'PATCH', b: x, p: 'return=minimal' }),
       ekle: async x => { const { gor, ...y } = x; return await r('oyun_masa', { m: 'POST', b: y, p: 'return=representation', cak: 1 }) !== null; },
       kodla: async k => tam(await r(`oyun_masa?kod=eq.${e(k)}&${SEC}`)), idyle: async i => uid(i) ? tam(await r(`oyun_masa?id=eq.${i}&${SEC}`)) : null, izle: async i => tam(await r(`oyun_masa?izle=eq.${e(i)}&${SEC}`)),
-      donusle: async k => tam(await r(`oyun_masa?veri->donus->>kod=eq.${e(k)}&${SEC}`)), kisa: async i => uid(i) ? (await r(`oyun_masa?id=eq.${i}&select=id,v,konu,durum,kisi`))[0] || null : null,
+      donusle: async k => tam(await r(`oyun_masa?veri->donus->>kod=eq.${e(k)}&${SEC}`)), kisa: async i => uid(i) ? tam(await r(`oyun_masa?id=eq.${i}&select=id,v,konu,durum,kisi,oyun_gor(sira,son)`)) : null,
       yaz: async (i, v, y) => { const L = await r(`oyun_masa?id=eq.${i}&v=eq.${v}&select=id`, { m: 'PATCH', b: { ...y, guncel: new Date().toISOString() }, p: 'return=representation' }); return !!(L && L.length); },
       sil: i => r(`oyun_masa?id=eq.${i}`, { m: 'DELETE', p: 'return=minimal' }),
       temizle: async an => { await r(`oyun_masa?guncel=lt.${new Date(an).toISOString()}`, { m: 'DELETE', p: 'return=minimal' }); await r(`oyun_deneme?an=lt.${Date.now() - 86400000}`, { m: 'DELETE', p: 'return=minimal' }); },
