@@ -420,7 +420,7 @@ public class AramaPenceresi extends AppCompatActivity {
                 Veri.yenile(getApplicationContext());
                 runOnUiThread(() -> {
                     tost("✓ Kaydedildi");
-                    // yeni müşteri: aynı pencereden tek dokunuşla ERP'ye ve GT olarak telefona
+                    // yeni müşteri: ERP'nin kayıt penceresini öner
                     if (gorusme && erpAd == null && AramaAlici.son10(numara) != null && ("potansiyel".equals(sonuc) || "is_alindi".equals(sonuc))) {
                         gonderiliyor = false;
                         bitti = true;               // arama kaydı tamam; geri tuşu sıraya geri koymasın
@@ -440,76 +440,19 @@ public class AramaPenceresi extends AppCompatActivity {
     }
 
     // ---------------------------------------------------------------- yeni müşteriyi rehbere kaydet
-    private static final int IZIN_REHBER = 92;
-    private String yeniAd;
-    private int yeniId;
-
+    /** ERP'nin kayıt penceresi numara ve kaynak dolu açılır; kaydedince Google Rehber'i ERP sorar. */
     private void rehbereKaydetAdimi() {
         geri.setVisibility(View.INVISIBLE);
         adimBaslik.setText("REHBERE KAYDEDİLSİN Mİ?");
-        final android.widget.EditText e = new android.widget.EditText(this);
-        e.setHint("Ad Soyad");
-        e.setSingleLine(true);
-        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        e.setTextColor(METIN);
-        e.setHintTextColor(METIN3);
-        e.setPadding(dp(12), dp(12), dp(12), dp(12));
-        e.setBackground(yuvarlak(KUTU, CIZGI, 14));
-        govde.addView(e);
-        final TextView k = dugme("💾 ERP'ye ve GT olarak telefona kaydet", MG, 0xFFFFFFFF);
+        TextView k = dugme("💾 ERP'de kayıt penceresini aç", MG, 0xFFFFFFFF);
         k.setOnClickListener(v -> {
-            final String ad = e.getText().toString().trim();
-            if (ad.isEmpty()) { tost("Ad yaz"); return; }
-            if (gonderiliyor) return;
-            gonderiliyor = true;
-            k.setText("Kaydediliyor…");
-            final String no = numara, ky = kaynak == null || "Bilinmiyor".equals(kaynak) ? "" : kaynak;
-            new Thread(() -> {
-                try {
-                    JSONObject r = new JSONObject(Sunucu.rpc("rehber_kisi_ekle", new JSONObject().put("p_token", Ayar.cihaz(this))
-                        .put("p", new JSONObject().put("isim", ad).put("tel", no).put("kaynak", ky))));
-                    final int id = r.optInt("id");
-                    if (id <= 0) throw new Exception("kayıt açılamadı");
-                    Kartlar.tek(getApplicationContext(), id);
-                    runOnUiThread(() -> {
-                        yeniAd = r.optString("isim", ad);
-                        yeniId = id;
-                        if (RehberYazici.izinVar(this)) telefonaYaz();
-                        else androidx.core.app.ActivityCompat.requestPermissions(this, new String[]{android.Manifest.permission.WRITE_CONTACTS}, IZIN_REHBER);
-                    });
-                } catch (Exception x) {
-                    runOnUiThread(() -> {
-                        gonderiliyor = false;
-                        k.setText("💾 ERP'ye ve GT olarak telefona kaydet");
-                        tost("Kaydedilemedi: " + (x.getMessage() != null ? x.getMessage() : "bağlantı yok"));
-                    });
-                }
-            }).start();
+            try { startActivity(MusteriKarti.yeniKisi(this, numara, kaynak == null ? "" : kaynak)); } catch (Exception e) { tost("ERP açılamadı"); }
+            kapat();
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-        lp.topMargin = dp(10);
-        govde.addView(k, lp);
-        TextView n = metin("Kaynak: " + (kaynak == null ? "—" : kaynak) + " · Kaydetmek istemezsen \"Atla\"ya bas. Adresini sonra ERP'den ekleyebilirsin.", 11, METIN3, false);
+        govde.addView(k, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+        TextView n = metin("Numara ve kaynak dolu gelir. Kaydetmek istemezsen \"Atla\"ya bas.", 12, METIN3, false);
         n.setPadding(dp(4), dp(8), dp(4), 0);
         govde.addView(n);
-        e.requestFocus();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int istek, @androidx.annotation.NonNull String[] p, @androidx.annotation.NonNull int[] s) {
-        super.onRequestPermissionsResult(istek, p, s);
-        if (istek == IZIN_REHBER && yeniAd != null) telefonaYaz();
-    }
-
-    private void telefonaYaz() {
-        boolean ok = RehberYazici.ekle(this, yeniAd, numara, yeniId);
-        tost(ok ? "✓ GT " + yeniAd + " kaydedildi" : "ERP'ye kaydedildi; telefona elle kaydet");
-        if (!ok) try { startActivity(RehberYazici.elle(yeniAd, numara)); } catch (Exception ignored) {}
-        yeniAd = null;
-        MusteriKarti.kaldir(this, numara);
-        gonderiliyor = false;
-        kapat();
     }
 
     // ---------------------------------------------------------------- küçük yardımcılar

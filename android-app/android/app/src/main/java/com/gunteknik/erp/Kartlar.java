@@ -175,6 +175,4 @@ final class Kartlar {
         } catch (Exception ignored) {}
         return 0;
     }
-
-    static String kod(int id) { return "R-" + String.format(Locale.US, "%04d", id + 99); }
 }

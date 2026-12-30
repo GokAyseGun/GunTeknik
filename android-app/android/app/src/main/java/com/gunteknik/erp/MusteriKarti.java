@@ -167,15 +167,22 @@ final class MusteriKarti {
             Intent y = durum == KartMetni.CEVAPSIZ ? null : yolTarifi(k);
             if (y != null) b.addAction(0, "🧭 Yol tarifi", dis(c, id * 10 + 3, y));
         } else {
-            b.addAction(0, "💾 Rehbere kaydet", ekran(c, id, 0, numara, "kaydet", 5));
+            b.addAction(0, "💾 Rehbere kaydet", dis(c, id * 10 + 5, yeniKisi(c, numara, null)));
         }
         try {
             NotificationManagerCompat.from(c).notify(id, b.build());
         } catch (SecurityException ignored) {}
     }
 
-    static void kaldir(Context c, String numara) {
-        try { NotificationManagerCompat.from(c).cancel(no(numara)); } catch (Exception ignored) {}
+    /** ERP'nin "Yeni Kayıt" penceresini numara (ve biliniyorsa ad, kaynak) dolu açar. Telefona hiçbir şey yazılmaz; Google'a aktarmayı ERP sorar. */
+    static Intent yeniKisi(Context c, String numara, String kaynak) {
+        String ky = kaynak;
+        if (ky == null) { JSONObject a = Kartlar.arama(c, numara); ky = a == null ? "" : a.optString("k"); }
+        String ad = AramaPenceresi.gtsiz(AramaAlici.rehberAd(c, numara));
+        return new Intent(c, MainActivity.class)
+            .setAction("gt.ac.yenikisi." + no(numara))
+            .putExtra("url", "./?yenikisi=1&tel=" + Uri.encode(numara) + "&kaynak=" + Uri.encode(ky) + "&ad=" + Uri.encode(ad))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
     /** ERP → Ayarlar'daki "Müşteri kartını dene": gerçek bir müşterinin kartı 5 dakika bildirimde durur. */

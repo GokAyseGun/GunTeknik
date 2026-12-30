@@ -42,14 +42,13 @@ import java.util.Locale;
 
 /**
  * Müşterinin tam kartı (bildirime dokununca). Kilit ekranının üstünde açılır: görüşürken kilit açmadan
- * bakılır, not yazılır, randevu verilir. Rehberde olmayan numarada "Rehbere kaydet" formu olur.
+ * bakılır, not yazılır, randevu verilir. Rehberde olmayan numarada "Rehbere kaydet" ERP'nin kayıt penceresini açar.
  */
 public class KartEkrani extends Activity {
 
     private static final int ZEMIN = 0xFF141414, KUTU = 0xFF1E1E1E, CIZGI = 0xFF333333;
     private static final int METIN = 0xFFF0F0F0, METIN2 = 0xFFB8B8B8, METIN3 = 0xFF8A8A8A;
     private static final int MG = 0xFFE8197A, YESIL = 0xFF35C77F, SARI = 0xFFF5B041;
-    private static final int IZIN = 91;
     private static final String[] GUN = {"Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"};
 
     private int kisi;
@@ -58,10 +57,7 @@ public class KartEkrani extends Activity {
     private boolean gonderiliyor;
     // randevu formu
     private String rTarih, rSaat;
-    // rehbere kaydet formu
-    private String kKaynak, bekleyenAd;
-    private int bekleyenId;
-    private String taslakNot = "", taslakBaslik = "", taslakAd = "";
+    private String taslakNot = "", taslakBaslik = "";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -81,7 +77,7 @@ public class KartEkrani extends Activity {
     private void hazirla(Intent i) {
         int yeni = i.getIntExtra("kisi", 0);
         String no = i.getStringExtra("numara");
-        if (yeni != kisi || (no != null && !no.equals(numara))) { taslakNot = taslakBaslik = taslakAd = ""; rTarih = rSaat = kKaynak = null; }
+        if (yeni != kisi || (no != null && !no.equals(numara))) { taslakNot = taslakBaslik = ""; rTarih = rSaat = null; }
         kisi = yeni;
         numara = no == null ? "" : no;
         bolum = i.getStringExtra("bolum") == null ? "" : i.getStringExtra("bolum");
@@ -311,59 +307,9 @@ public class KartEkrani extends Activity {
             if (!a.optString("n").isEmpty()) b.addView(alt(a.optString("n")));
         }
         LinearLayout b = kutu(g, "💾 Rehbere kaydet");
-        EditText e = giris("Ad Soyad", taslakAd, 1);
-        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        b.addView(e);
-        e.addTextChangedListener(new Yazi(t -> taslakAd = t));
-        if (kKaynak == null) kKaynak = a != null && !"Bilinmiyor".equals(a.optString("k")) ? a.optString("k") : "";
-        b.addView(alt("Nereden geldi?"));
-        LinearLayout s = null;
-        for (int i = 0; i < AramaPenceresi.KAYNAK.length - 1; i++) {
-            if (i % 3 == 0) { s = yatay(); b.addView(s); }
-            final String ky = AramaPenceresi.KAYNAK[i];
-            s.addView(cip(ky, ky.equals(kKaynak), v -> { kKaynak = ky; ciz(); }), esit());
-        }
-        b.addView(ana("ERP'ye ve telefona GT olarak kaydet", v -> {
-            String ad = e.getText().toString().trim();
-            if (ad.isEmpty()) { tost("Ad yaz"); return; }
-            final int[] id = {0};
-            final String[] erpAd = {ad};
-            gonder(v, () -> {
-                JSONObject r = new JSONObject(Sunucu.rpc("rehber_kisi_ekle", new JSONObject().put("p_token", Ayar.cihaz(this)).put("p", new JSONObject().put("isim", ad).put("tel", numara).put("kaynak", kKaynak))));
-                id[0] = r.optInt("id");
-                if (!r.optString("isim").isEmpty()) erpAd[0] = r.optString("isim");
-                Kartlar.tek(getApplicationContext(), id[0]);
-                return id[0] > 0;
-            }, () -> telefonaYaz(erpAd[0], id[0]));
-        }));
+        b.addView(alt("ERP'nin kayıt penceresi numara dolu açılır. Kaydedince Google Rehber'e aktarılsın mı diye sorar."));
+        b.addView(ana("ERP'de kayıt penceresini aç", v -> { ac(MusteriKarti.yeniKisi(this, numara, null)); finish(); }));
         gorusmeler(g);
-        if ("kaydet".equals(bolum)) odakla(e, t -> taslakAd = t);
-    }
-
-    private void telefonaYaz(String ad, int id) {
-        bekleyenAd = ad;
-        bekleyenId = id;
-        if (!RehberYazici.izinVar(this)) { requestPermissions(new String[]{Manifest.permission.WRITE_CONTACTS}, IZIN); return; }
-        yazBitir();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int istek, String[] p, int[] s) {
-        super.onRequestPermissionsResult(istek, p, s);
-        if (istek == IZIN && bekleyenAd != null) yazBitir();
-    }
-
-    private void yazBitir() {
-        boolean ok = RehberYazici.ekle(this, bekleyenAd, numara, bekleyenId);
-        tost(ok ? "✓ GT " + bekleyenAd + " kaydedildi" : "ERP'ye kaydedildi; telefona elle kaydet");
-        if (!ok) ac(RehberYazici.elle(bekleyenAd, numara));
-        kisi = bekleyenId;
-        bekleyenAd = null;
-        bolum = "";
-        taslakAd = "";
-        MusteriKarti.kaldir(this, numara);
-        k = Kartlar.idIle(this, kisi);
-        ciz();
     }
 
     // ---------------------------------------------------------------- alt düğmeler

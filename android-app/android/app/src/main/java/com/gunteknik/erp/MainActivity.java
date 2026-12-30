@@ -114,7 +114,6 @@ public class MainActivity extends BridgeActivity {
             gerekli.add(Manifest.permission.READ_PHONE_STATE);
             gerekli.add(Manifest.permission.READ_CALL_LOG);
             gerekli.add(Manifest.permission.READ_CONTACTS);
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) gerekli.add(Manifest.permission.WRITE_CONTACTS);
         }
         for (String p : gerekli) {
             if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) L.add(p);

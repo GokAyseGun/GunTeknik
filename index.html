@@ -5534,9 +5534,10 @@ async function pushPlanla(zorla){
 // bildirime / kısayola dokununca: ?arama=YYYY-MM-DD|bugun · ?sayfa=evrak · ?islem=ID
 function bildirimUrlIsle(href){
   let u;try{u=new URL(href,location.href);}catch(e){return;}const p=u.searchParams;
-  const arama=p.get('arama'),sayfa=p.get('sayfa'),islem=p.get('islem'),checkin=p.get('checkin'),randevu=p.get('randevu'),sabah=p.get('sabah'),ilac=p.get('ilac'),saglik=p.get('saglik'),webteklif=p.get('webteklif'),trafik=p.get('trafik'),kisi=p.get('kisi');if(!kisi&&!arama&&!sayfa&&!islem&&!checkin&&!randevu&&!sabah&&!ilac&&!saglik&&!webteklif&&!trafik)return;
+  const arama=p.get('arama'),sayfa=p.get('sayfa'),islem=p.get('islem'),checkin=p.get('checkin'),randevu=p.get('randevu'),sabah=p.get('sabah'),ilac=p.get('ilac'),saglik=p.get('saglik'),webteklif=p.get('webteklif'),trafik=p.get('trafik'),kisi=p.get('kisi'),yeniKisi=p.get('yenikisi');if(!yeniKisi&&!kisi&&!arama&&!sayfa&&!islem&&!checkin&&!randevu&&!sabah&&!ilac&&!saglik&&!webteklif&&!trafik)return;
   try{if(location.search)history.replaceState(null,'',location.pathname+location.hash);}catch(e){}
-  if(kisi){try{goPage('rehber');}catch(e){}setTimeout(()=>{try{showKisiDetay(+kisi);}catch(e){}},300);return;}
+  if(yeniKisi){const v={tel:p.get('tel')||'',kaynak:p.get('kaynak')||'',ad:p.get('ad')||''};rehberHazir(()=>yeniKisiAc(v));return;}
+  if(kisi){rehberHazir(()=>{try{goPage('rehber');}catch(e){}setTimeout(()=>{try{showKisiDetay(+kisi);}catch(e){}},300);});return;}
   if(trafik){stAc(trafik);return;}
   if(webteklif){try{goPage('teklifler');}catch(e){}setTimeout(()=>{try{teklifKaynak('web');wtkAc(+webteklif);}catch(e){}},300);return;}
   if(checkin){(async()=>{try{if(PS.checkinler==null&&!GF.ekZaman)await gfEkYukle(true);}catch(e){}ckModalAc();})();return;}
@@ -5548,6 +5549,16 @@ function bildirimUrlIsle(href){
   if(randevu){try{goPage('takvim');}catch(e){}setTimeout(()=>{try{ustRandevuEkle();}catch(e){}},350);return;}
   if(islem){try{showIslemDetay(Number(islem));}catch(e){}return;}
   if(sayfa&&document.getElementById('page-'+sayfa)){try{goPage(sayfa);}catch(e){}const bolum=p.get('bolum');if(sayfa==='yemek'&&bolum)ymYukle().then(ok=>{if(ok)YMK.git(bolum);});}
+}
+// Uygulama yeni açılıyorsa rehber yüklenene kadar bekle
+function rehberHazir(is,n){if((DB.kisiler||[]).length){is();return;}if((n||0)<80)setTimeout(()=>rehberHazir(is,(n||0)+1),500);}
+// Telefondaki "Rehbere kaydet": Yeni Kayıt penceresi numara, ad ve kaynak dolu açılır. Kaydedince Google Rehber her zamanki gibi sorulur.
+function yeniKisiAc(v){
+  const s10=t=>String(t||'').replace(/\D/g,'').slice(-10);const n=s10(v.tel);
+  const var_=n.length===10?DB.kisiler.find(k=>s10(k.tel)===n):null;try{goPage('rehber');}catch(e){}
+  if(var_){showToast('Bu numara zaten kayıtlı: '+var_.isim,'amber');setTimeout(()=>{try{showKisiDetay(var_.id);}catch(e){}},300);return;}
+  setTimeout(()=>{openKisiModal('Müşteri');const g=(id,d)=>{const el=document.getElementById(id);if(el&&d)el.value=d;};g('mk-tel',v.tel);g('mk-isim',v.ad);g('mk-kapsam','Gelir');
+    if(KISI_KAYNAKLAR.includes(v.kaynak)){g('mk-kaynak',v.kaynak);mkKaynakCiz();}setTimeout(()=>{const el=document.getElementById('mk-isim');if(el)el.focus();},350);},300);
 }
 function pushBaslat(){
   if(PUSH.basladi)return;PUSH.basladi=true;
@@ -13207,6 +13218,7 @@ async function saveKisi(btn){
       else if(newK&&src==='vergi'){await loadDB();acSelectVergi({id:newK.id,isim:newK.isim,tip:newK.tip,vergiNo:newK.vergi_no||''});}
       await loadDB();closeModal('modal-kisi');
       _googYeniKisiId=newK?.id||null;
+      kartTelefonYenile();
       if(newK) googOnayAc(newK.isim);
       else showToast(isim+' rehbere eklendi','green');
       if(btn) btn.disabled=false;
