@@ -2038,6 +2038,69 @@ globalThis.MODEL = [
 })(window);
 
 ;
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+(function (g) {
+    'use strict';
+    function bilgi(D, GS, V, M) {
+        var o = D.on, tl = M.tl, ad = function (i) { return D.kisi[i].ad.replace('Bilgisayar ', ''); }, bek = D.k ? D.k.kim : o.kim, x = bek[0] !== undefined ? bek[0] : o.kim[0], yer = function (p) { return V.KARE[p].ad; }, r = { n: o.n, dg: function () { return 'Devam'; }, bek: "".concat(ad(x), " devam edince s\u00FCrecek"), kisa: 'devam edecek' };
+        if (o.n === 'ode') {
+            var p = o.kim[0], t_1 = o.tutar, tek = o.kalem.length === 1 ? o.kalem[0].kime : 'herkes', k = o.poz !== undefined ? V.KARE[o.poz] : null, m_1 = k && GS.m[o.poz];
+            var a = o.neden === 'Kira' ? '' : k ? "".concat(ad(p), ", ").concat(k.ad, " karesine geldi.") : '';
+            if (o.neden === 'Kira' && m_1) {
+                var n = k.tip === 'arsa' ? m_1.ev === 5 ? 'Otel var' : m_1.ev ? "".concat(m_1.ev, " ev var") : M.tamSet(GS, m_1.s, k.grup) ? 'Takım tamam' : 'Boş arsa' : k.tip === 'ist' ? "".concat(M.nin(ad(m_1.s)), " ").concat(M.grupKare('ist').filter(function (q) { return GS.m[q] && GS.m[q].s === m_1.s; }).length, " yeri var") : o.zar ? "Zar ".concat(o.zar[0], " ve ").concat(o.zar[1], ", toplam\u0131n ").concat(o.kat, " kat\u0131") : '', h = M.haberKat(GS, o.poz);
+                a = "".concat(ad(p), ", ").concat(k.ad, " karesine geldi. ").concat(n, ", kira ").concat(tl(t_1), ".").concat(h === 2 ? ' Haber yüzünden iki kat.' : h < 1 ? ' Haber yüzünden yarı yarıya.' : '');
+            }
+            if (tek === 'herkes')
+                a = "".concat(ad(p), " her oyuncuya ").concat(tl(o.kalem[0].tutar), " veriyor.");
+            return __assign(__assign({}, r), { b: o.neden, a: a, kimden: p, kime: tek === 'banka' ? 'kasa' : tek, tutar: t_1, para: [GS.o[p].para, GS.o[p].para - t_1], dg: function () { return "".concat(tl(t_1), " \u00F6de"); }, bek: "".concat(M.nin(ad(p)), " \u00F6demesi bekleniyor"), kisa: 'ödeme yapacak' });
+        }
+        if (o.n === 'kasa') {
+            var p = o.kim[0];
+            return __assign(__assign({}, r), { b: o.tur === 'maas' ? 'Başlangıç maaşı' : o.tur === 'otopark' ? 'Otoparkta biriken para' : 'Çift 1 ikramiyesi', a: o.tur === 'maas' ? "".concat(ad(p), " Ba\u015Flang\u0131\u00E7\u2019tan ge\u00E7ti.").concat(o.yar ? ' Sosyal yardımla iki katını alıyor.' : o.zam ? ' Maaşlar zamlı.' : '') : o.tur === 'otopark' ? "".concat(ad(p), " \u00DCcretsiz Otopark\u2019a geldi.") : "".concat(ad(p), " iki tane 1 att\u0131."), kimden: 'kasa', kime: p, tutar: o.tutar, para: [GS.o[p].para, GS.o[p].para + o.tutar], dg: function () { return "".concat(tl(o.tutar), " al"); }, bek: "".concat(ad(p), " paras\u0131n\u0131 al\u0131nca s\u00FCrecek"), kisa: 'parasını alacak' });
+        }
+        if (o.n === 'kart')
+            return __assign(__assign({}, r), { b: o.deste === 'sans' ? 'Şans' : 'Kamu Fonu', a: V.KART[o.deste][o.no].y, deste: o.deste, tutar: o.ode, dg: function () { return o.ode ? "".concat(tl(o.ode), " \u00F6de") : o.al ? "".concat(tl(o.al), " al") : 'Tamam'; }, bek: o.ode ? "".concat(M.nin(ad(x)), " \u00F6demesi bekleniyor") : "".concat(ad(x), " onaylay\u0131nca s\u00FCrecek"), kisa: o.ode ? 'ödeme yapacak' : 'kartını okuyor' });
+        if (o.n === 'pay') {
+            var L = o.kim.map(function (i) { return ({ i: i, t: o.pay[i], ok: o.ok.includes(i) }); }), dogum = o.ne === 'dogum', b = { dogum: 'Doğum günü', emlak: 'Emlak vergisi', bayram: 'Bayram harçlığı' }[o.ne];
+            return __assign(__assign({}, r), { b: b, a: dogum ? "Herkes ".concat(M.ye(ad(o.alan)), " ").concat(tl(o.pay[o.kim[0]]), " veriyor.") : o.ne === 'emlak' ? 'Herkes elindeki her tapu için ₺10 ödüyor.' : "".concat(ad(o.kim[0]), " herkese \u20BA50 veriyor."), liste: L, dg: function (i) { return "".concat(tl(o.pay[i]), " \u00F6de"); }, bek: bek.length === 1 ? "".concat(M.nin(ad(x)), " \u00F6demesi bekleniyor") : "".concat(bek.length, " \u00F6deme bekleniyor"), kisa: 'ödeme yapacak' });
+        }
+        if (o.n === 'haber') {
+            var H = GS.haber, bt = H.biten && H.biten.length, L = bt ? H.biten : H.ak, h_1 = L[L.length - 1], d = V.HABER[h_1.k], yz = function (t) { return t.replace('{yer}', h_1.grup ? M.grupKare(h_1.grup).map(yer).join(', ') : h_1.poz !== undefined ? yer(h_1.poz) : '').replace('{kim}', h_1.kim !== undefined ? ad(h_1.kim) : ''); };
+            return __assign(__assign({}, r), { b: yz(bt ? d.bb : d.b), a: yz(bt ? d.bm : d.m), haber: [h_1, bt ? 1 : 0], kisa: 'haberi okuyor' });
+        }
+        if (o.n === 'cark')
+            return __assign(__assign({}, r), { b: o.tutar ? "".concat(ad(o.alan), " \u00E7arktan ").concat(tl(o.tutar), " kazand\u0131") : "".concat(ad(o.alan), " i\u00E7in \u00E7ark bo\u015F \u00E7\u0131kt\u0131"), a: '', kimden: o.tutar ? 'kasa' : undefined, kime: o.tutar ? o.alan : undefined, tutar: o.tutar, para: o.tutar ? [GS.o[o.alan].para, GS.o[o.alan].para + o.tutar] : null });
+        if (o.n === 'ez')
+            return __assign(__assign({}, r), { b: 'Dinozor geliyor', a: "".concat(yer(o.poz), " arsas\u0131ndaki bir ev y\u0131k\u0131lacak.") });
+        if (o.n === 'zarf')
+            return __assign(__assign({}, r), { b: o.son.kim === null ? "".concat(yer(o.poz), " sat\u0131lmad\u0131") : "".concat(yer(o.poz), ", ").concat(M.nin(ad(o.son.kim)), " oldu"), a: o.son.kim === null ? 'Kimse istemedi, tapu kasada kaldı.' : '', kimden: o.son.kim === null ? undefined : o.son.kim, kime: o.son.kim === null ? undefined : 'kasa', tutar: o.son.kim === null ? 0 : o.son.tutar });
+        var l = o.bil || {};
+        if (l.t === 'artSon')
+            return __assign(__assign({}, r), { b: l.kim === null ? "".concat(yer(l.poz), " sat\u0131lmad\u0131") : "".concat(yer(l.poz), ", ").concat(M.nin(ad(l.kim)), " oldu"), a: l.kim === null ? 'Kimse teklif vermedi.' : "Art\u0131rmay\u0131 ".concat(tl(l.tutar), " ile kazand\u0131."), tek: l.kim });
+        if (l.t === 'takas') {
+            var t = l.tk, y = function (m, p, k) { return m.map(yer).concat(p ? [tl(p)] : [], k ? ["".concat(k, " \u00E7\u0131k\u0131\u015F kart\u0131")] : []).join(', ') || 'hiçbir şey'; };
+            return __assign(__assign({}, r), { b: 'Takas oldu', a: "".concat(ad(t.a), " verdi: ").concat(y(t.am, t.ap, t.ak), ".\n").concat(ad(t.b), " verdi: ").concat(y(t.bm, t.bp, t.bk), ".") });
+        }
+        if (l.t === 'iflas')
+            return __assign(__assign({}, r), { b: "".concat(ad(l.kim), " ").concat(l.ayrildi ? 'oyundan ayrıldı' : 'iflas etti'), a: (GS.olay || []).slice(-2).join(' '), tek: l.kim });
+        if (l.t === 'kodes')
+            return __assign(__assign({}, r), { b: "".concat(ad(l.kim), " kodese girdi"), a: 'Sıra gelince çift atarak, kart kullanarak ya da ₺50 ödeyerek çıkar.', tek: l.kim, dg: function () { return 'Tamam'; } });
+        return __assign(__assign({}, r), { b: 'Devam', a: '' });
+    }
+    g.ONAY = { bilgi: bilgi };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+;
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -3125,11 +3188,11 @@ var __values = (this && this.__values) || function(o) {
                 }
                 else if (mod.ad === 'takip') {
                     var a = P[mod.i], x = a && a.ov ? a.ov.x : cur[mod.i] ? cur[mod.i].x : 0, z = a && a.ov ? a.ov.z : cur[mod.i] ? cur[mod.i].z : 0, k = mod.q === undefined ? a ? a.poz : 0 : mod.q;
-                    h = { hx: x * .74, hy: 0, hz: z * .74, yon: kamYon((k % 40 + 40) % 40) + Math.sin(u * .3) * .09, egim: .62, uzak: 8.2, kx: yan * .35, ky: 0 };
+                    h = { hx: x * .74, hy: 0, hz: z * .74, yon: kamYon((k % 40 + 40) % 40) + Math.sin(u * .3) * .09, egim: .62, uzak: 8.2, kx: yan * .35, ky: mod.ky || 0 };
                 }
                 else if (mod.ad === 'kare') {
                     var k = mod.i, kn = Math.floor(k / 10), _a = __read(dondur(k % 10 ? yerX(k % 10) : 5.2, 5.1, kn * R90), 2), x = _a[0], z = _a[1];
-                    h = { hx: x * .80, hy: 0, hz: z * .80, yon: kn * R90 + Math.sin(t / 2600 - .6) * .35, egim: .52, uzak: 6.4, kx: yan * .35, ky: 0 };
+                    h = { hx: x * .80, hy: 0, hz: z * .80, yon: kn * R90 + Math.sin(t / 2600 - .6) * .35, egim: .52, uzak: 6.4, kx: yan * .35, ky: mod.ky || 0 };
                 }
                 else if (mod.ad === 'zar')
                     h = { hx: ZY[0][0] * .5 + .1, hy: 0, hz: c.muglaMi ? 1.9 : .6, yon: Math.sin(u * .2) * .1, egim: .86, uzak: 12.6, kx: yan * .8, ky: 0 };
@@ -3143,6 +3206,7 @@ var __values = (this && this.__values) || function(o) {
                 if (ek === void 0) { ek = {}; }
                 if (t === void 0) { t = 900; }
                 if (mod.ad === ad && mod.i === ek.i && ad !== 'takip') {
+                    mod.ky = 0;
                     Object.assign(mod, ek);
                     return;
                 }
@@ -4305,7 +4369,7 @@ var __values = (this && this.__values) || function(o) {
     }
     var atlaF = null;
     var atla = function () { if (atlaF)
-        atlaF(); }, hizi = function () { return (D && D.ayar.hiz === 'h' ? .62 : 1) * (kuy.length > 3 ? .25 : kuy.length > 1 ? .6 : 1); }, bk = function (ms) { return new Promise(function (r) { var f = function () { clearTimeout(t); if (atlaF === f)
+        atlaF(); }, hizi = function () { return (D ? { h: .62, y: 1.6 }[D.ayar.hiz] || 1 : 1) * (kuy.length > 3 ? .25 : kuy.length > 1 ? .6 : 1); }, bk = function (ms) { return new Promise(function (r) { var f = function () { clearTimeout(t); if (atlaF === f)
         atlaF = null; r(); }, t = setTimeout(f, ms * hizi()); atlaF = f; }); };
     function isle() {
         return __awaiter(this, void 0, void 0, function () {
@@ -4434,17 +4498,16 @@ var __values = (this && this.__values) || function(o) {
             $('#ust').innerHTML = '<div class="kim"><div><b>Oyun başlıyor</b></div></div>';
             return;
         }
-        var y = yz || (D.durum === 'ara' ? 'Oyuna ara verildi' : mesgul || !k ? '' : { zar: 'zar atacak', kodes: 'kodesten nasıl çıkacağını seçiyor', al: 'tapuyu alacak mı, düşünüyor', borc: is && is.kalem ? "".concat(tl(M.borc(is)), " borcu i\u00E7in para buluyor") : '', bitir: 'hamlesini bitiriyor', gaz: 'bir kare fazla gitsin mi, seçiyor', otobus: 'otobüsle kaç kare gideceğini seçiyor', ulasim: 'bedava geçişi kullansın mı, seçiyor', takas: 'takas teklifini düşünüyor', artirma: '', zarf: '' }[k.tip]);
+        var y = yz || (D.durum === 'ara' ? 'Oyuna ara verildi' : mesgul || !k ? '' : { zar: 'zar atacak', kodes: 'kodesten nasıl çıkacağını seçiyor', al: 'tapuyu alacak mı, düşünüyor', borc: is && is.kalem ? "".concat(tl(M.borc(is)), " borcu i\u00E7in para buluyor") : '', bitir: 'hamlesini bitiriyor', gaz: 'bir kare fazla gitsin mi, seçiyor', otobus: 'otobüsle kaç kare gideceğini seçiyor', ulasim: 'bedava geçişi kullansın mı, seçiyor', takas: 'takas teklifini düşünüyor', artirma: '', zarf: '', onay: D.on ? g.ONAY.bilgi(D, S, V, M).kisa : '' }[k.tip]);
         var kp = !mesgul && k && D.durum === 'oyun' && k.tip !== 'artirma' && D.kisi[i].yok && !D.kisi[i].uzak && !D.kisi[i].bot;
         var h = k && !mesgul && !kp && (k.tip === 'artirma' || k.tip === 'zarf') ? "<div><b>".concat(k.tip === 'zarf' ? 'Kapalı zarf' : 'Açık artırma', "</b><span>").concat(k.tip === 'zarf' ? 'Herkes gizlice teklif yazıyor' : 'Teklifler telefondan', "</span></div>") : "".concat(py(i, 'b'), "<div><b>").concat(kac(ad(i)), "</b><span>").concat(kac(kp ? 'telefonu kapalı, bekleniyor' : y || (S.asama === 'zar' ? 'sırası geldi' : 'oynuyor')), "</span></div>");
         $('#ust').innerHTML = "<div class=\"kim\">".concat(h, "</div><div class=\"cub\"><i></i></div>");
         $('#tur').textContent = "".concat(S.tur, ". tur").concat(sr !== null ? ", ".concat(sr, " dk kald\u0131") : '').concat(S.sonTur ? ', son tur' : '').concat(M.kr(S).otopark && S.otopark ? ", otoparkta ".concat(tl(S.otopark)) : '');
     }
-    var bekleme = function () { if (tapuK) {
+    var yavas = function () { return D && D.ayar.hiz === 'y'; }, bekleme = function () { if (tapuK) {
         sil(tapuK);
         tapuK = null;
-    } var e = $('#orta .kalici'); if (e)
-        sil(e); ust(); };
+    } $$('#orta .kalici').forEach(sil); document.body.removeAttribute('data-ony'); bultenKapat(); ust(); };
     var bant = '';
     function alt() { var L = (GS.olay || []).slice(-2); $('#olay').innerHTML = L.map(function (x) { return "<li>".concat(kac(x), "</li>"); }).join(''); $('#olay').style.display = L.length ? 'block' : 'none'; var H = GS.haber && GS.asama !== 'haber' ? GS.haber.ak.filter(function (h) { return V.HABER[h.k].s; }) : [], y = H.map(function (h) { return "<b>".concat(kac(V.HABER[h.k].b), "</b> ").concat(kac(haberY(h))); }).join('<i></i>'); if (y !== bant) {
         bant = y;
@@ -4522,9 +4585,10 @@ var __values = (this && this.__values) || function(o) {
             sil(tapuK);
             tapuK = null;
         }
-        var eski = $('#orta .kalici');
-        if (eski)
-            sil(eski);
+        $$('#orta .kalici').forEach(sil);
+        document.body.removeAttribute('data-ony');
+        if (!(D.on && D.on.n === 'haber'))
+            bultenKapat();
         if (D.durum === 'ara') {
             Y.kamera('gezi', { kx: 0 }, 2500);
             o.appendChild(el('<div class="kalici araP"><h1>Oyuna ara verildi</h1><p>Masayı açan devam ettirince sürer.</p></div>'));
@@ -4534,6 +4598,8 @@ var __values = (this && this.__values) || function(o) {
             return;
         var i = S.is[0];
         var kal = function (h) { return o.appendChild(el("<div class=\"kalici\">".concat(h, "</div>"))); };
+        if (k.tip === 'onay')
+            return D.on ? onayGoster(kal) : undefined;
         if (k.tip === 'al') {
             tapuGoster(i.poz);
             Y.kamera('kare', { i: i.poz }, 1100);
@@ -4556,6 +4622,7 @@ var __values = (this && this.__values) || function(o) {
             return;
         }
         if (k.tip === 'takas') {
+            document.body.setAttribute('data-ony', 1);
             var t = D.tk.t, L = function (x, m, p, q) { return "<section>".concat(py(x, 'b'), "<h3>").concat(kac(ad(x)), " veriyor</h3>").concat(m.map(function (r) { var G = V.GRUP[V.KARE[r].grup]; return "<span class=\"tc\" style=\"background:".concat(G.renk, ";color:").concat(G.yazi, "\">").concat(kac(V.KARE[r].ad), "</span>"); }).join('')).concat(p ? "<span class=\"tc pr\">".concat(tl(p), "</span>") : '').concat(q ? "<span class=\"tc pr\">".concat(q, " \u00E7\u0131k\u0131\u015F kart\u0131</span>") : '').concat(!m.length && !p && !q ? '<span class="tc bos">Bir şey yok</span>' : '', "</section>"); };
             Y.kamera('genel', { gez: 0 });
             kal("<div class=\"takas\"><h1>".concat(D.tk.no > 1 ? 'Karşı teklif' : 'Takas teklifi', "</h1><div>").concat(L(t.a, t.am, t.ap, t.ak)).concat(L(t.b, t.bm, t.bp, t.bk), "</div><p>").concat(kac(ad(D.tk.cevap)), " karar veriyor <em class=\"sn\"></em></p></div>"));
@@ -4571,6 +4638,33 @@ var __values = (this && this.__values) || function(o) {
             return;
         }
         Y.kamera('genel', { gez: 1 }, 1500);
+    }
+    var uc = function (x) { return typeof x === 'number' ? "<div class=\"uc\">".concat(py(x, 'd'), "<b>").concat(kac(ad(x)), "</b></div>") : "<div class=\"uc yer\"><i></i><b>".concat({ kasa: 'Kasa', otopark: 'Otopark', herkes: 'Herkes' }[x], "</b></div>"); };
+    function onayGoster(kal) {
+        document.body.setAttribute('data-ony', 1);
+        var o = D.on, b = g.ONAY.bilgi(D, GS, V, M), x = o.n === 'ode' ? o.kim[0] : GS.sira, bk_ = "<div class=\"bk\">".concat(kac(b.bek), "<em class=\"sn\"></em></div>");
+        if (o.n === 'haber') {
+            bulten(b.haber[0], b.haber[1], bk_);
+            return;
+        }
+        if (o.n === 'kart') {
+            Y.kamera('takip', { i: GS.sira, q: GS.o[GS.sira].poz }, 1200);
+            kal("<div class=\"kc don sabit ".concat(o.deste === 'sans' ? 'sans' : 'fon', "\"><div class=\"kcI\"><div class=\"arka\"></div><div class=\"onu\"><h3>").concat(b.b, "</h3><p>").concat(kac(b.a), "</p></div></div></div><div class=\"kcb\">").concat(bk_, "</div>"));
+            return;
+        }
+        if (o.poz !== undefined)
+            Y.kamera('kare', { i: o.poz, ky: b.kimden === undefined ? .4 : .6 }, 1100);
+        else if (o.n === 'cark')
+            Y.kamera('gezi', { kx: 0 }, 1500);
+        else if (GS.o[x] && !GS.o[x].iflas)
+            Y.kamera('takip', { i: x, q: GS.o[x].poz, ky: b.kimden === undefined ? .4 : .6 }, 1100);
+        else
+            Y.kamera('genel', { gez: 0 });
+        kal("<div class=\"ony\"><h1>".concat(b.kimden === undefined && b.tek !== undefined && b.tek !== null ? py(b.tek, 'b') : '').concat(kac(b.b), "</h1>").concat(b.kimden !== undefined ? "<div class=\"ak\">".concat(uc(b.kimden), "<div class=\"tt\"><b>").concat(tl(b.tutar), "</b><i class=\"ok\"></i></div>").concat(uc(b.kime), "</div>") : '').concat(b.liste ? "<div class=\"ls\">".concat(b.liste.map(function (l) { return "<span class=\"".concat(l.ok ? 'ok' : '', "\">").concat(py(l.i), "<b>").concat(tl(l.t), "</b>").concat(l.ok ? 'ödedi' : 'ödeyecek', "</span>"); }).join(''), "</div>") : '').concat(b.a ? "<p>".concat(kac(b.a).replace('\n', '<br>'), "</p>") : '').concat(b.para ? "<p class=\"pr\">".concat(kac(ad(typeof b.kimden === 'number' ? b.kimden : b.kime)), ": ").concat(tl(b.para[0]), " <i class=\"ok\"></i> <b>").concat(tl(b.para[1]), "</b></p>") : '').concat(bk_, "</div>"));
+        if (karar.on !== D.kn) {
+            karar.on = D.kn;
+            cal(o.n === 'ode' ? 'sira' : 'kart');
+        }
     }
     function afis(h_1) {
         return __awaiter(this, arguments, void 0, function (h, ms, s) {
@@ -4593,47 +4687,49 @@ var __values = (this && this.__values) || function(o) {
         });
     }
     function bultenKapat() { var b = $('#bulten'); b.style.display = 'none'; b.innerHTML = ''; }
+    function bulten(h, x, ek) {
+        if (ek === void 0) { ek = ''; }
+        var d = V.HABER[h.k], b = $('#bulten'), yz = function (t) { return t.replace('{yer}', h.grup ? M.grupKare(h.grup).map(function (p) { return V.KARE[p].ad; }).join(', ') : h.poz !== undefined ? V.KARE[h.poz].ad : '').replace('{kim}', h.kim !== undefined ? ad(h.kim) : ''); }, key = h.k + x, sg = ('0' + Math.floor(Y.bilgi().saat)).slice(-2) + '.' + ('0' + Math.floor(Y.bilgi().saat % 1 * 60)).slice(-2);
+        if (ek && b.style.display === 'block' && b.getAttribute('data-k') === key) {
+            var e = b.querySelector('.bk');
+            if (e)
+                sil(e);
+            b.querySelector('.bY').appendChild(el(ek));
+            return;
+        }
+        b.innerHTML = "<div class=\"bR\">".concat(g.HABERC.resim(d.r || h.k).split('#FFFFFF').join('#E6DCC4').split('#F4EBD3').join('#E6DCC4'), "</div><div class=\"bU\"><b>").concat(V.baslik, " Haber</b><span>").concat(sg, "</span></div><div class=\"bY\"><em>").concat(x ? 'Gelişme' : 'Son dakika', "</em><h1>").concat(kac(yz(x ? d.bb : d.b)), "</h1><p>").concat(kac(yz(x ? d.bm : d.m)), "</p>").concat(ek, "</div>");
+        b.setAttribute('data-k', key);
+        b.querySelector('svg').setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        b.className = h.k === 'deprem' && !x ? 'sars' : '';
+        b.style.display = 'block';
+        cal('haber');
+    }
     function haberGoster(s) {
         return __awaiter(this, void 0, void 0, function () {
-            var H, yz, bt, L, b, L_1, L_1_1, _a, h, x, d, sg, e_3_1;
-            var e_3, _b;
-            return __generator(this, function (_c) {
-                switch (_c.label) {
+            var bt, L, i, _a, h, x;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
                     case 0:
-                        H = V.HABER, yz = function (t, h) { return t.replace('{yer}', h.grup ? M.grupKare(h.grup).map(function (p) { return V.KARE[p].ad; }).join(', ') : h.poz !== undefined ? V.KARE[h.poz].ad : '').replace('{kim}', h.kim !== undefined ? ad(h.kim) : ''); }, bt = s.haber.biten || [], L = bt.length ? bt.map(function (h) { return [h, 1]; }) : s.haber.ak.map(function (h) { return [h, 0]; }), b = $('#bulten');
-                        _c.label = 1;
+                        bt = s.haber.biten || [], L = bt.length ? bt.map(function (h) { return [h, 1]; }) : s.haber.ak.map(function (h) { return [h, 0]; });
+                        i = 0;
+                        _b.label = 1;
                     case 1:
-                        _c.trys.push([1, 6, 7, 8]);
-                        L_1 = __values(L), L_1_1 = L_1.next();
-                        _c.label = 2;
+                        if (!(i < L.length)) return [3, 6];
+                        _a = __read(L[i], 2), h = _a[0], x = _a[1];
+                        bulten(h, x);
+                        if (!(yavas() && i === L.length - 1)) return [3, 3];
+                        return [4, bk(900)];
                     case 2:
-                        if (!!L_1_1.done) return [3, 5];
-                        _a = __read(L_1_1.value, 2), h = _a[0], x = _a[1];
-                        d = H[h.k], sg = ('0' + Math.floor(Y.bilgi().saat)).slice(-2) + '.' + ('0' + Math.floor(Y.bilgi().saat % 1 * 60)).slice(-2);
-                        b.innerHTML = "<div class=\"bR\">".concat(g.HABERC.resim(d.r || h.k).split('#FFFFFF').join('#E6DCC4').split('#F4EBD3').join('#E6DCC4'), "</div><div class=\"bU\"><b>").concat(V.baslik, " Haber</b><span>").concat(sg, "</span></div><div class=\"bY\"><em>").concat(x ? 'Gelişme' : 'Son dakika', "</em><h1>").concat(kac(yz(x ? d.bb : d.b, h)), "</h1><p>").concat(kac(yz(x ? d.bm : d.m, h)), "</p></div>");
-                        b.querySelector('svg').setAttribute('preserveAspectRatio', 'xMidYMid slice');
-                        b.className = h.k === 'deprem' && !x ? 'sars' : '';
-                        b.style.display = 'block';
-                        cal('haber');
-                        return [4, bk(x ? 3000 : 5600)];
-                    case 3:
-                        _c.sent();
-                        _c.label = 4;
+                        _b.sent();
+                        return [2];
+                    case 3: return [4, bk(x ? 3000 : 5600)];
                     case 4:
-                        L_1_1 = L_1.next();
-                        return [3, 2];
-                    case 5: return [3, 8];
+                        _b.sent();
+                        _b.label = 5;
+                    case 5:
+                        i++;
+                        return [3, 1];
                     case 6:
-                        e_3_1 = _c.sent();
-                        e_3 = { error: e_3_1 };
-                        return [3, 8];
-                    case 7:
-                        try {
-                            if (L_1_1 && !L_1_1.done && (_b = L_1.return)) _b.call(L_1);
-                        }
-                        finally { if (e_3) throw e_3.error; }
-                        return [7];
-                    case 8:
                         bultenKapat();
                         return [2];
                 }
@@ -4652,12 +4748,18 @@ var __values = (this && this.__values) || function(o) {
                     _a.sent();
                     e.className += ' don';
                     cal('kart');
-                    return [4, bk(4000)];
+                    if (!yavas()) return [3, 3];
+                    return [4, bk(700)];
                 case 2:
+                    _a.sent();
+                    e.className += ' kalici';
+                    return [2];
+                case 3: return [4, bk(4000)];
+                case 4:
                     _a.sent();
                     e.className += ' git';
                     return [4, bk(260)];
-                case 3:
+                case 5:
                     _a.sent();
                     sil(e);
                     return [2];
@@ -4944,7 +5046,12 @@ var __values = (this && this.__values) || function(o) {
                         return [4, fark(once, s, a)];
                     case 42:
                         _b.sent();
-                        return [2];
+                        if (!(yavas() && a.t === 'ode')) return [3, 44];
+                        return [4, bk(900)];
+                    case 43:
+                        _b.sent();
+                        _b.label = 44;
+                    case 44: return [2];
                 }
             });
         });
@@ -4985,7 +5092,7 @@ var __values = (this && this.__values) || function(o) {
     function fark(once, s, a) {
         return __awaiter(this, void 0, void 0, function () {
             var L, _a, _b, k, x, y, i, _c, k, y, p;
-            var e_4, _d;
+            var e_3, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
                     case 0:
@@ -4998,12 +5105,12 @@ var __values = (this && this.__values) || function(o) {
                                     L.push([+k, x, y]);
                             }
                         }
-                        catch (e_4_1) { e_4 = { error: e_4_1 }; }
+                        catch (e_3_1) { e_3 = { error: e_3_1 }; }
                         finally {
                             try {
                                 if (_b && !_b.done && (_d = _a.return)) _d.call(_a);
                             }
-                            finally { if (e_4) throw e_4.error; }
+                            finally { if (e_3) throw e_3.error; }
                         }
                         GS = __assign(__assign({}, GS), { olay: s.olay, sira: s.sira, asama: s.asama, tur: s.tur, haber: s.haber, is: s.is });
                         alt();
@@ -5067,7 +5174,7 @@ var __values = (this && this.__values) || function(o) {
     function paralar(once, s) {
         return __awaiter(this, void 0, void 0, function () {
             var F, VR, AL, ot, U, VR_1, VR_1_1, v, AL_1, AL_1_1, b, t, VR_2, VR_2_1, v, AL_2, AL_2_1, b, p;
-            var e_5, _a, e_6, _b, e_7, _c, e_8, _d;
+            var e_4, _a, e_5, _b, e_6, _c, e_7, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
                     case 0:
@@ -5079,7 +5186,7 @@ var __values = (this && this.__values) || function(o) {
                             for (VR_1 = __values(VR), VR_1_1 = VR_1.next(); !VR_1_1.done; VR_1_1 = VR_1.next()) {
                                 v = VR_1_1.value;
                                 try {
-                                    for (AL_1 = (e_6 = void 0, __values(AL)), AL_1_1 = AL_1.next(); !AL_1_1.done; AL_1_1 = AL_1.next()) {
+                                    for (AL_1 = (e_5 = void 0, __values(AL)), AL_1_1 = AL_1.next(); !AL_1_1.done; AL_1_1 = AL_1.next()) {
                                         b = AL_1_1.value;
                                         t = Math.min(v[1], b[1]);
                                         if (t > 0) {
@@ -5089,21 +5196,21 @@ var __values = (this && this.__values) || function(o) {
                                         }
                                     }
                                 }
-                                catch (e_6_1) { e_6 = { error: e_6_1 }; }
+                                catch (e_5_1) { e_5 = { error: e_5_1 }; }
                                 finally {
                                     try {
                                         if (AL_1_1 && !AL_1_1.done && (_b = AL_1.return)) _b.call(AL_1);
                                     }
-                                    finally { if (e_6) throw e_6.error; }
+                                    finally { if (e_5) throw e_5.error; }
                                 }
                             }
                         }
-                        catch (e_5_1) { e_5 = { error: e_5_1 }; }
+                        catch (e_4_1) { e_4 = { error: e_4_1 }; }
                         finally {
                             try {
                                 if (VR_1_1 && !VR_1_1.done && (_a = VR_1.return)) _a.call(VR_1);
                             }
-                            finally { if (e_5) throw e_5.error; }
+                            finally { if (e_4) throw e_4.error; }
                         }
                         try {
                             for (VR_2 = __values(VR), VR_2_1 = VR_2.next(); !VR_2_1.done; VR_2_1 = VR_2.next()) {
@@ -5112,12 +5219,12 @@ var __values = (this && this.__values) || function(o) {
                                     U.push([v[0], ot > 0 ? 'otopark' : 'kasa', v[1]]);
                             }
                         }
-                        catch (e_7_1) { e_7 = { error: e_7_1 }; }
+                        catch (e_6_1) { e_6 = { error: e_6_1 }; }
                         finally {
                             try {
                                 if (VR_2_1 && !VR_2_1.done && (_c = VR_2.return)) _c.call(VR_2);
                             }
-                            finally { if (e_7) throw e_7.error; }
+                            finally { if (e_6) throw e_6.error; }
                         }
                         try {
                             for (AL_2 = __values(AL), AL_2_1 = AL_2.next(); !AL_2_1.done; AL_2_1 = AL_2.next()) {
@@ -5126,12 +5233,12 @@ var __values = (this && this.__values) || function(o) {
                                     U.push([ot < 0 ? 'otopark' : 'kasa', b[0], b[1]]);
                             }
                         }
-                        catch (e_8_1) { e_8 = { error: e_8_1 }; }
+                        catch (e_7_1) { e_7 = { error: e_7_1 }; }
                         finally {
                             try {
                                 if (AL_2_1 && !AL_2_1.done && (_d = AL_2.return)) _d.call(AL_2);
                             }
-                            finally { if (e_8) throw e_8.error; }
+                            finally { if (e_7) throw e_7.error; }
                         }
                         cal('para');
                         p = U.slice(0, 6).map(function (x) { return Y.ucur(x[0], x[1], x[2]); });
@@ -5205,7 +5312,7 @@ var __values = (this && this.__values) || function(o) {
     var basladi = false;
     function basla() {
         return __awaiter(this, void 0, void 0, function () {
-            var e, f, q, e_9;
+            var e, f, q, e_8;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -5252,9 +5359,9 @@ var __values = (this && this.__values) || function(o) {
                         _a.label = 6;
                     case 6: return [3, 8];
                     case 7:
-                        e_9 = _a.sent();
+                        e_8 = _a.sent();
                         basladi = false;
-                        $('#acD').textContent = 'Bu tarayıcı tahtayı açamadı: ' + e_9.message;
+                        $('#acD').textContent = 'Bu tarayıcı tahtayı açamadı: ' + e_8.message;
                         $('#acB').style.display = '';
                         return [3, 8];
                     case 8: return [2];

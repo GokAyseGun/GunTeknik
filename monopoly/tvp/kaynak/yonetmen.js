@@ -31,13 +31,13 @@
       const genel = { hx: 0, hy: 0, hz: .12, yon: Math.sin(u * .11) * .13, egim: .97 + Math.sin(u * .083) * .05, uzak: 17.3 + Math.sin(u * .061) * .5, kx: yan, ky: 0 };
       if (mod.ad === 'genel') { h = genel; if (mod.gez && t > 15000) { const w = t - 15000, n = Math.floor(w / 24000), v = w % 24000; if (v < 11500) { const G = GEZ[(n * 4 + (mod.bas || 0)) % GEZ.length], e = v / 11500; h = { hx: G.x, hy: c.yuk(G.x, G.z) * .5, hz: G.z, yon: kar(G.y0, G.y1, e), egim: G.egim, uzak: G.uzak + e * .6, kx: yan * .6, ky: .02 }; } } }
       else if (mod.ad === 'gezi') { const n = Math.floor(t / 11000), G = GEZ[(n * 4) % GEZ.length], e = t % 11000 / 11000; h = { hx: G.x, hy: c.yuk(G.x, G.z) * .5, hz: G.z, yon: kar(G.y0, G.y1, e), egim: G.egim, uzak: G.uzak + 1.4, kx: mod.kx || 0, ky: 0 }; }
-      else if (mod.ad === 'takip') { const a = P[mod.i], x = a && a.ov ? a.ov.x : cur[mod.i] ? cur[mod.i].x : 0, z = a && a.ov ? a.ov.z : cur[mod.i] ? cur[mod.i].z : 0, k = mod.q === undefined ? a ? a.poz : 0 : mod.q; h = { hx: x * .74, hy: 0, hz: z * .74, yon: kamYon((k % 40 + 40) % 40) + Math.sin(u * .3) * .09, egim: .62, uzak: 8.2, kx: yan * .35, ky: 0 }; }
-      else if (mod.ad === 'kare') { const k = mod.i, kn = Math.floor(k / 10), [x, z] = dondur(k % 10 ? yerX(k % 10) : 5.2, 5.1, kn * R90); h = { hx: x * .80, hy: 0, hz: z * .80, yon: kn * R90 + Math.sin(t / 2600 - .6) * .35, egim: .52, uzak: 6.4, kx: yan * .35, ky: 0 }; }
+      else if (mod.ad === 'takip') { const a = P[mod.i], x = a && a.ov ? a.ov.x : cur[mod.i] ? cur[mod.i].x : 0, z = a && a.ov ? a.ov.z : cur[mod.i] ? cur[mod.i].z : 0, k = mod.q === undefined ? a ? a.poz : 0 : mod.q; h = { hx: x * .74, hy: 0, hz: z * .74, yon: kamYon((k % 40 + 40) % 40) + Math.sin(u * .3) * .09, egim: .62, uzak: 8.2, kx: yan * .35, ky: mod.ky || 0 }; }
+      else if (mod.ad === 'kare') { const k = mod.i, kn = Math.floor(k / 10), [x, z] = dondur(k % 10 ? yerX(k % 10) : 5.2, 5.1, kn * R90); h = { hx: x * .80, hy: 0, hz: z * .80, yon: kn * R90 + Math.sin(t / 2600 - .6) * .35, egim: .52, uzak: 6.4, kx: yan * .35, ky: mod.ky || 0 }; }
       else if (mod.ad === 'zar') h = { hx: ZY[0][0] * .5 + .1, hy: 0, hz: c.muglaMi ? 1.9 : .6, yon: Math.sin(u * .2) * .1, egim: .86, uzak: 12.6, kx: yan * .8, ky: 0 };
       else if (mod.ad === 'kutla') h = { hx: 0, hy: .7, hz: 0, yon: u * .16, egim: .36, uzak: 11.5, kx: mod.kx === undefined ? yan : mod.kx, ky: .06 };
       else h = genel; return h;
     }
-    function kamera(ad, ek = {}, t = 900) { if (mod.ad === ad && mod.i === ek.i && ad !== 'takip') { Object.assign(mod, ek); return; } mod = { ad, t0: zaman, bas: Math.floor(Math.random() * 9), ...ek }; tau = t; }
+    function kamera(ad, ek = {}, t = 900) { if (mod.ad === ad && mod.i === ek.i && ad !== 'takip') { mod.ky = 0; Object.assign(mod, ek); return; } mod = { ad, t0: zaman, bas: Math.floor(Math.random() * 9), ...ek }; tau = t; }
     function kamAd(dt) { const h = hedefKam(); h.yon = kam.yon + kisa(h.yon - kam.yon); const o = 2 / tau * 1.9, x = o * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x); for (const k in h) { const f = kam[k] - h[k], v = hz_[k] || 0, w = (v + o * f) * dt; hz_[k] = (v - o * w) * e; kam[k] = h[k] + (f + w) * e; } }
 
     /* ---------- parçacıklar ---------- */
