@@ -4908,26 +4908,42 @@ var __values = (this && this.__values) || function(o) {
                         GS = s;
                         return [2];
                     case 12:
-                        if (!(a.t === 'haber')) return [3, 14];
+                        if (!(a.t === 'geri')) return [3, 14];
+                        temizle();
+                        GS = s;
+                        bilgi('');
+                        Y.zarGizle();
+                        sahneKoy();
+                        kartlar();
+                        ust();
+                        alt();
+                        Y.kamera('genel', { gez: 0 }, 900);
+                        cal('kart');
+                        return [4, afis("<b>Geri al\u0131nd\u0131</b><span>".concat(kac("".concat(ad(a.kim), " ").concat(a.ne)), "</span>"), 2300, 'uzun')];
+                    case 13:
+                        _b.sent();
+                        return [2];
+                    case 14:
+                        if (!(a.t === 'haber')) return [3, 16];
                         Y.zarGizle();
                         bilgi('');
                         GS = s;
                         return [4, haberGoster(s)];
-                    case 13:
+                    case 15:
                         _b.sent();
                         alt();
                         return [2];
-                    case 14:
-                        if (!(a.t === 'cark')) return [3, 16];
+                    case 16:
+                        if (!(a.t === 'cark')) return [3, 18];
                         GS = s;
                         Y.zarGizle();
                         bilgi('');
                         return [4, carkOyna(s)];
-                    case 15:
+                    case 17:
                         _b.sent();
                         return [2];
-                    case 16:
-                        if (!(a.t === 'zarfAc')) return [3, 18];
+                    case 18:
+                        if (!(a.t === 'zarfAc')) return [3, 20];
                         GS = s;
                         T_1 = a.s.is[0] && a.s.is[0].t || {}, e = el("<div class=\"oz zf\"><h1>Zarflar a\u00E7\u0131ld\u0131</h1><ul>".concat(Object.keys(T_1).map(function (i) { return [i, T_1[i]]; }).sort(function (x, y) { return y[1] - x[1]; }).map(function (_a) {
                             var _b = __read(_a, 2), i = _b[0], f = _b[1];
@@ -4936,126 +4952,126 @@ var __values = (this && this.__values) || function(o) {
                         $('#orta').appendChild(e);
                         cal('tokmak');
                         return [4, bk(3600)];
-                    case 17:
+                    case 19:
                         _b.sent();
                         sil(e);
                         return [2];
-                    case 18:
+                    case 20:
                         if (a.t === 'bitti') {
                             GS = s;
                             kartlar();
                             return [2];
                         }
-                        if (!(a.t === 'zar' && a.zar)) return [3, 23];
+                        if (!(a.t === 'zar' && a.zar)) return [3, 25];
                         Y.siraYap(a.kim);
                         Y.kamera('zar', {}, 620);
                         ust('zar attı');
                         bilgi('');
                         return [4, Y.zarAt(a.zar, s.hamle * 11 + a.zar[0] * 3 + (a.zar[1] || 0))];
-                    case 19:
+                    case 21:
                         _b.sent();
                         _a = __read(a.zar, 3), x = _a[0], y = _a[1], h = _a[2], t = x + (y || 0) + (h < 4 ? h : 0);
                         bilgi(zarS(x) + (y ? zarS(y) : '') + (h ? zarS(h, 1) : '') + "<b>".concat(h === 6 ? 'Dur' : t, "</b>"));
-                        if (!(y && x === y)) return [3, 21];
+                        if (!(y && x === y)) return [3, 23];
                         cal('tapu');
                         return [4, afis("<b>".concat(s.cift === 3 || s.hz && s.hz.kodes ? 'Üçüncü çift' : 'Çift', "</b><span>").concat(s.cift === 3 || s.hz && s.hz.kodes ? 'Doğru kodese' : 'Bir daha oynayacak', "</span>"), 900, 'cift')];
-                    case 20:
-                        _b.sent();
-                        return [3, 23];
-                    case 21: return [4, bk(620)];
                     case 22:
                         _b.sent();
-                        _b.label = 23;
-                    case 23:
-                        if (!(a.t === 'kamuZar')) return [3, 26];
+                        return [3, 25];
+                    case 23: return [4, bk(620)];
+                    case 24:
+                        _b.sent();
+                        _b.label = 25;
+                    case 25:
+                        if (!(a.t === 'kamuZar')) return [3, 28];
                         ust('idare kirası için zar atıyor');
                         Y.kamera('zar', {}, 620);
                         return [4, Y.zarAt(a.zar, s.hamle * 13 + a.zar[0])];
-                    case 24:
+                    case 26:
                         _b.sent();
                         bilgi(zarS(a.zar[0]) + zarS(a.zar[1]) + "<b>".concat(a.zar[0] + a.zar[1], "</b>"));
                         return [4, bk(800)];
-                    case 25:
+                    case 27:
                         _b.sent();
                         GS = s;
                         return [2];
-                    case 26:
-                        if (!(a.t === 'takas')) return [3, 28];
+                    case 28:
+                        if (!(a.t === 'takas')) return [3, 30];
                         t = a.tk;
                         cal('tapu');
                         Y.pirilti(t.a);
                         Y.pirilti(t.b);
                         return [4, afis("".concat(py(t.a, 'b'), "<b>Takas oldu</b>").concat(py(t.b, 'b')), 1300, 'iyi')];
-                    case 27:
-                        _b.sent();
-                        _b.label = 28;
-                    case 28:
-                        if (!(a.t === 'takasRet')) return [3, 30];
-                        GS = s;
-                        return [4, afis("<b>Takas olmad\u0131</b><span>".concat(a.geri ? "".concat(kac(ad(a.kim)), " teklifini geri ald\u0131") : a.doldu ? 'Teklifin süresi doldu' : "".concat(kac(ad(a.kim)), " kabul etmedi"), "</span>"), 900)];
                     case 29:
                         _b.sent();
-                        return [2];
+                        _b.label = 30;
                     case 30:
-                        if (!(a.t === 'artSon')) return [3, 32];
-                        cal('tokmak');
-                        return [4, afis(a.kim === null ? '<b>Satılmadı</b><span>Kimse teklif vermedi</span>' : "".concat(py(a.kim, 'b'), "<b>").concat(tl(a.tutar), "</b><span>").concat(kac(V.KARE[a.poz].ad), " ").concat(kac(nin(ad(a.kim))), " oldu</span>"), 1500, 'iyi')];
+                        if (!(a.t === 'takasRet')) return [3, 32];
+                        GS = s;
+                        return [4, afis("<b>Takas olmad\u0131</b><span>".concat(a.geri ? "".concat(kac(ad(a.kim)), " teklifini geri ald\u0131") : a.doldu ? 'Teklifin süresi doldu' : "".concat(kac(ad(a.kim)), " kabul etmedi"), "</span>"), 900)];
                     case 31:
                         _b.sent();
-                        _b.label = 32;
+                        return [2];
                     case 32:
+                        if (!(a.t === 'artSon')) return [3, 34];
+                        cal('tokmak');
+                        return [4, afis(a.kim === null ? '<b>Satılmadı</b><span>Kimse teklif vermedi</span>' : "".concat(py(a.kim, 'b'), "<b>").concat(tl(a.tutar), "</b><span>").concat(kac(V.KARE[a.poz].ad), " ").concat(kac(nin(ad(a.kim))), " oldu</span>"), 1500, 'iyi')];
+                    case 33:
+                        _b.sent();
+                        _b.label = 34;
+                    case 34:
                         if (a.t === 'al') {
                             ust("".concat(V.KARE[a.poz].ad, " tapusunu ald\u0131"));
                             Y.kamera('kare', { i: a.poz }, 800);
                             cal('tapu');
                         }
-                        if (!(a.t === 'iflas')) return [3, 34];
+                        if (!(a.t === 'iflas')) return [3, 36];
                         cal('batti');
                         Y.kamera('takip', { i: a.kim, q: s.o[a.kim].poz }, 900);
                         return [4, afis("".concat(py(a.kim, 'b'), "<b>").concat(a.ayrildi ? 'Oyundan ayrıldı' : 'İflas etti', "</b><span>").concat(kac(ad(a.kim)), "</span>"), 2100, 'kir')];
-                    case 33:
-                        _b.sent();
-                        Y.cikar(a.kim);
-                        _b.label = 34;
-                    case 34:
-                        if (!(a.t === 'kefalet')) return [3, 36];
-                        cal('tapu');
-                        return [4, afis("<b>Kodesten \u00E7\u0131kt\u0131</b><span>".concat(kac(ad(a.kim))).concat(a.kart ? ', kartını kullandı' : '', "</span>"), 1000, 'iyi')];
                     case 35:
                         _b.sent();
+                        Y.cikar(a.kim);
                         _b.label = 36;
                     case 36:
-                        if (!(a.t === 'kasa' && a.tur !== 'maas')) return [3, 38];
+                        if (!(a.t === 'kefalet')) return [3, 38];
                         cal('tapu');
-                        return [4, afis("<b>".concat(tl(a.tutar), "</b><span>").concat(a.tur === 'otopark' ? 'Otoparkta biriken para' : 'Çift 1 ikramiyesi', "</span>"), 1200, 'iyi')];
+                        return [4, afis("<b>Kodesten \u00E7\u0131kt\u0131</b><span>".concat(kac(ad(a.kim))).concat(a.kart ? ', kartını kullandı' : '', "</span>"), 1000, 'iyi')];
                     case 37:
                         _b.sent();
                         _b.label = 38;
                     case 38:
-                        if (!(a.t === 'ode')) return [3, 40];
+                        if (!(a.t === 'kasa' && a.tur !== 'maas')) return [3, 40];
+                        cal('tapu');
+                        return [4, afis("<b>".concat(tl(a.tutar), "</b><span>").concat(a.tur === 'otopark' ? 'Otoparkta biriken para' : 'Çift 1 ikramiyesi', "</span>"), 1200, 'iyi')];
+                    case 39:
+                        _b.sent();
+                        _b.label = 40;
+                    case 40:
+                        if (!(a.t === 'ode')) return [3, 42];
                         t = a.kalem.reduce(function (x, y) { return x + y.tutar; }, 0), q = a.kalem.length === 1 && typeof a.kalem[0].kime === 'number' ? a.kalem[0].kime : null;
                         if (q !== null && a.poz !== undefined && GS.m[a.poz])
                             tapuGoster(a.poz);
                         ust(kac(a.neden || 'ödüyor'));
                         afis("".concat(py(a.kim, 'b'), "<b>").concat(tl(t), "</b><i class=\"ok\"></i>").concat(q === null ? "<b>".concat(a.kalem.length > 1 ? 'Herkese' : a.kalem[0].kime === 'otopark' ? 'Otopark' : 'Kasa', "</b>") : py(q, 'b')), 2000, t >= 400 ? 'kir' : 'kira');
-                        if (!(q !== null)) return [3, 40];
+                        if (!(q !== null)) return [3, 42];
                         Y.kamera('genel', { gez: 0 }, 750);
                         return [4, bk(350)];
-                    case 39:
-                        _b.sent();
-                        _b.label = 40;
-                    case 40: return [4, yol(once, s, a)];
                     case 41:
                         _b.sent();
-                        return [4, fark(once, s, a)];
-                    case 42:
-                        _b.sent();
-                        if (!(yavas() && a.t === 'ode')) return [3, 44];
-                        return [4, bk(900)];
+                        _b.label = 42;
+                    case 42: return [4, yol(once, s, a)];
                     case 43:
                         _b.sent();
-                        _b.label = 44;
-                    case 44: return [2];
+                        return [4, fark(once, s, a)];
+                    case 44:
+                        _b.sent();
+                        if (!(yavas() && a.t === 'ode')) return [3, 46];
+                        return [4, bk(900)];
+                    case 45:
+                        _b.sent();
+                        _b.label = 46;
+                    case 46: return [2];
                 }
             });
         });

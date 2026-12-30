@@ -23,11 +23,11 @@
 
   /* ---------- adımların tahmini oynatma süresi: süre sayacı animasyon bitince başlasın ---------- */
   const ayak = (a, b, kay) => kay ? 1700 : Math.min(((b - a + 40) % 40 === 37 ? 3 : (b - a + 40) % 40 || 40) * 330, 5400) + 160;
-  const SABIT = { dagitPiyon: 7500, dagitPara: 6500, dagitTapu: 4200, ilk: 2900, sira: 900, kart: 4600, haber: 5800, cark: 9200, carkSon: 1800 };
+  const SABIT = { dagitPiyon: 7500, dagitPara: 6500, dagitTapu: 4200, ilk: 2900, sira: 900, kart: 4600, haber: 5800, cark: 9200, carkSon: 1800, geri: 2400 };
   // TV açıkken gösteriler daha uzun: büyük anlar ekranda da oynar
   const TVEK = { ode: 1300, al: 1700, artSon: 1600, iflas: 2300, takas: 1500, takasRet: 900, kefalet: 1000, kur: 900, koy: 900, sok: 500, sira: 350, kart: 700, haber: 500, zarfAc: 3700, zar: 300, haberSon: 700 };
   function adimSure(once, a) {
-    const s = a.s; let ms = SABIT[a.t] || 0; if (a.zar && a.t !== 'ilk') ms += 2300;
+    const s = a.s; let ms = SABIT[a.t] || 0; if (a.t === 'geri') return ms; if (a.zar && a.t !== 'ilk') ms += 2300;
     const yeniYol = once && once.hamle === s.hamle && s.yol.length >= once.yol.length && once.yol.length ? s.yol.slice(once.yol.length - 1) : s.yol;
     if (yeniYol.length > 1 && !(once && once.hamle === s.hamle && once.yol.length === s.yol.length)) { for (let i = 1; i < yeniYol.length; i++) ms += ayak(yeniYol[i - 1], yeniYol[i], i === yeniYol.length - 1 && yeniYol[i] === 10 && s.o[s.sira].kodes) + (i > 1 ? 420 : 0); ms += 1040; }
     if (once) { if (s.o.some((o, i) => once.o[i] && once.o[i].para !== o.para)) ms += 950; let t = 0; for (const k in s.m) if (!once.m[k] || once.m[k].s !== s.m[k].s) t++; ms += Math.min(3, t) * 650; }
@@ -171,6 +171,22 @@
     if (k.tip === 'bitir') sonraki(T, M);
   }
 
+  /* ---------- geri alma: her oyuncu hamlesinden önceki hal saklanır, son birkaçı durur ---------- */
+  // Zarın tohumu da saklandığı için yeniden atınca aynı sayı gelir. Kayıt defteri saklanmaz: olanlar ve geri alma orada yazılı kalır
+  const GERI = 8, ALAN = ['art', 'zf', 'tk', 'on', 'bil', 'kS', 'hS', 'haz', 'kodH', 'takasSay'];
+  function anlik(T) { const { log, ...S } = T.S, a = { S }; void log; for (const k of ALAN) a[k] = T[k] === undefined ? null : T[k]; return kopya(a); }
+  // En üstteki tam durur, altındakiler yalnız üstündekinden farklı olan parçaları tutar: kayıt büyüyüp oyunu yavaşlatmasın
+  const inceT = (p, a) => { p.sil = Object.keys(a.S).filter(k => !(k in p.S)); for (const k in p.S) if (k in a.S && JSON.stringify(p.S[k]) === JSON.stringify(a.S[k])) delete p.S[k]; };
+  const doldurT = (p, a) => { p.S = { ...kopya(a.S), ...p.S }; for (const k of p.sil || []) delete p.S[k]; delete p.sil; };
+  function geriYaz(T, a, kim, ne) { T.geri = (T.geri || []).slice(1 - GERI); if (T.geri.length) inceT(T.geri[T.geri.length - 1], a); T.geNo = (T.geNo || 0) + 1; T.geri.push({ ...a, no: T.geNo, kim, ne }); }
+  function geriAl(T, kimAldi) { const a = T.geri.pop(), E = T.S; if (T.geri.length) doldurT(T.geri[T.geri.length - 1], a); T.S = { ...a.S, log: E.log }; if (E.sure) T.S.sure = E.sure; for (const k of ALAN) T[k] = a[k]; T.kan = ''; T.kalan = 0; T.S.log.push(`${kimAldi} geri aldı: ${T.S.o[a.kim].ad} ${a.ne}.`); adimYaz(T, 'geri', { kim: a.kim, ne: a.ne }); }
+  function neYapti(T, M, K, h) {
+    const S = T.S, i = S.is[0], y = p => K[p] ? K[p].ad : '', t = h.t, p = i && i.poz;
+    return { zar: 'zar attı', kefalet: 'ödeyip kodesten çıktı', kartCik: 'kartıyla kodesten çıktı', al: `${y(p)} tapusunu aldı`, almadi: `${y(p)} tapusunu almadı`, gaz: h.e ? '1 kare fazla gitmeyi seçti' : '1 kare fazla gitmedi', otobus: 'otobüsle gitti', ulasim: h.e ? 'bedava geçişi kullandı' : 'bedava geçişi kullanmadı', bitir: 'turunu bitirdi', iflas: 'iflas etti',
+      koy: `${y(h.p)} arsasına yapı kurdu`, sok: `${y(h.p)} arsasından yapı sattı`, ipotek: S.m[h.p] && S.m[h.p].ip ? `${y(h.p)} ipoteğini kaldırdı` : `${y(h.p)} tapusunu ipotek etti`, bosalt: 'bir takımın yapılarını sattı', artir: `${M.tl(h.f)} teklif verdi`, cekil: 'artırmadan çekildi', zarf: 'zarfını yazdı',
+      takas: 'takas teklif etti', takasGeri: 'takas teklifini geri aldı', takasCevap: h.c === 'kabul' ? 'takası kabul etti' : h.c === 'karsi' ? 'karşı teklif verdi' : 'takası reddetti', ayril: 'oyundan ayrıldı' }[t];
+  }
+
   /* ---------- zar, açık artırma, kapalı zarf, takas ---------- */
   function zarla(T, M) { const S = T.S, kim = S.sira, e = M.zarAt(S); sart(!e, e); adimYaz(T, 'zar', { kim, zar: S.zar.slice() }); }
   function artVer(T, x, f) { T.art.en = f; T.art.kim = x; T.art.say = (T.art.say || 0) + 1; }
@@ -200,7 +216,7 @@
   function kur(depo, yay, simdiki = () => Date.now()) {
     const uzakFn = (r, simdi) => i => { const k = r.kisi[i]; return !!k && (!!k.bot || !!k.uzak && simdi - (r.gor[i] || 0) > 5000); };
     const gorunum = (r, simdi, tam) => { const T = r.veri; return { v: r.v, id: r.id, durum: r.durum, simdi, ayar: T.ayar, kisi: r.kisi.map((k, i) => ({ ad: k.ad, piyon: k.piyon, bot: k.bot ? 1 : 0, ev: k.ev ? 1 : 0, uzak: k.uzak ? 1 : 0, yok: !k.bot && simdi - (r.gor[i] || 0) > KOPUK ? 1 : 0 })),
-      k: T.k || null, kn: T.kn || 0, son: T.son || 0, bas: T.bas || 0, uyan: T.uyan || 0, art: T.art ? { poz: T.art.poz, en: T.art.en, kim: T.art.kim, cek: T.art.cek } : null, zf: T.zf ? { poz: T.zf.poz, tur: T.zf.tur, yazan: Object.keys(T.zf.t).map(Number) } : null, tk: T.tk || null, on: T.on && !T.on.bit ? T.on : null, kalan: T.araKalan || 0, oto: T.oto || 0, sy: sahipsiz(r, simdi),
+      k: T.k || null, kn: T.kn || 0, son: T.son || 0, bas: T.bas || 0, uyan: T.uyan || 0, art: T.art ? { poz: T.art.poz, en: T.art.en, kim: T.art.kim, cek: T.art.cek } : null, zf: T.zf ? { poz: T.zf.poz, tur: T.zf.tur, yazan: Object.keys(T.zf.t).map(Number) } : null, tk: T.tk || null, on: T.on && !T.on.bit ? T.on : null, kalan: T.araKalan || 0, oto: T.oto || 0, geri: r.durum === 'oyun' && T.geri && T.geri.length ? (({ no, kim, ne }) => ({ no, kim, ne }))(T.geri[T.geri.length - 1]) : null, sy: sahipsiz(r, simdi),
       A: tam ? [] : T.adim || [], S: T.S ? (tam || !(T.adim || []).length ? acik(T.S) : null) : null, G: T.S ? T.S.log.slice(-40) : [] }; };
     // Oku, değiştir, sürüm değişmediyse yaz; değiştiyse baştan
     async function islem(bul, fn) {
@@ -213,7 +229,7 @@
       }
       throw HATA('Masa çok meşgul, bir daha dene');
     }
-    const oyna = (r, T, simdi, once, fn) => { const M = motor(T.ayar.harita); if (T.S) M.zaman(T.S); if (fn) fn(M, g.HARITA[T.ayar.harita].KARE); T.ev = r.kisi.findIndex(k => k.ev); T.yok = r.kisi.map((k, i) => k.bot || k.uzak || simdi - (r.gor[i] || 0) > KOPUK ? i : -1).filter(i => i >= 0); ilerlet(T, M); if (T.S.asama === 'bitti') r.durum = 'bitti'; const uz = uzakFn(r, simdi); saat(T, M, simdi, uz, once); };
+    const oyna = (r, T, simdi, once, fn) => { const M = motor(T.ayar.harita); if (T.S) M.zaman(T.S); if (fn) fn(M, g.HARITA[T.ayar.harita].KARE); T.ev = r.kisi.findIndex(k => k.ev); T.yok = r.kisi.map((k, i) => k.bot || k.uzak || simdi - (r.gor[i] || 0) > KOPUK ? i : -1).filter(i => i >= 0); ilerlet(T, M); if (T.S.asama === 'bitti') { r.durum = 'bitti'; T.geri = []; } const uz = uzakFn(r, simdi); saat(T, M, simdi, uz, once); };
     const onayKalk = (r, T, simdi, once) => { if (T.on) T.on.bit = 1; T.bil = null; oyna(r, T, simdi, once); };
     // jeton: id.sıra.gizli
     async function kisiBul(j) { const m = /^([0-9a-f-]{36})\.(\d)\.([0-9a-f]{40})$/.exec(String(j || '')); sart(m, 'Bu masaya girişin yok'); const h = await ozet(m[3]); return { id: m[1], h, bul: () => depo.idyle(m[1]), sira: r => { const i = r.kisi.findIndex(k => k.h && esit(k.h, h)); sart(i >= 0, 'Bu masadaki yerin kapatılmış'); return i; } }; }
@@ -276,13 +292,13 @@
         const i = k.sira(r); evSahibi(r, i); sart(r.durum === 'lobi', 'Oyun zaten başladı'); const n = r.kisi.length, K = T.ayar.kural; sart(n >= 2, 'En az iki oyuncu gerekir'); sart(!K.piyon || n >= 3, 'Piyon Özellikleri için en az üç oyuncu gerekir');
         const M = motor(T.ayar.harita); if (K.piyon && K.piyonOto) { const P = [0, 1, 2, 3, 4, 5, 6, 7]; for (let a = 7; a > 0; a--) { const c = crypto.getRandomValues(new Uint32Array(1))[0] % (a + 1); [P[a], P[c]] = [P[c], P[a]]; } r.kisi.forEach((x, a) => { x.piyon = P[a]; }); }
         // Oturma sırası karılır: kim kimden sonra oynayacak baştan belli olmasın
-        T.S = M.yeni(r.kisi.map(x => x.ad), T.ayar.para, [...crypto.getRandomValues(new Uint32Array(4))], r.id, null, K, r.kisi.map(x => x.piyon)); r.durum = 'oyun'; r.kod = null; T.kn = T.bitti = T.takasSay = T.kalan = 0; T.kan = ''; T.art = T.zf = T.tk = null; onaySil(T); T.kodH = -1; T.botT = {}; T.bas = simdi; T.donus = null;
+        T.S = M.yeni(r.kisi.map(x => x.ad), T.ayar.para, [...crypto.getRandomValues(new Uint32Array(4))], r.id, null, K, r.kisi.map(x => x.piyon)); r.durum = 'oyun'; r.kod = null; T.kn = T.bitti = T.takasSay = T.kalan = 0; T.kan = ''; T.art = T.zf = T.tk = null; onaySil(T); T.geri = []; T.kodH = -1; T.botT = {}; T.bas = simdi; T.donus = null;
         oyna(r, T, simdi, acik(T.S)); void i;
       }); return G; },
       /* oyun */
       async yap(b) { const k = await kisiBul(b.jeton); const { G } = await islem(k.bul, async (r, T, simdi, once) => {
         const i = k.sira(r), h = b.h || {}, S = T.S; sart(r.durum !== 'ara', 'Oyuna ara verildi'); sart(r.durum === 'oyun', 'Oyun sürmüyor'); r.kisi[i].uzak = 0; r.gor[i] = simdi;
-        oyna(r, T, simdi, once, (M, K) => {
+        const oynat = (M, K) => {
           const ka = karar(T, M); sart(ka, 'Şu an bir işlem yok'); const bende = ka.kim.includes(i), t = String(h.t), is0 = S.is[0], poz = Number.isInteger(h.p) && h.p >= 0 && h.p < 40 ? h.p : -1, so = e => sart(!e, e);
           const sira = (...L) => { sart(bende && L.includes(ka.tip), 'Sıra sende değil'); sart(h.kn === undefined || h.kn === T.kn, 'Bu karar geçti'); };
           if (t === 'zar') { sira('zar', 'kodes'); if (ka.tip === 'kodes') so(M.kodesZar(S)); return zarla(T, M); }
@@ -303,7 +319,9 @@
             const q = takasTemiz(h.x), e = T.tk; sart(q && q.a === e.t.a && q.b === e.t.b, 'Takası düzelt'); sart(e.no < 5, 'Pazarlık uzadı, kabul et ya da reddet'); so(M.takasEngel(S, q)); T.tk = { t: q, cevap: e.cevap === q.b ? q.a : q.b, no: e.no + 1 }; return; }
           if (t === 'ayril') { const e = M.ayrilEngel(S, i); sart(!T.art && !T.tk && !T.zf, 'Önce bekleyen işlem bitsin'); so(e); onaySil(T); M.ayril(S, i); return adimYaz(T, 'iflas', { kim: i, ayrildi: 1 }); }
           throw HATA('Bilinmeyen işlem');
-        });
+        };
+        // Onay bir karar değildir; geri alma ondan önceki karara döner
+        oyna(r, T, simdi, once, (M, K) => { const ne = neYapti(T, M, K, h), a = ne && anlik(T); oynat(M, K); if (a) geriYaz(T, a, i, ne); });
       }); return G; },
       // Süre doldu ya da bilgisayarın sırası: telefonlardan biri haber verir, zamanı sunucu denetler
       async tik(b) {
@@ -314,7 +332,7 @@
           const M = motor(T.ayar.harita), ka = karar(T, M); if (!ka) return false; const uz = uzakFn(r, simdi), B = ka.kim.filter(uz);
           if (!B.length && (!T.son || simdi < T.son - 40)) return false;
           if (!B.length && ka.tip !== 'artirma' && ka.tip !== 'zarf' && !(ka.tip === 'onay' && ka.kim.length > 1)) { const x = ka.kim[0], g0 = r.gor[x] || 0; if (simdi - g0 > KOPUK) { if (simdi < g0 + BEKLE) { T.son = T.uyan = g0 + BEKLE; return; } r.kisi[x].uzak = 1; B.push(x); } }
-          oyna(r, T, simdi, once, (M2, K) => { if (B.length) { if (ka.tip === 'onay') { for (const x of B) onayla(T, x); } else if (ka.tip === 'zarf') for (const x of B) { if (T.zf && T.zf.t[x] === undefined && karar(T, M).tip === 'zarf') botOyna(T, M, K, x, ka); } else botOyna(T, M, K, B[Math.floor(R() * B.length)], ka); } else sureDoldu(T, M, K, ka); });
+          oyna(r, T, simdi, once, (M2, K) => { if (B.length) { if (ka.tip === 'onay') { for (const x of B) onayla(T, x); } else if (ka.tip === 'zarf') for (const x of B) { if (T.zf && T.zf.t[x] === undefined && karar(T, M).tip === 'zarf') botOyna(T, M, K, x, ka); } else botOyna(T, M, K, B[Math.floor(R() * B.length)], ka); } else { const a = TIP[ka.tip] || ka.tip === 'takas' ? anlik(T) : null; sureDoldu(T, M, K, ka); if (a) geriYaz(T, a, ka.kim[0], 'süresi doldu, kendiliğinden oynandı'); } });
         }); return c.ayni ? { v: c.r.v, ayni: 1, simdi: c.simdi, uyan: c.r.veri.uyan || 0 } : c.G;
       },
       /* ev sahibi */
@@ -329,10 +347,11 @@
           if (!yavas(T) && r.durum === 'oyun' && (T.on || T.bil)) onayKalk(r, T, simdi, once); return; }
         // Telefonu kapanan oyuncunun yerine, o dönene kadar bilgisayar oynar
         if (h.t === 'yerine') { const p = r.kisi[h.i]; sart(p && !p.bot, 'Oyuncuyu seç'); sart(simdi - (r.gor[h.i] || 0) > KOPUK, 'Bu oyuncu masada'); p.uzak = 1; if (r.durum === 'oyun' && T.k && T.k.kim.includes(h.i)) T.uyan = Math.max(simdi, T.bas || 0) + 1200; return; }
+        if (h.t === 'geri') { sart(r.durum === 'oyun', 'Oyun sürmüyor'); const L = T.geri || []; sart(L.length, 'Geri alınacak hamle yok'); sart(h.no === L[L.length - 1].no, 'Bu arada yeni bir hamle oldu, menüden bir daha bak'); oyna(r, T, simdi, once, () => geriAl(T, r.kisi[i].ad)); return; }
         if (h.t === 'cikar') { const p = r.kisi[h.i]; sart(p && !p.ev && !p.bot, 'Oyuncuyu seç'); p.bot = 1; p.h = null; p.uzak = 0; const uz = uzakFn(r, simdi); if (r.durum === 'oyun' && T.k && T.k.kim.some(uz)) { const u = Math.max(simdi, T.bas || 0) + 1200; T.uyan = T.uyan ? Math.min(T.uyan, u) : u; } return; }
         if (h.t === 'donus') { const p = r.kisi[h.i]; sart(p && !p.ev && !p.bot, 'Oyuncuyu seç'); kod = zar6(); T.donus = { kod, i: h.i, son: simdi + 3600000 }; return; }
         if (h.t === 'bitir') { sart(r.durum === 'oyun' || r.durum === 'ara', 'Oyun sürmüyor'); r.durum = 'oyun'; T.art = T.zf = T.tk = null; onaySil(T); oyna(r, T, simdi, once, M => { const e = M.finalAc(T.S); sart(!e, e); }); return; }
-        if (h.t === 'yeniden') { sart(r.durum === 'bitti', 'Oyun daha bitmedi'); r.durum = 'lobi'; T.S = null; T.k = null; T.uyan = T.son = 0; T.art = T.zf = T.tk = null; onaySil(T); r.kisi.forEach(x => { x.uzak = 0; }); r.kod = zar6(); return; }
+        if (h.t === 'yeniden') { sart(r.durum === 'bitti', 'Oyun daha bitmedi'); r.durum = 'lobi'; T.geri = []; T.S = null; T.k = null; T.uyan = T.son = 0; T.art = T.zf = T.tk = null; onaySil(T); r.kisi.forEach(x => { x.uzak = 0; }); r.kod = zar6(); return; }
         throw HATA('Bilinmeyen işlem');
       }); return { ...G, donus: kod }; },
       /* sohbet */
