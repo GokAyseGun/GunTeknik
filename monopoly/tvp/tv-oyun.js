@@ -2133,7 +2133,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var G = {
         T: ['attribute vec3 p;attribute vec2 d;uniform mat4 VP;varying vec2 u;void main(){u=d;gl_Position=VP*vec4(p,1.);}', PMD + 'varying vec2 u;uniform sampler2D t;uniform vec3 isik;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*isik,1.);}'],
         K: ['attribute vec3 p,n;attribute vec2 d;uniform mat4 VP;uniform vec3 L,isik;uniform vec2 kay;uniform float sert;uniform vec4 bulut;varying vec2 u,a,b;varying vec3 q;void main(){u=d;a=d*11.+kay;b=vec2(d.x*7.9+d.y*1.7,d.y*7.9-d.x*1.7)-kay*.7;float l=clamp(dot(n,L)/L.y,.25,1.75);float c=sin(p.x*.9+bulut.x)*sin(p.z*1.1+bulut.y)+.5*sin(p.x*2.1-p.z*1.3+bulut.z);q=isik*mix(1.,l,sert)*(1.-bulut.w*smoothstep(.35,1.1,c));gl_Position=VP*vec4(p,1.);}',
-            PMD + 'varying vec2 u,a,b;varying vec3 q;uniform sampler2D h,e,n;uniform vec3 parla,lamba;uniform float faz;void main(){vec3 c=texture2D(h,u).rgb*q;vec3 m=texture2D(e,u).rgb;\n#ifdef TAM\nfloat s=texture2D(n,a).r*texture2D(n,b).r;float w=m.b*m.g;float k=w*smoothstep(.35,1.,sin(m.b*11.-faz))*(.35+s*2.2);c+=parla*(m.g*s*1.25+k*.5);\n#endif\nc+=lamba*m.r;gl_FragColor=vec4(c,1.);}'],
+            PMD + 'varying vec2 u,a,b;varying vec3 q;uniform sampler2D h,e,dl;uniform vec3 parla,lamba;uniform float faz;void main(){vec3 c=texture2D(h,u).rgb*q;vec3 m=texture2D(e,u).rgb;\n#ifdef TAM\nfloat s=texture2D(dl,a).r*texture2D(dl,b).r;float w=m.b*m.g;float k=w*smoothstep(.35,1.,sin(m.b*11.-faz))*(.35+s*2.2);c+=parla*(m.g*s*1.25+k*.5);\n#endif\nc+=lamba*m.r;gl_FragColor=vec4(c,1.);}'],
         M: ['attribute vec3 p,n;attribute float o;uniform mat4 VP,M;uniform vec3 lo,hi,X,Y;varying vec2 u;varying float s;void main(){vec4 w=M*vec4(mix(lo,hi,p),1.);vec3 k=normalize((M*vec4(n,0.)).xyz);u=vec2(dot(k,X),-dot(k,Y))*.485+.5;s=.28+.72*o;gl_Position=VP*w;}', PMD + 'varying vec2 u;varying float s;uniform sampler2D t;uniform vec3 renk;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*renk*s,1.);}'],
         P: ['attribute vec3 p,n,c;uniform mat4 VP,M;uniform vec3 X,Y,isik;varying vec2 u;varying vec3 r;void main(){vec3 k=normalize((M*vec4(n,0.)).xyz);u=vec2(dot(k,X),-dot(k,Y))*.485+.5;r=c*isik;gl_Position=VP*(M*vec4(p,1.));}', PMD + 'varying vec2 u;varying vec3 r;uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,u).rgb*r,1.);}'],
         Z: ['attribute vec3 p,n;attribute vec2 d;uniform mat4 VP,M;uniform vec3 X,Y;varying vec2 u,v;void main(){vec3 k=normalize((M*vec4(n,0.)).xyz);u=vec2(dot(k,X),-dot(k,Y))*.485+.5;v=d;gl_Position=VP*(M*vec4(p,1.));}', PMD + 'varying vec2 u,v;uniform sampler2D t,e;uniform vec3 renk;void main(){gl_FragColor=vec4(texture2D(e,v).rgb*texture2D(t,u).rgb*renk,1.);}'],
@@ -2279,7 +2279,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     bag(0, D.h);
                     bag(1, D.e);
                     if (k.ayr > 0) {
-                        gl.uniform1i(u.n, 2);
+                        gl.uniform1i(u.dl, 2);
                         bag(2, D.nokta);
                         gl.uniform3fv(u.parla, I.parla);
                         gl.uniform1f(u.faz, T * 1.5 % (2 * PI));
@@ -2780,15 +2780,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         IST = { t: ['cerceve-' + ay.harita + '.webp', 0, 4], m: ['metal.webp'], pl: ['plastik.webp'], p: ['para.webp'] };
                         if (muglaMi)
                             Object.assign(IST, { h: ['harita-tv.webp', 0, 2], e: ['ek-tv.webp'] });
-                        return [4, Promise.all(Object.keys(IST).map(function (k) { return __awaiter(_this, void 0, void 0, function () { var _a, _b, _c; return __generator(this, function (_d) {
-                                switch (_d.label) {
-                                    case 0:
-                                        _a = D;
-                                        _b = k;
-                                        _c = doku;
-                                        return [4, resim(kok + IST[k][0])];
+                        return [4, Promise.all(Object.keys(IST).map(function (k) { return __awaiter(_this, void 0, void 0, function () { var m, a_1; return __generator(this, function (_a) {
+                                switch (_a.label) {
+                                    case 0: return [4, resim(kok + IST[k][0])];
                                     case 1:
-                                        _a[_b] = _c.apply(void 0, [_d.sent(), IST[k][1], IST[k][2]]);
+                                        m = _a.sent();
+                                        if (ay.kucuk && m.width > 1024) {
+                                            a_1 = m;
+                                            m = tv(1024, 1024, function (x) { return x.drawImage(a_1, 0, 0, 1024, 1024); });
+                                        }
+                                        D[k] = doku(m, IST[k][1], IST[k][2]);
                                         return [2];
                                 }
                             }); }); }))];
@@ -4049,13 +4050,15 @@ var __values = (this && this.__values) || function(o) {
                 case 1:
                     _a.sent();
                     _a.label = 2;
-                case 2: return [4, g.TVY.kur(c, { kok: 'tvp/', harita: h, V: HRT[h] })];
+                case 2: return [4, g.TVY.kur(c, { kok: 'tvp/', harita: h, V: HRT[h], kucuk: oku('tv_kucuk') })];
                 case 3:
                     Y = _a.sent();
                     yH = h;
                     Object.assign(Y.ses, SES);
-                    c.addEventListener('webglcontextlost', function () { if (c.parentNode)
-                        setTimeout(function () { return location.reload(); }, 800); });
+                    c.addEventListener('webglcontextlost', function () { if (c.parentNode) {
+                        yaz('tv_kucuk', 1);
+                        setTimeout(function () { return location.reload(); }, 800);
+                    } });
                     return [2];
             }
         }); });
