@@ -677,7 +677,8 @@ input[type="checkbox"]{-webkit-appearance:checkbox;appearance:auto;width:18px;he
 .isf-sayac{display:none;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--amber);color:#000;font-size:11px;font-weight:700;}
 .isl-ozet-kart{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;margin-bottom:12px;}
 .isl-ozet-ust{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--text2);font-weight:500;}
-.isl-ozet-alt{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-top:4px;}
+.isl-ozet-alt{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:12px;margin-top:4px;}
+.isl-ozet-kasa{white-space:nowrap;flex-shrink:0;}
 .isf-etiketler{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
 .isf-et{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--blue-md);background:var(--blue-lt);color:var(--blue);font-size:11px;font-family:inherit;cursor:pointer;}
 .isf-et span{opacity:.7;}
@@ -19161,13 +19162,13 @@ function isfOzetRender(arr){
   const fb=document.getElementById('isl-btn-filtre');if(fb)fb.classList.toggle('aktif',n>0);
   if(!el)return;
   let g=0,d=0,fg=0,fc=0;arr.forEach(i=>{const f=finansMi(i);if(i.tip==='Gelir'){if(f)fg+=i.tutar||0;else g+=i.tutar||0;}else if(i.tip==='Gider'){if(f)fc+=i.tutar||0;else d+=i.tutar||0;}});
-  const net=g-d;
+  const net=g-d;const kasa=calcFinans().kasa; // Özet'teki kasanın aynısı: dönem ve filtreden bağımsız, şu anki toplam
   _isfEt=isfEtiketler(ISF);
   const araA=islAraAktif();const donem=araA?'🔎 "'+ISA.q.trim()+'" · tüm tarihlerde':(ISF.tarih==='donem'?(getMonth()?isfAyAdi(getMonth()):'Tüm dönemler'):'');
   if(araA)_isfEt=_isfEt.filter(x=>!x.l.startsWith('📅'));
   el.innerHTML=`<div class="isl-ozet-kart">
-    <div class="isl-ozet-ust"><span>${arr.length} işlem${donem?' · '+_esc(donem):''}</span><span>Net <b style="color:${net>=0?'var(--green)':'var(--red)'};">${net<0?'−':''}${fmt(net)}</b></span></div>
-    <div class="isl-ozet-alt"><span style="color:var(--green);">Gelir ${fmt(g)}</span><span style="color:var(--red);">Gider ${fmt(d)}</span></div>
+    <div class="isl-ozet-ust"><span>${arr.length} işlem${donem?' · '+_esc(donem):''}</span><span class="isl-ozet-kasa">Kasa <b style="color:${kasa>=0?'var(--green)':'var(--red)'};">${kasa<0?'−':''}${fmt(kasa)}</b></span></div>
+    <div class="isl-ozet-alt"><span style="color:var(--green);">Gelir ${fmt(g)}</span><span style="color:var(--red);">Gider ${fmt(d)}</span><span style="color:var(--text2);">Net <b style="color:${net>=0?'var(--green)':'var(--red)'};">${net<0?'−':''}${fmt(net)}</b></span></div>
     ${fg||fc?`<div class="isl-ozet-fin">🏦 Borç / kredi (gelir-gider sayılmaz)${fg?' · giren '+fmt(fg):''}${fc?' · çıkan '+fmt(fc):''}</div>`:''}
     ${_isfEt.length?`<div class="isf-etiketler">${_isfEt.map((x,ix)=>`<button class="isf-et" onclick="isfEtiketKaldir(${ix})">${_esc(x.l)} <span>✕</span></button>`).join('')}<button class="isf-et temizle" onclick="isfTemizle()">Tümünü temizle</button></div>`:''}
   </div>`;
