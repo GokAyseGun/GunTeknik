@@ -42,8 +42,9 @@
   const yavas = T => T.ayar.hiz === 'y', BIL = { artSon: 1, takas: 1, iflas: 1 };
   const adimYaz = (T, t, ek) => { T.adim.push({ t, ...ek, s: acik(T.S) }); if (BIL[t] && yavas(T)) T.bil = { t, ...ek }; };
   const gecti = (T, n) => !!(T.on && T.on.bit && T.on.n === n), 
-    // Ortak bilgiyi sırası gelen onaylar; o bilgisayarsa ya da telefonu kapalıysa sıradaki insan
-    onayci = T => { const S = T.S, L = S.o.map((_, i) => (S.sira + i) % S.o.length).filter(x => !S.o[x].iflas), x = L.find(i => !(T.yok || []).includes(i)); return x !== undefined ? x : L.length ? L[0] : S.sira; };
+    // Haber, çark ve sonuç gibi ortak bilgileri masayı kuran geçer, oyundan çıkmış olsa da. Telefonu kapalıysa sıradaki insan;
+    // ben verilirse (kodese giren) önce kendisi basar
+    onayci = (T, ben) => { const S = T.S, yok = T.yok || [], L = S.o.map((_, i) => (S.sira + i) % S.o.length).filter(x => !S.o[x].iflas), x = [ben, T.ev, ...L].find(i => i >= 0 && !yok.includes(i)); return x !== undefined ? x : L.length ? L[0] : S.sira; };
   function onayBekle(T, n, kim, ek) { if (!yavas(T) || gecti(T, n)) { T.on = null; return false; } T.onNo = (T.onNo || 0) + 1; T.on = { ...ek, n, kim, ok: [] }; return true; }
   function onayla(T, x) { const o = T.on; if (!o || o.bit || !o.kim.includes(x)) return; if (!o.ok.includes(x)) o.ok.push(x); if (o.kim.every(i => o.ok.includes(i))) o.bit = 1; }
   const onaySil = T => { T.on = T.bil = null; T.kS = T.hS = T.haz = 0; };
@@ -54,7 +55,7 @@
     for (let n = 0; n < 400; n++) {
       if (S.asama === 'bitti') { T.art = T.zf = T.tk = null; onaySil(T); if (!T.bitti) { T.bitti = 1; adimYaz(T, 'bitti'); } return; }
       if (T.on && !yavas(T)) { if (T.on.n === 'sonuc') T.on = null; else T.on.bit = 1; } if (T.on && !T.on.bit) return;
-      if (T.bil) { if (onayBekle(T, 'sonuc', [onayci(T)], { bil: T.bil })) return; T.bil = null; }
+      if (T.bil) { if (onayBekle(T, 'sonuc', [onayci(T, T.bil.t === 'kodes' ? T.bil.kim : undefined)], { bil: T.bil })) return; T.bil = null; }
       if (T.tk || T.art) return;
       if (yavas(T) && S.asama === 'hamle' && S.o[S.sira].kodes && S.yol.length > 1 && S.yol[S.yol.length - 1] === 10 && T.kodH !== S.hamle) { T.kodH = S.hamle; T.bil = { t: 'kodes', kim: S.sira }; continue; }
       if (S.asama === 'ilk') {
@@ -212,7 +213,7 @@
       }
       throw HATA('Masa çok meşgul, bir daha dene');
     }
-    const oyna = (r, T, simdi, once, fn) => { const M = motor(T.ayar.harita); if (T.S) M.zaman(T.S); if (fn) fn(M, g.HARITA[T.ayar.harita].KARE); T.yok = r.kisi.map((k, i) => k.bot || k.uzak || simdi - (r.gor[i] || 0) > KOPUK ? i : -1).filter(i => i >= 0); ilerlet(T, M); if (T.S.asama === 'bitti') r.durum = 'bitti'; const uz = uzakFn(r, simdi); saat(T, M, simdi, uz, once); };
+    const oyna = (r, T, simdi, once, fn) => { const M = motor(T.ayar.harita); if (T.S) M.zaman(T.S); if (fn) fn(M, g.HARITA[T.ayar.harita].KARE); T.ev = r.kisi.findIndex(k => k.ev); T.yok = r.kisi.map((k, i) => k.bot || k.uzak || simdi - (r.gor[i] || 0) > KOPUK ? i : -1).filter(i => i >= 0); ilerlet(T, M); if (T.S.asama === 'bitti') r.durum = 'bitti'; const uz = uzakFn(r, simdi); saat(T, M, simdi, uz, once); };
     const onayKalk = (r, T, simdi, once) => { if (T.on) T.on.bit = 1; T.bil = null; oyna(r, T, simdi, once); };
     // jeton: id.sıra.gizli
     async function kisiBul(j) { const m = /^([0-9a-f-]{36})\.(\d)\.([0-9a-f]{40})$/.exec(String(j || '')); sart(m, 'Bu masaya girişin yok'); const h = await ozet(m[3]); return { id: m[1], h, bul: () => depo.idyle(m[1]), sira: r => { const i = r.kisi.findIndex(k => k.h && esit(k.h, h)); sart(i >= 0, 'Bu masadaki yerin kapatılmış'); return i; } }; }
