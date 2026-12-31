@@ -17,7 +17,7 @@
 
   /* ---------- sunucu ---------- */
   // Sayfanın sürümü. Sunucu daha yenisini isterse sayfa kendini yeniler ve masaya döner; aynı sürüm için bir kez denenir
-  const SR = 37, OT = { oku(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, yaz(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+  const SR = 38, OT = { oku(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, yaz(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } } };
   function sayfaYenile(ad, y) { if (OT.oku(ad) === String(y) || !OT.yaz(ad, y)) return false; location.replace(location.pathname + '?y=' + SR + '-' + Date.now().toString(36) + location.hash); return true; }
   async function iste(b, sessiz) { b = { ...b, sr: SR };
     // Cevap gelmezse 15 saniyede vazgeçilir, yoksa düğmeler basılmaz kalır

@@ -14,7 +14,7 @@
   const BOTAD = ['Bilgisayar Efe', 'Bilgisayar Naz', 'Bilgisayar Can', 'Bilgisayar Ela', 'Bilgisayar Ali'];
 
   // Telefon sayfasının en düşük uygun sürümü: online.js içindeki SR ile birlikte artar
-  const SURUMU = 37, ESKI_OLMAZ = ['yap', 'tb', 'katil', 'masaAc', 'masaGir', 'basla'];
+  const SURUMU = 38, ESKI_OLMAZ = ['yap', 'tb', 'katil', 'masaAc', 'masaGir', 'basla'];
 
   /* ---------- herkese açık görünüm: zarın tohumu, desteler, gizli teklifler ve hız zarının sırası çıkarılır ---------- */
   function acik(S) {

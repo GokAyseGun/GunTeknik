@@ -34,9 +34,13 @@
   function baglantiKes() { g.BAGM.kapat(); clearInterval(kalp); clearTimeout(tikT); clearInterval(sayT); kalp = sayT = 0; kuy = []; konu = null; }
 
   /* ---------- masa ---------- */
+  // Hazır ses dosyaları (sayılar, çinko, tombala): tombala açılınca sırayla iner, yeni ses eskisini susturur
+  const SESD = {}; let sesS = null; const sesAl = k => SESD[k] || (SESD[k] = fetch(`tvp/ses/${k}.mp3?v=1`).then(r => { if (!r.ok) throw new Error('ses ' + r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, x) => { sesAc(); ac.decodeAudioData(b, ok, x); })).catch(e => { delete SESD[k]; throw e; }));
+  async function sesleriAl() { const L = ['c1', 'c2', 'c3']; for (let i = 1; i <= 90; i++) L.push(i); await Promise.all([0, 1, 2].map(async n => { for (let i = n; i < L.length && TB; i += 3) { try { await sesAl(L[i]); } catch (e) { await uyu(400); } } })); }
+  function soyle(k) { const t = Date.now(); soyle.son = k; sesAl(k).then(b => { if (Date.now() - t > 1500 || soyle.son !== k || !hz()) return; if (sesS) try { sesS.stop(); } catch (e) { void e; } const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = b; v.gain.value = 1; s.connect(v); v.connect(ac.destination); s.start(); sesS = s; soyle.L = (soyle.L || []).concat([k]).slice(-20); }, e => console.warn('ses', k, e && e.message)); }
   // Masa tombalaysa tahta sahnesi bırakılır, ekran TVT'ye geçer; aynı sayfa, ses açık kalır
   let TB = null; function tbKapat() { if (TB) { TB.kapat(); TB = null; } }
-  function tombala(c) { if (TB) return TB.yerlestir(c); D = c; GS = null; clearInterval(sayT); clearTimeout(tikT); if (Y) { Y.dur(); const x = Y.c.gl.getExtension('WEBGL_lose_context'), e = $('#c'), b = document.createElement('canvas'); b.id = 'c'; e.parentNode.replaceChild(b, e); if (x) x.loseContext(); Y = null; yH = null; } ekran('tombala'); TB = g.TVT.kur({ kok: $('#pano'), iste, izle, ilk: c, gur, nota, saat: simdi, tazele, bildir: v => g.BAGM.gonder('tv', { v, a: 99, b: 0 }) }); }
+  function tombala(c) { if (TB) return TB.yerlestir(c); D = c; GS = null; clearInterval(sayT); clearTimeout(tikT); if (Y) { Y.dur(); const x = Y.c.gl.getExtension('WEBGL_lose_context'), e = $('#c'), b = document.createElement('canvas'); b.id = 'c'; e.parentNode.replaceChild(b, e); if (x) x.loseContext(); Y = null; yH = null; } ekran('tombala'); TB = g.TVT.kur({ kok: $('#pano'), iste, izle, ilk: c, gur, nota, soyle, saat: simdi, tazele, bildir: v => g.BAGM.gonder('tv', { v, a: 99, b: 0 }) }); sesleriAl(); }
   const tbOlay = (t, v) => { if (t === 'baglandi') { if (baslaBak++) tazele(); TB.bildir(); } else if (t === 'd') { saatAl(v.simdi); if (!v.ayar || !v.ayar.tv) return kodEkr(); TB.al(v); } else if (t === 'soh') TB.sohbet(v); else if (t === 'kar') TB.karistir(v); else if (t === 'tvsor') TB.bildir(); else if (t === 'kapandi') kodEkr(); };
   async function tbNabiz() { const c = await iste({ is: 'gor', izle }); if (!c || c.hata || !TB) return; TB.nabiz(c.yok || []); if (c.v > TB.sonV()) { await uyu(1500); if (TB && c.v > TB.sonV()) tazele(); } }
   let tazeleniyor = null, bosSay = 0;
@@ -189,5 +193,5 @@
   }
   $('#acB').addEventListener('click', basla); $('#acB').focus(); document.addEventListener('keydown', e => { sesAc(); if (e.key === 'k' && Y) { const b = $('#bilgi'); b.style.display = b.style.display === 'block' ? 'none' : 'block'; } }); setInterval(() => { const b = $('#bilgi'); if (Y && b.style.display === 'block') { const x = Y.bilgi(); b.textContent = `${x.fps} kare, ${x.boy}`; } }, 700);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && izle && D) tazele(); });
-  g.TV = { _: { TB: () => TB, D: () => D, GS: () => GS, Y: () => Y, yer: () => yer, sahne: sahneKur, gec: () => gecL, oynat, sonuc, karar, koy: (d, s) => { D = d; GS = s; motorSec(d.ayar.harita); oyunEkr(); sahneKoy(); hepsi(); }, mesgul: () => mesgul || islenen, ekr: () => ekr } };
+  g.TV = { _: { TB: () => TB, soy: () => soyle.L || [], sesSay: () => Object.keys(SESD).length, D: () => D, GS: () => GS, Y: () => Y, yer: () => yer, sahne: sahneKur, gec: () => gecL, oynat, sonuc, karar, koy: (d, s) => { D = d; GS = s; motorSec(d.ayar.harita); oyunEkr(); sahneKoy(); hepsi(); }, mesgul: () => mesgul || islenen, ekr: () => ekr } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

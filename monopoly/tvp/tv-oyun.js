@@ -4285,12 +4285,22 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         var nota = o.nota, gur = o.gur;
         var SES = { hisir: function () { return gur(0, .4, 2600 + Math.random() * 1500, .07, .7); }, cik: function () { gur(0, .9, 900, .06); nota(.02, 520, .18, .08, 'triangle', 780); }, tas: function () { gur(0, 1.8, 620, .06); gur(.004, .7, 2100, .05); nota(.02, 392, .5, .07); }, sira: function () { nota(0, 660, .25, .1); nota(.12, 880, .4, .1); }, gerilim: function () { nota(0, 220, .5, .08); nota(.28, 233, .7, .08); }, cinko: function () { [659, 784, 988, 1318].forEach(function (f, i) { return nota(i * .11, f, .55, .14); }); for (var i = 0; i < 14; i++)
                 gur(.4 + i * .09 + Math.random() * .05, .5, 1500 + Math.random() * 900, .05); }, tombala: function () { [523, 659, 784, 1046, 784, 1046, 1318].forEach(function (f, i) { return nota(i * .15, f, .8, .15); }); [523, 659, 784].forEach(function (f) { return nota(1.15, f, 1.6, .08); }); for (var i = 0; i < 44; i++)
-                gur(.7 + i * .075 + Math.random() * .05, .55, 1400 + Math.random() * 1100, .05); }, ac: function () { gur(0, .6, 2400, .14, .6); nota(.1, 587, .3, .1); nota(.22, 880, .5, .1); }, yanlis: function () { nota(0, 294, .2, .1); nota(.17, 220, .4, .1); }, mesaj: function () { return nota(0, 1046, .12, .05); } }, cal = function (k) { if (sus && k !== 'sira')
+                gur(.7 + i * .075 + Math.random() * .05, .55, 1400 + Math.random() * 1100, .05); }, ac: function () { gur(0, .6, 2400, .14, .6); nota(.1, 587, .3, .1); nota(.22, 880, .5, .1); }, yanlis: function () { nota(0, 294, .2, .1); nota(.17, 220, .4, .1); }, mesaj: function () { return nota(0, 1046, .12, .05); } }, cal0 = function (k) { if (sus && k !== 'sira')
             return; try {
             SES[k]();
         }
         catch (e) {
             void e;
+        } };
+        var soyNo = 0, soyT = 0;
+        var cal = function (k) { cal0(k); if (k === 'tas' && soyNo && !sus) {
+            var n_1 = soyNo;
+            soyNo = 0;
+            setTimeout(function () { return o.soyle(n_1); }, 160);
+            clearTimeout(soyT);
+            if (D.ayar.hiz === 'y')
+                soyT = setTimeout(function () { if (acik)
+                    o.soyle(n_1); }, 2100);
         } };
         var simdi = o.saat, ad = function (i) { return D.kisi[i] ? D.kisi[i].ad.replace('Bilgisayar ', '') : ''; }, py = function (i, s) {
             if (s === void 0) { s = ''; }
@@ -4441,7 +4451,8 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         case 2:
                             if (!(a.t === 'tas')) return [3, 8];
                             ust();
-                            durum("".concat(py(a.kim), "<b>").concat(kac(ad(a.kim)), " \u00E7ekiyor</b>"));
+                            soyNo = a.no;
+                            durum(a.kim < 0 ? '' : "".concat(py(a.kim), "<b>").concat(kac(ad(a.kim)), " \u00E7ekiyor</b>"));
                             clearTimeout(karT);
                             if (!S3) return [3, 4];
                             S3.karistir(0, 0, 0);
@@ -4475,7 +4486,9 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                         case 10:
                             if (!(a.t === 'cinko' || a.t === 'tombala')) return [3, 12];
                             t = a.t === 'tombala';
-                            cal(a.t);
+                            clearTimeout(soyT);
+                            o.soyle('c' + a.a);
+                            setTimeout(function () { return cal(a.t); }, 950);
                             ust();
                             return [4, perde("<div class=\"kz\">".concat(a.kim.slice(0, 5).map(function (i) { return py(i, 'd'); }).join(''), "</div><b class=\"").concat(t ? 'by' : '', "\">").concat(t ? 'Tombala!' : AD[a.a] + '!', "</b><span class=\"kA\">").concat(kac(a.kim.map(ad).join(', ')), "</span><strong>").concat(a.kim.length > 1 ? 'Kişi başı ' : '').concat(tl(a.pay), "</strong>"), (t ? 7600 : 4600) * hz(), t ? 'tm' : '', t ? 44 : 20)];
                         case 11:
@@ -4534,6 +4547,8 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             if (D.durum !== 'oyun' || !S)
                 return durum('');
             if (S.faz === 'cek') {
+                if (S.cek < 0)
+                    return durum('<b class="tk">Sıradaki taş geliyor</b>');
                 var k = D.kisi[S.cek];
                 return durum("".concat(py(S.cek), "<b>").concat(k.yok && !k.bot ? "".concat(kac(ad(S.cek)), " bekleniyor") : "Torba ".concat(kac(ad(S.cek))).concat(nde(ad(S.cek))), "</b>"));
             }
@@ -4585,8 +4600,12 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
                 if (S3 && G && !islenen)
                     S3.goster(D.S.cikan[G - 1]);
                 var S = D.S, y = S.faz + S.cek + '|' + D.kn;
-                if (S.faz === 'cek' && koy.y !== y && !D.kisi[S.cek].bot)
-                    cal('sira');
+                if (S.faz === 'cek' && koy.y !== y) {
+                    if (S.cek < 0)
+                        setTimeout(function () { return karistir({ x: .7, y: .3, s: .9 }); }, 60);
+                    else if (!D.kisi[S.cek].bot)
+                        cal('sira');
+                }
                 koy.y = y;
                 return;
             }
@@ -4616,7 +4635,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
             kuy = [];
             o.tazele();
         } }, 2000);
-        function kapat() { acik = false; clearInterval(gez); clearInterval(bekci); clearTimeout(tikT); clearTimeout(karT); clearTimeout(prT); g.removeEventListener('resize', boy); if (S3)
+        function kapat() { acik = false; clearInterval(gez); clearInterval(bekci); clearTimeout(tikT); clearTimeout(karT); clearTimeout(prT); clearTimeout(soyT); g.removeEventListener('resize', boy); if (S3)
             S3.kapat(); S3 = null; kok.innerHTML = ''; }
         yerlestir(o.ilk);
         return { al: al, yerlestir: yerlestir, kapat: kapat, karistir: karistir, sohbet: sohbet, bildir: bildir, sonV: sonV, D: function () { return D; }, nabiz: function (y) { var f = false; D.kisi.forEach(function (k, i) { var n = y.indexOf(i) >= 0 ? 1 : 0; if (!k.bot && !!k.yok !== !!n) {
@@ -4919,6 +4938,61 @@ var __values = (this && this.__values) || function(o) {
         });
     }
     function baglantiKes() { g.BAGM.kapat(); clearInterval(kalp); clearTimeout(tikT); clearInterval(sayT); kalp = sayT = 0; kuy = []; konu = null; }
+    var SESD = {};
+    var sesS = null;
+    var sesAl = function (k) { return SESD[k] || (SESD[k] = fetch("tvp/ses/".concat(k, ".mp3?v=1")).then(function (r) { if (!r.ok)
+        throw new Error('ses ' + r.status); return r.arrayBuffer(); }).then(function (b) { return new Promise(function (ok, x) { sesAc(); ac.decodeAudioData(b, ok, x); }); }).catch(function (e) { delete SESD[k]; throw e; })); };
+    function sesleriAl() {
+        return __awaiter(this, void 0, void 0, function () {
+            var L, i;
+            var _this = this;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        L = ['c1', 'c2', 'c3'];
+                        for (i = 1; i <= 90; i++)
+                            L.push(i);
+                        return [4, Promise.all([0, 1, 2].map(function (n) { return __awaiter(_this, void 0, void 0, function () { var i, e_2; return __generator(this, function (_a) {
+                                switch (_a.label) {
+                                    case 0:
+                                        i = n;
+                                        _a.label = 1;
+                                    case 1:
+                                        if (!(i < L.length && TB)) return [3, 7];
+                                        _a.label = 2;
+                                    case 2:
+                                        _a.trys.push([2, 4, , 6]);
+                                        return [4, sesAl(L[i])];
+                                    case 3:
+                                        _a.sent();
+                                        return [3, 6];
+                                    case 4:
+                                        e_2 = _a.sent();
+                                        return [4, uyu(400)];
+                                    case 5:
+                                        _a.sent();
+                                        return [3, 6];
+                                    case 6:
+                                        i += 3;
+                                        return [3, 1];
+                                    case 7: return [2];
+                                }
+                            }); }); }))];
+                    case 1:
+                        _a.sent();
+                        return [2];
+                }
+            });
+        });
+    }
+    function soyle(k) { var t = Date.now(); soyle.son = k; sesAl(k).then(function (b) { if (Date.now() - t > 1500 || soyle.son !== k || !hz())
+        return; if (sesS)
+        try {
+            sesS.stop();
+        }
+        catch (e) {
+            void e;
+        } var s = ac.createBufferSource(), v = ac.createGain(); s.buffer = b; v.gain.value = 1; s.connect(v); v.connect(ac.destination); s.start(); sesS = s; soyle.L = (soyle.L || []).concat([k]).slice(-20); }, function (e) { return console.warn('ses', k, e && e.message); }); }
     var TB = null;
     function tbKapat() { if (TB) {
         TB.kapat();
@@ -4934,7 +5008,7 @@ var __values = (this && this.__values) || function(o) {
             x.loseContext();
         Y = null;
         yH = null;
-    } ekran('tombala'); TB = g.TVT.kur({ kok: $('#pano'), iste: iste, izle: izle, ilk: c, gur: gur, nota: nota, saat: simdi, tazele: tazele, bildir: function (v) { return g.BAGM.gonder('tv', { v: v, a: 99, b: 0 }); } }); }
+    } ekran('tombala'); TB = g.TVT.kur({ kok: $('#pano'), iste: iste, izle: izle, ilk: c, gur: gur, nota: nota, soyle: soyle, saat: simdi, tazele: tazele, bildir: function (v) { return g.BAGM.gonder('tv', { v: v, a: 99, b: 0 }); } }); sesleriAl(); }
     var tbOlay = function (t, v) { if (t === 'baglandi') {
         if (baslaBak++)
             tazele();
@@ -5172,7 +5246,7 @@ var __values = (this && this.__values) || function(o) {
     var sinirli = function (p) { var t; var bit = function () { return clearTimeout(t); }; return Promise.race([p, new Promise(function (_, x) { t = setTimeout(function () { return x(new Error('adım uzun sürdü')); }, 40000); })]).then(function (x) { bit(); return x; }, function (e) { bit(); throw e; }); };
     function isle() {
         return __awaiter(this, void 0, void 0, function () {
-            var v, once, i, a, e_2;
+            var v, once, i, a, e_3;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -5232,8 +5306,8 @@ var __values = (this && this.__values) || function(o) {
                         _a.sent();
                         return [3, 13];
                     case 12:
-                        e_2 = _a.sent();
-                        console.warn('adım', a.t, e_2);
+                        e_3 = _a.sent();
+                        console.warn('adım', a.t, e_3);
                         GS = a.s;
                         try {
                             temizle();
@@ -5915,7 +5989,7 @@ var __values = (this && this.__values) || function(o) {
     function fark(once, s, a) {
         return __awaiter(this, void 0, void 0, function () {
             var L, _a, _b, k, x, y, i, _c, k, y, p;
-            var e_3, _d;
+            var e_4, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
                     case 0:
@@ -5928,12 +6002,12 @@ var __values = (this && this.__values) || function(o) {
                                     L.push([+k, x, y]);
                             }
                         }
-                        catch (e_3_1) { e_3 = { error: e_3_1 }; }
+                        catch (e_4_1) { e_4 = { error: e_4_1 }; }
                         finally {
                             try {
                                 if (_b && !_b.done && (_d = _a.return)) _d.call(_a);
                             }
-                            finally { if (e_3) throw e_3.error; }
+                            finally { if (e_4) throw e_4.error; }
                         }
                         GS = __assign(__assign({}, GS), { olay: s.olay, sira: s.sira, asama: s.asama, tur: s.tur, haber: s.haber, is: s.is });
                         alt();
@@ -5997,7 +6071,7 @@ var __values = (this && this.__values) || function(o) {
     function paralar(once, s) {
         return __awaiter(this, void 0, void 0, function () {
             var F, VR, AL, ot, U, VR_1, VR_1_1, v, AL_1, AL_1_1, b, t, VR_2, VR_2_1, v, AL_2, AL_2_1, b, p;
-            var e_4, _a, e_5, _b, e_6, _c, e_7, _d;
+            var e_5, _a, e_6, _b, e_7, _c, e_8, _d;
             return __generator(this, function (_e) {
                 switch (_e.label) {
                     case 0:
@@ -6009,7 +6083,7 @@ var __values = (this && this.__values) || function(o) {
                             for (VR_1 = __values(VR), VR_1_1 = VR_1.next(); !VR_1_1.done; VR_1_1 = VR_1.next()) {
                                 v = VR_1_1.value;
                                 try {
-                                    for (AL_1 = (e_5 = void 0, __values(AL)), AL_1_1 = AL_1.next(); !AL_1_1.done; AL_1_1 = AL_1.next()) {
+                                    for (AL_1 = (e_6 = void 0, __values(AL)), AL_1_1 = AL_1.next(); !AL_1_1.done; AL_1_1 = AL_1.next()) {
                                         b = AL_1_1.value;
                                         t = Math.min(v[1], b[1]);
                                         if (t > 0) {
@@ -6019,21 +6093,21 @@ var __values = (this && this.__values) || function(o) {
                                         }
                                     }
                                 }
-                                catch (e_5_1) { e_5 = { error: e_5_1 }; }
+                                catch (e_6_1) { e_6 = { error: e_6_1 }; }
                                 finally {
                                     try {
                                         if (AL_1_1 && !AL_1_1.done && (_b = AL_1.return)) _b.call(AL_1);
                                     }
-                                    finally { if (e_5) throw e_5.error; }
+                                    finally { if (e_6) throw e_6.error; }
                                 }
                             }
                         }
-                        catch (e_4_1) { e_4 = { error: e_4_1 }; }
+                        catch (e_5_1) { e_5 = { error: e_5_1 }; }
                         finally {
                             try {
                                 if (VR_1_1 && !VR_1_1.done && (_a = VR_1.return)) _a.call(VR_1);
                             }
-                            finally { if (e_4) throw e_4.error; }
+                            finally { if (e_5) throw e_5.error; }
                         }
                         try {
                             for (VR_2 = __values(VR), VR_2_1 = VR_2.next(); !VR_2_1.done; VR_2_1 = VR_2.next()) {
@@ -6042,12 +6116,12 @@ var __values = (this && this.__values) || function(o) {
                                     U.push([v[0], ot > 0 ? 'otopark' : 'kasa', v[1]]);
                             }
                         }
-                        catch (e_6_1) { e_6 = { error: e_6_1 }; }
+                        catch (e_7_1) { e_7 = { error: e_7_1 }; }
                         finally {
                             try {
                                 if (VR_2_1 && !VR_2_1.done && (_c = VR_2.return)) _c.call(VR_2);
                             }
-                            finally { if (e_6) throw e_6.error; }
+                            finally { if (e_7) throw e_7.error; }
                         }
                         try {
                             for (AL_2 = __values(AL), AL_2_1 = AL_2.next(); !AL_2_1.done; AL_2_1 = AL_2.next()) {
@@ -6056,12 +6130,12 @@ var __values = (this && this.__values) || function(o) {
                                     U.push([ot < 0 ? 'otopark' : 'kasa', b[0], b[1]]);
                             }
                         }
-                        catch (e_7_1) { e_7 = { error: e_7_1 }; }
+                        catch (e_8_1) { e_8 = { error: e_8_1 }; }
                         finally {
                             try {
                                 if (AL_2_1 && !AL_2_1.done && (_d = AL_2.return)) _d.call(AL_2);
                             }
-                            finally { if (e_7) throw e_7.error; }
+                            finally { if (e_8) throw e_8.error; }
                         }
                         cal('para');
                         p = U.slice(0, 6).map(function (x) { return Y.ucur(x[0], x[1], x[2]); });
@@ -6135,7 +6209,7 @@ var __values = (this && this.__values) || function(o) {
     var basladi = false;
     function basla() {
         return __awaiter(this, void 0, void 0, function () {
-            var e, f, q, e_8;
+            var e, f, q, e_9;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
@@ -6182,9 +6256,9 @@ var __values = (this && this.__values) || function(o) {
                         _a.label = 6;
                     case 6: return [3, 8];
                     case 7:
-                        e_8 = _a.sent();
+                        e_9 = _a.sent();
                         basladi = false;
-                        $('#acD').textContent = 'Bu tarayıcı tahtayı açamadı: ' + e_8.message;
+                        $('#acD').textContent = 'Bu tarayıcı tahtayı açamadı: ' + e_9.message;
                         $('#acB').style.display = '';
                         return [3, 8];
                     case 8: return [2];
@@ -6204,5 +6278,5 @@ var __values = (this && this.__values) || function(o) {
     } }, 700);
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && izle && D)
         tazele(); });
-    g.TV = { _: { TB: function () { return TB; }, D: function () { return D; }, GS: function () { return GS; }, Y: function () { return Y; }, yer: function () { return yer; }, sahne: sahneKur, gec: function () { return gecL; }, oynat: oynat, sonuc: sonuc, karar: karar, koy: function (d, s) { D = d; GS = s; motorSec(d.ayar.harita); oyunEkr(); sahneKoy(); hepsi(); }, mesgul: function () { return mesgul || islenen; }, ekr: function () { return ekr; } } };
+    g.TV = { _: { TB: function () { return TB; }, soy: function () { return soyle.L || []; }, sesSay: function () { return Object.keys(SESD).length; }, D: function () { return D; }, GS: function () { return GS; }, Y: function () { return Y; }, yer: function () { return yer; }, sahne: sahneKur, gec: function () { return gecL; }, oynat: oynat, sonuc: sonuc, karar: karar, koy: function (d, s) { D = d; GS = s; motorSec(d.ayar.harita); oyunEkr(); sahneKoy(); hepsi(); }, mesgul: function () { return mesgul || islenen; }, ekr: function () { return ekr; } } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
