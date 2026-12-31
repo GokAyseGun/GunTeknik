@@ -3,6 +3,7 @@
 import 'https://cdn.jsdelivr.net/gh/GokAyseGun/GunTeknik@SURUM/monopoly/veri.js';
 import 'https://cdn.jsdelivr.net/gh/GokAyseGun/GunTeknik@SURUM/monopoly/motor.js';
 import 'https://cdn.jsdelivr.net/gh/GokAyseGun/GunTeknik@SURUM/monopoly/mugla.js';
+import 'https://cdn.jsdelivr.net/gh/GokAyseGun/GunTeknik@SURUM/monopoly/sunucu/tombala.js';
 import 'https://cdn.jsdelivr.net/gh/GokAyseGun/GunTeknik@SURUM/monopoly/sunucu/masa.js';
 import 'https://cdn.jsdelivr.net/gh/GokAyseGun/GunTeknik@SURUM/monopoly/sunucu/depo.js';
 

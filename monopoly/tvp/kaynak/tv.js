@@ -27,20 +27,25 @@
   /* ---------- telefonla eşleşme ---------- */
   const kodY = k => k.slice(0, 3) + ' ' + k.slice(3);
   async function kodEkr() {
-    baglantiKes(); D = GS = null; izle = null; yaz('tv_izle', null); await sahneKur('mugla'); Y.koy({ P: [], ev: {}, sahip: {}, sira: -1 }); Y.kutlaBit(); Y.kamera('gezi', { kx: .26 }, 2200); let kod; try { kod = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000); } catch (e) { kod = String(100000 + Math.floor(Math.random() * 900000)); }
+    tbKapat(); baglantiKes(); D = GS = null; izle = null; yaz('tv_izle', null); await sahneKur('mugla'); Y.koy({ P: [], ev: {}, sahip: {}, sira: -1 }); Y.kutlaBit(); Y.kamera('gezi', { kx: .26 }, 2200); let kod; try { kod = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000); } catch (e) { kod = String(100000 + Math.floor(Math.random() * 900000)); }
     ekran('kod', `<div class="sol"><h1>Tapu Memuru</h1><p>Masayı açanın telefonunda <b>TV kullan</b> düğmesine bas ve bu kodu yaz.</p><div class="kod">${kodY(kod)}</div><p class="ince" id="kodD">Telefon bekleniyor</p></div>`); if (eslik) eslik.kapat(); eslik = g.KANAL('masa-');
     let oldu = false; eslik.ac('tv-' + kod, (t, v) => { if (t !== 'esles' || !/^[0-9a-f]{24}$/.test(String(v.izle))) return; eslik.gonder('tamam', { no: v.no }); if (oldu) return; oldu = true; cal('sira'); $('#kodD').textContent = 'Telefon bağlandı'; setTimeout(() => { eslik.kapat(); eslik = null; izle = v.izle; yaz('tv_izle', izle); baglan(1); }, 1500); });
   }
   function baglantiKes() { g.BAGM.kapat(); clearInterval(kalp); clearTimeout(tikT); clearInterval(sayT); kalp = sayT = 0; kuy = []; konu = null; }
 
   /* ---------- masa ---------- */
+  // Masa tombalaysa tahta sahnesi bırakılır, ekran TVT'ye geçer; aynı sayfa, ses açık kalır
+  let TB = null; function tbKapat() { if (TB) { TB.kapat(); TB = null; } }
+  function tombala(c) { if (TB) return TB.yerlestir(c); D = c; GS = null; clearInterval(sayT); clearTimeout(tikT); if (Y) { Y.dur(); const x = Y.c.gl.getExtension('WEBGL_lose_context'), e = $('#c'), b = document.createElement('canvas'); b.id = 'c'; e.parentNode.replaceChild(b, e); if (x) x.loseContext(); Y = null; yH = null; } ekran('tombala'); TB = g.TVT.kur({ kok: $('#pano'), iste, izle, ilk: c, gur, nota, saat: simdi, tazele, bildir: v => g.BAGM.gonder('tv', { v, a: 99, b: 0 }) }); }
+  const tbOlay = (t, v) => { if (t === 'baglandi') { if (baslaBak++) tazele(); TB.bildir(); } else if (t === 'd') { saatAl(v.simdi); if (!v.ayar || !v.ayar.tv) return kodEkr(); TB.al(v); } else if (t === 'soh') TB.sohbet(v); else if (t === 'kar') TB.karistir(v); else if (t === 'tvsor') TB.bildir(); else if (t === 'kapandi') kodEkr(); };
+  async function tbNabiz() { const c = await iste({ is: 'gor', izle }); if (!c || c.hata || !TB) return; TB.nabiz(c.yok || []); if (c.v > TB.sonV()) { await uyu(1500); if (TB && c.v > TB.sonV()) tazele(); } }
   let tazeleniyor = null, bosSay = 0;
   async function baglan(ilk) { ekran('bekle', '<div class="sol"><h1>Masa geliyor</h1></div>'); yer = { v: 0, a: 0 }; bosSay = 0; await tazele(); void ilk; }
   function tazele() { return tazeleniyor || (tazeleniyor = (async () => { try {
     const c = await iste({ is: 'durum', izle }); if (!c) { const z = izle; setTimeout(() => { if (z && izle === z) tazele(); }, 3000); return; } if (c.hata) { kodEkr(); return; }
     if (!c.ayar.tv && !D) { if (++bosSay > 8) return kodEkr(); setTimeout(tazele, 1500); return; } if (!c.ayar.tv) return kodEkr();
-    konu = c.konu; g.BAGM.ac(konu, (t, v) => { if (t === 'baglandi') { if (baslaBak++) tazele(); bildir(); } else if (t === 'd') al(v); else if (t === 'soh') sohbet(v); else if (t === 'tvsor') bildir(); else if (t === 'kapandi') kodEkr(); });
-    if (!kalp) { let n = 0; kalp = setInterval(() => { bildir(); if (++n % 4 === 0) nabiz(); }, 4000); } Y.gun(c.ayar.gun); for (let i = 0; islenen && i < 60; i++) { Y.hiz(.03); atla(); await uyu(60); } kuy = []; await yerlestir(c);
+    konu = c.konu; g.BAGM.ac(konu, (t, v) => { if (TB) return tbOlay(t, v); if (t === 'baglandi') { if (baslaBak++) tazele(); bildir(); } else if (t === 'd') al(v); else if (t === 'soh') sohbet(v); else if (t === 'tvsor') bildir(); else if (t === 'kapandi') kodEkr(); });
+    if (!kalp) { let n = 0; kalp = setInterval(() => { if (TB) { TB.bildir(); if (++n % 4 === 0) tbNabiz(); return; } bildir(); if (++n % 4 === 0) nabiz(); }, 4000); } if (c.oyun === 'tombala') return tombala(c); tbKapat(); Y.gun(c.ayar.gun); for (let i = 0; islenen && i < 60; i++) { Y.hiz(.03); atla(); await uyu(60); } kuy = []; await yerlestir(c);
   } finally { tazeleniyor = null; } })()); }
   // Kimin telefonu kapalı, kaçan bir sürüm var mı
   async function nabiz() { const c = await iste({ is: 'gor', izle }); if (!c || c.hata || !D || !izle) return; const y = c.yok || []; let f = false; D.kisi.forEach((k, i) => { const n = y.indexOf(i) >= 0 ? 1 : 0; if (!k.bot && !!k.yok !== !!n) { k.yok = n; f = true; } }); if (f && !mesgul) { kartlar(); ust(); } if (c.v > sonV()) { await uyu(1500); if (D && c.v > sonV()) tazele(); } }
@@ -184,5 +189,5 @@
   }
   $('#acB').addEventListener('click', basla); $('#acB').focus(); document.addEventListener('keydown', e => { sesAc(); if (e.key === 'k' && Y) { const b = $('#bilgi'); b.style.display = b.style.display === 'block' ? 'none' : 'block'; } }); setInterval(() => { const b = $('#bilgi'); if (Y && b.style.display === 'block') { const x = Y.bilgi(); b.textContent = `${x.fps} kare, ${x.boy}`; } }, 700);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && izle && D) tazele(); });
-  g.TV = { _: { D: () => D, GS: () => GS, Y: () => Y, yer: () => yer, sahne: sahneKur, gec: () => gecL, oynat, sonuc, karar, koy: (d, s) => { D = d; GS = s; motorSec(d.ayar.harita); oyunEkr(); sahneKoy(); hepsi(); }, mesgul: () => mesgul || islenen, ekr: () => ekr } };
+  g.TV = { _: { TB: () => TB, D: () => D, GS: () => GS, Y: () => Y, yer: () => yer, sahne: sahneKur, gec: () => gecL, oynat, sonuc, karar, koy: (d, s) => { D = d; GS = s; motorSec(d.ayar.harita); oyunEkr(); sahneKoy(); hepsi(); }, mesgul: () => mesgul || islenen, ekr: () => ekr } };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

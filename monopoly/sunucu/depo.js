@@ -15,7 +15,7 @@
       yaz: async (i, v, y) => { const L = await r(`oyun_masa?id=eq.${i}&v=eq.${v}&select=id`, { m: 'PATCH', b: { ...y, guncel: new Date().toISOString() }, p: 'return=representation' }); return !!(L && L.length); },
       sil: i => r(`oyun_masa?id=eq.${i}`, { m: 'DELETE', p: 'return=minimal' }),
       temizle: async an => { await r(`oyun_masa?guncel=lt.${new Date(an).toISOString()}`, { m: 'DELETE', p: 'return=minimal' }); await r(`oyun_deneme?an=lt.${Date.now() - 86400000}`, { m: 'DELETE', p: 'return=minimal' }); },
-      liste: async () => (await r('oyun_masa?select=id,durum,kisi,guncel,harita:veri->ayar->>harita,tur:veri->S->tur&order=guncel.desc&limit=30')).map(x => ({ ...x, guncel: Date.parse(x.guncel) })),
+      liste: async () => (await r('oyun_masa?select=id,durum,kisi,guncel,harita:veri->ayar->>harita,tur:veri->S->tur,oyun:veri->>oyun&order=guncel.desc&limit=30')).map(x => ({ ...x, guncel: Date.parse(x.guncel) })),
       gor: (i, s, t) => r('oyun_gor?on_conflict=masa,sira', { m: 'POST', b: { masa: i, sira: s, son: t }, p: 'resolution=merge-duplicates,return=minimal' }),
       gorKur: async (i, y) => { await r(`oyun_gor?masa=eq.${i}`, { m: 'DELETE', p: 'return=minimal' }); const L = Object.entries(y).map(([s, t]) => ({ masa: i, sira: +s, son: t })); if (L.length) await r('oyun_gor', { m: 'POST', b: L, p: 'return=minimal' }); },
       sohEkle: (i, x) => r('oyun_sohbet', { m: 'POST', b: { masa: i, veri: x }, p: 'return=minimal' }), sohOku: async i => (await r(`oyun_sohbet?masa=eq.${i}&select=veri&order=id.desc&limit=60`)).map(x => x.veri).reverse(),
